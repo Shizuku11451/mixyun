@@ -278,7 +278,7 @@ func (s *shell) floatLyricView(c *ui.Context, id string, ly floatLyric, l floatL
 		view.Children(func() {
 			var line, sung ui.Element
 			if !s.set.FloatLocked {
-				line = s.lyricsText(c, ly.first, l.size, 700, k.accent, ly.words, 0, 0)
+				line = s.lyricsText(c, ly.first, l.size, 700, k.accent, ly.words, ly.shift, 0, 0)
 				sung = line
 			} else {
 				// No ground under them: the cover's colours could be the wallpaper's.
@@ -294,7 +294,7 @@ func (s *shell) floatLyricView(c *ui.Context, id string, ly floatLyric, l floatL
 					// behind it, and it takes none.
 					line = ui.Box(c).Children(func() {
 						text().TextColor(ui.Transparent)
-						sung = s.sungText(c, text(), ly.first, ui.Font{Family: k.body, Size: l.size, Weight: 700}, white, white.Alpha(0.55), ly.words, 0, 0).
+						sung = s.sungText(c, text(), ly.first, ui.Font{Family: k.body, Size: l.size, Weight: 700}, white, white.Alpha(0.55), ly.words, ly.shift, 0, 0).
 							Absolute().Top(0).Left(0).TextStroke(0, ui.Transparent).TextShadow(0, 0, 0, ui.Transparent)
 					})
 				}
@@ -314,7 +314,7 @@ func (s *shell) floatLyricView(c *ui.Context, id string, ly floatLyric, l floatL
 			if clock.moving {
 				view.Loop("scroll", time.Second, ui.Linear) // a frame each, while it scrolls
 			}
-			at := clock.at(c.Now()) + lyricsLead(s.st.Speed)
+			at := clock.at(c.Now()) + lyricsLead(s.st.Speed) + ly.shift
 			// Where it is sung: by its words, as they light (sungTextWith
 			// keeps their layout on the line), or else by its time.
 			x := lineW * min(max(float32(at-ly.from)/float32(ly.to-ly.from), 0), 1)
@@ -486,12 +486,14 @@ func (s *shell) pollFloatPointer(on bool) {
 // floatLyric is what the floating lyrics show of the lyrics: the line
 // sung now, its index (-1 before the first, -2 for a note in place of
 // lyrics), its words when the lyrics time them, the line under it, and
-// when the line is sung from and to.
+// when the line is sung from and to, and how far the user moved the
+// lyrics (lyricsShift).
 type floatLyric struct {
 	at            int
 	first, second string
 	words         []lyrics.Word
 	from, to      time.Duration
+	shift         time.Duration
 }
 
 // floatScrollBy is how far a line lineW wide scrolls in a window viewW
@@ -544,7 +546,9 @@ func (s *shell) floatLines(t media.Track) floatLyric {
 	}
 	lines := l.value.Lines
 	latin, how := s.latinLines(t, l.value)
-	f := floatText(lines, latin, how, s.st.Position+lyricsLead(s.st.Speed))
+	shift := s.lyricsShift(t, l.value)
+	f := floatText(lines, latin, how, s.lyricsAt(t, l.value))
+	f.shift = shift
 	if f.at >= 0 && f.first == lines[f.at].Text {
 		f.words = lines[f.at].Words
 	}

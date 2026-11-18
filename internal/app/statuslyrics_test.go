@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fzn0x/mixmusic/internal/player"
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/lyrics"
 )
@@ -48,5 +49,29 @@ func TestStatusTranslateTo(t *testing.T) {
 	a.settings.Update(func(v *settings.Settings) error { v.LyricsTranslateTo = "ja"; return nil })
 	if got := a.statusTranslateTo(lyrics.Lyrics{Language: "ja"}); got != "" {
 		t.Errorf("lyrics in Japanese translate into their own language: %q", got)
+	}
+}
+
+// TestStatusLyricsTiming moves the taskbar's lyrics as far as the user
+// moved the lyrics: by the track's own timing of its lyrics, and by
+// Settings' timing of every song, at the song's speed.
+func TestStatusLyricsTiming(t *testing.T) {
+	a := newQuietApp(t, nil)
+	a.lyricsOffset = newLyricsOffsets(t.TempDir())
+	ly := lyrics.Lyrics{Synced: true, Source: "Unison", Lines: []lyrics.Line{{TimeMs: 1000, Text: "one"}, {TimeMs: 3000, Text: "two"}}}
+	a.status.track, a.status.lines, a.status.ly = aSong.ID, ly.Lines, ly
+	at := func(st player.State) string { return a.statusView(aSong, st).Current }
+	if got := at(player.State{Speed: 1}); got != "♪" {
+		t.Errorf("as timed, at 0 the taskbar shows %q", got)
+	}
+	(&Catalog{a}).SetLyricsOffset(aSong, ly, time.Second)
+	if got := at(player.State{Speed: 1}); got != "one" {
+		t.Errorf("a second earlier, at 0 the taskbar shows %q", got)
+	}
+	(&Catalog{a}).SetLyricsOffset(aSong, ly, 0)
+	a.settings.Update(func(v *settings.Settings) error { v.LyricsOffset = 1500; return nil })
+	// 1.5 s of the song's time at 2× is 3 s of the track's.
+	if got := at(player.State{Speed: 2}); got != "two" {
+		t.Errorf("every song 1.5 s earlier, at 0 and 2× the taskbar shows %q", got)
 	}
 }
