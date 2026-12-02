@@ -197,9 +197,10 @@ func (o *outputSlot) place(choice, lyrics bool) {
 // outputChoice reports whether there is a choice of output device to make,
 // which the device button offers: while MixMusic's own player is there,
 // more than one device, or a device chosen. It lists the devices whatever
-// the room, so that they're there once the room is.
+// the room, so that they're there once the room is. A phone has none to
+// make: its system routes its audio.
 func (s *shell) outputChoice() bool {
-	if !settings.NativeAudio {
+	if !settings.NativeAudio || onPhone {
 		return false
 	}
 	devices := s.outputDevices()
