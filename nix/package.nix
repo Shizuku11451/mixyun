@@ -55,7 +55,7 @@ in
   src = lib.cleanSource ../.;
   # The hash of the Go modules go.sum names: a change of go.sum changes it,
   # and `nix build` then tells the new one.
-  vendorHash = "sha256-x9d682RaXDnW07XW+Af6Xj6CopSm3P7lHvbu82EWJu8=";
+  vendorHash = "sha256-tPF2VlPAIe7aeym2YaBrUy5yQfW5amqXO0EmT4Z64sY=";
 
   subPackages = [ "." ];
   env.CGO_ENABLED = "0";
