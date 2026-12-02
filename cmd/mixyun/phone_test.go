@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fzn0x/mixmusic/internal/app"
+	"github.com/fzn0x/mixmusic/internal/tools"
 	"github.com/fzn0x/mixmusic/locales"
 )
 
@@ -47,6 +48,32 @@ func TestFloatOnPhone(t *testing.T) {
 		show(s, tt, "/")
 		if _, ok := tt.Find(locales.PlayerFloat()); ok == phone {
 			t.Errorf("on a phone %v, the floating window's button shows %v", phone, ok)
+		}
+	}
+}
+
+// TestYTDLPOnPhone offers no yt-dlp on a phone, which can't run it (#887):
+// no word of it on Home, and in Settings no tools (Storage), no 5.1
+// surround (Audio) and no audio as the account (Playback), which take it.
+// A computer shows them all.
+func TestYTDLPOnPhone(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	for _, phone := range []bool{false, true} {
+		onPhone = phone
+		s := newTestShell(t)
+		tt := tester(t, s)
+		s.loads["tools"] = &loaded[tools.Status]{done: true, value: tools.Status{}}
+		show(s, tt, "/")
+		if got := tt.HasText(locales.ToolsNeedTitle()); got == phone {
+			t.Errorf("on a phone %v, Home asks for yt-dlp %v", phone, got)
+		}
+		for _, c := range []struct{ page, text string }{
+			{"storage", locales.ToolSettingsNotFound()}, {"audio", locales.SurroundTitle()}, {"playback", audioAsAccountTitle()},
+		} {
+			show(s, tt, "/settings/"+c.page)
+			if got := tt.HasText(c.text); got == phone {
+				t.Errorf("on a phone %v, Settings › %s shows %q %v", phone, c.page, c.text, got)
+			}
 		}
 	}
 }
