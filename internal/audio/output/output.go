@@ -24,6 +24,10 @@ var (
 	// ErrRate is returned when a stream can't play at the rate its Options
 	// ask for.
 	ErrRate = errors.New("output: the device can't play at this sample rate")
+	// ErrInterrupted is why a stream stopped when the system took the
+	// audio for a while, as for a phone call on an iPhone: Options.Failed
+	// gets an error that wraps it. A stream opened after plays again.
+	ErrInterrupted = errors.New("output: the system interrupted the audio")
 )
 
 // Rate is the sample rate of a Stream, in Hz, unless its Options ask for
