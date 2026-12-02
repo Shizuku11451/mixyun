@@ -82,6 +82,7 @@ func (a *App) Start() {
 	a.watchUpdates()
 	a.watchNetwork()
 	a.watchSync()
+	a.saveAsSuspended()
 	a.watchCast()
 	a.watchRemote()
 	a.watchRooms()
