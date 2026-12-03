@@ -203,6 +203,18 @@ light over a dark one, dark over a light one (`setBarStyle`).
 `phoneshell_test.go` holds the window at 390 by 844 and 360 by 800 DIPs,
 with the bars' insets, and taps it with a finger.
 
+A phone's screen stays upright, and a tablet's turns every way (#895,
+`orientation.go`): a screen whose smaller side is under 600 DIPs is a
+phone's, as every iPhone and Android phone, and a foldable closed. The main
+window asks MyGo's `SetOrientations` for portrait there, on Android and on
+iPhones alike, as its size first shows and again as it changes, so a
+foldable opened turns, and closed stays upright again. A tablet's screen is
+left to the system. iPhones' Info.plist keeps both ways (`ios.orientations`),
+as iOS never turns to a way it leaves out, for the lyrics stage on its side
+(#916). Android 16 may turn a large screen whatever an app asks, which
+tablets need not mind: their window is laid out by its width.
+`orientation_test.go` stands in for the screen and the system.
+
 `internal/audio/output` plays on phones through `internal/phoneaudio`, a
 native module of MixMusic's own, in Swift and Kotlin, which only phones'
 builds import ([the audio engine](audio.md)). The windows offer no choice
@@ -239,7 +251,7 @@ The `ios` and `android` sections of `mygo.config.ts` hold what phones need
 from the start, so that each phone's task keeps out of that file:
 
 - **iOS**: audio in the background (`backgroundModes`), both orientations
-  on iPhones, local network access with its reason and Bonjour services, as
+  on iPhones, which MixMusic holds upright itself (#895), local network access with its reason and Bonjour services, as
   on a Mac, and MixMusic's folder in the Files app.
 - **Android**: the media playback service in the background
   (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`),

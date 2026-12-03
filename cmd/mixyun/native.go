@@ -113,6 +113,8 @@ type shell struct {
 	router *ui.Router
 	// phone is the phone's layout, while the window is narrow (#889).
 	phone phoneState
+	// orient is how a phone's screen may turn (#895).
+	orient orientationState
 	// set is the settings, as the window's controls change them, and base
 	// what refresh read last, which save tells the changes from.
 	set, base settings.Settings

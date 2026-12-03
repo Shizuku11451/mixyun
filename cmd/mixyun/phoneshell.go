@@ -88,7 +88,7 @@ func tabOf(path string) int {
 // widens takes the computer's layout again, as an iPad does from Slide
 // Over.
 func (s *shell) usePhone(c *ui.Context) {
-	w, _ := c.Size()
+	w, h := c.Size()
 	on := w < phoneWidth
 	s.phone.on = on
 	s.router.SystemStack = on
@@ -97,6 +97,7 @@ func (s *shell) usePhone(c *ui.Context) {
 		// A window that widens shows the computer's now playing.
 		s.phone.sheet = false
 	}
+	s.turnScreen(w, h)
 	if t := tabOf(s.router.Path()); t >= 0 {
 		s.phone.tab = t
 	}
