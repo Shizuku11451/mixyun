@@ -4,3 +4,5 @@
   Pages slide in under the system's bar, which leads back (#63).
 - Tapping the phone player bar opens the now playing sheet with the cover
   and controls, Mixyun's lyrics, and the queue (#63).
+- On phones, tapping a track plays it, holding opens its menu, and pulling
+  a page refreshes it (#63).

@@ -211,6 +211,12 @@ func (s *shell) artTileWith(c *ui.Context, key string, art []media.Image, title,
 	if k.moves() && (hovered || !tile.Settled("play")) {
 		rise = tile.AnimateTo("play", rise, k.spring(true))
 	}
+	// A finger has no pointer to bring the circle: on a phone it stays,
+	// and the queue's buttons are in the menu a long press opens (#891).
+	playRise := rise
+	if onPhone {
+		playRise = 1
+	}
 	tile.Children(func() {
 		frame := ui.Box(c).Size(size, size).Shrink(0)
 		frame.Children(func() {
@@ -218,11 +224,11 @@ func (s *shell) artTileWith(c *ui.Context, key string, art []media.Image, title,
 			if active {
 				ui.Box(c).Absolute().Top(0).Left(0).Size(size, size).InsetShadow(0, 0, 0, 3, k.accent).Radius(k.radiusSm)
 			}
-			if playable && rise > 0.01 {
+			if playable && playRise > 0.01 {
 				p := s.buttonBase(c.Key(key+"-play")).Size(42, 42).Radius(21).Background(k.accent).Absolute().Right(8).Bottom(8).
 					Label(circleLabel).Cursor(ui.CursorPointer)
-				if rise < 1 {
-					p.Translate(0, 12*(1-rise)).Opacity(min(1, rise))
+				if playRise < 1 {
+					p.Translate(0, 12*(1-playRise)).Opacity(min(1, playRise))
 				}
 				if p.Clicked() {
 					play = true
