@@ -53,6 +53,9 @@ func init() { addSettings("general", 20, (*shell).startSettings) }
 // startSettings are how Mixyun starts and closes: at login, and to the
 // tray.
 func (s *shell) startSettings(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	s.group(c, locales.GeneralStartGroup(), func() {
 		s.row(c, locales.DesktopSettingsTrayTitle(), locales.DesktopSettingsTrayAbout(), func() {
 			if s.switchOf(c.Key("tray"), &s.set.CloseToTray).Label(locales.DesktopSettingsTrayTitle()).Changed() {
@@ -85,14 +88,17 @@ func init() { addSettings(advancedOf("general"), 10, (*shell).settingsFileSettin
 // they come.
 func (s *shell) settingsFileSettings(c *ui.Context) {
 	s.group(c, locales.DesktopSettingsSettingsFile(), func() {
-		s.row(c, locales.DesktopSettingsSettingsFile(), locales.DesktopSettingsSettingsFileAbout(), func() {
-			if s.button(c, "settings-file-open", locales.DesktopSettingsOpen(), false).Clicked() {
-				s.openSettingsFile()
-			}
-			if s.button(c, "settings-file-show", locales.DesktopSettingsShowInFolder(), false).Clicked() {
-				s.showSettingsFile()
-			}
-		}, "settings.json json config")
+		// A phone has no editor nor file manager to open it in (#63).
+		if opensFolders() {
+			s.row(c, locales.DesktopSettingsSettingsFile(), locales.DesktopSettingsSettingsFileAbout(), func() {
+				if s.button(c, "settings-file-open", locales.DesktopSettingsOpen(), false).Clicked() {
+					s.openSettingsFile()
+				}
+				if s.button(c, "settings-file-show", locales.DesktopSettingsShowInFolder(), false).Clicked() {
+					s.showSettingsFile()
+				}
+			}, "settings.json json config")
+		}
 		s.row(c, locales.DesktopSettingsReset(), locales.DesktopSettingsResetAbout(), func() {
 			if s.button(c, "reset", locales.DesktopSettingsResetButton(), false).Clicked() {
 				s.resetting = true

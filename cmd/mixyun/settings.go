@@ -15,6 +15,15 @@ import (
 // settingsTabs are the settings' sections, by their paths' last part.
 var settingsTabs = []string{"general", "sources", "appearance", "playback", "audio", "lyrics", "content", "accounts", "storage", "desktop", "plugins", "shortcuts", "about"}
 
+// shownSettingsTabs are the sections of settingsTabs the settings show: on a
+// phone, all but On the desktop, whose rows belong to computers (#893).
+func shownSettingsTabs() []string {
+	if !onPhone {
+		return settingsTabs
+	}
+	return slices.DeleteFunc(slices.Clone(settingsTabs), func(t string) bool { return t == "desktop" })
+}
+
 // settingsTabName names a section of settingsTabs, in the language shown.
 func settingsTabName(tab string) string {
 	switch tab {
@@ -59,7 +68,8 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	if current && q != f.route {
 		f.query, f.route, f.typedAt = q, q, c.Now()
 	}
-	selected := max(slices.Index(settingsTabs, tab), 0)
+	tabs := shownSettingsTabs()
+	selected := max(slices.Index(tabs, tab), 0)
 	f.begin(q, current)
 	defer f.end()
 	// While the user searches, no section is chosen; choosing one leaves
@@ -69,21 +79,21 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 		pick = -1
 	}
 	before := pick
-	names := make([]string, len(settingsTabs))
-	for i, t := range settingsTabs {
+	names := make([]string, len(tabs))
+	for i, t := range tabs {
 		names[i] = settingsTabName(t)
 	}
 	body := func() {
 		ui.Column(c).Grow(1).MinWidth(0).MaxWidth(880).Children(func() {
 			s.settingsFileProblem(c)
 			if !f.on() {
-				s.sectionSettings(c, settingsTabs[selected])
+				s.sectionSettings(c, tabs[selected])
 				if current {
 					f.reveal = "" // a group the section doesn't show
 				}
 				return
 			}
-			for _, t := range settingsTabs {
+			for _, t := range tabs {
 				f.section = t
 				s.sectionSettings(c, t)
 			}
@@ -113,7 +123,7 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 		})
 	}
 	if pick != before {
-		s.router.Replace(settingsPath(settingsTabs[pick], ""))
+		s.router.Replace(settingsPath(tabs[pick], ""))
 	}
 	if current {
 		s.findTell(c)

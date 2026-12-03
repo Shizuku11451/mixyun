@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -118,7 +119,19 @@ func (s *shell) commands() []command {
 	for _, pc := range s.plugins.Commands() {
 		cmds = append(cmds, command{pc.ID, pc.Title, pc.Shortcut, locales.CmdGroupPlugins(), pc.Run})
 	}
+	if onPhone {
+		cmds = slices.DeleteFunc(cmds, func(c command) bool { return computerCommands[c.id] })
+	}
 	return cmds
+}
+
+// computerCommands are the commands a phone leaves out (#63): the mini
+// player, a window kept on top and the sidebar, as a phone shows one
+// window without a rail; settings.json in an editor; and the backups,
+// whose files a phone's apps keep to themselves.
+var computerCommands = map[string]bool{
+	"view.mini": true, "view.keepOnTop": true, "view.sidebar": true, "settings.openFile": true,
+	"backup.export": true, "backup.import": true,
 }
 
 // stepSpeed moves the speed of the kind of track that plays, songs or
