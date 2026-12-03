@@ -21,7 +21,7 @@ Download the file for your system from the
 
 `<arch>` is `amd64` for x64 and `arm64` for Arm. Each release lists `SHA256SUMS` to check the downloads with, and files you don't need, which installed copies update from. The [README](../README.en.md#install) has the full table of downloads.
 
-The installers, the portable zip and the Linux archive update themselves: MixMusic looks for a new version at start and every few hours, and asks before it installs one, unless you let it install updates by itself. The `.deb`, the `.rpm`, the AppImage and the Flatpak can't replace their own files, so MixMusic tells you when a new version is out and downloads its file for you. [Settings › About](settings.md#about) shows your version and the newest one.
+The installers, the portable zip and the Linux archive update themselves: MixMusic looks for a new version at start and every few hours, and asks before it installs one, unless you let it install updates by itself. The `.deb`, the `.rpm`, the AppImage and the Flatpak can't replace their own files, so MixMusic tells you when a new version is out and downloads its file for you. The Android APK tells you when a new version is out too, and offers its APK: the button opens its address on the release in your browser, and it installs over your copy once downloaded. [Settings › About](settings.md#about) shows your version and the newest one.
 
 ## The first launch
 
