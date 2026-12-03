@@ -80,6 +80,7 @@ func (a *App) Start() {
 		notify()
 	}
 	a.watchUpdates()
+	a.watchMemory()
 	a.watchNetwork()
 	a.watchSync()
 	a.saveAsSuspended()

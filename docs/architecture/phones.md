@@ -106,6 +106,21 @@ takes `/tmp`, which the sandbox refuses: MixMusic then runs as the only
 instance, as an iPhone app always is. The simulator's `/tmp` is the Mac's,
 which every simulator shares.
 
+Phones end an app that keeps too much memory, and their users watch the
+battery (#907). As the system runs short of memory (`mygo.App.OnMemoryWarning`),
+the windows let go of the artwork the last frame didn't show and of the
+GIFs of covers it didn't build (`freeMemory`, `memory.go`), and the app of
+the results it keeps of what it asked for (`internal/app/memory.go`); MyGo
+then drops its own caches, as of laid-out text, and the garbage collector
+returns what it can. What shows stays, and what showed before loads again
+from the disk as it shows again. Phones draw no blur of what shows under the
+dialogs and panels, nor the glow of Terminal's titles (`phoneEffects`): a
+blur costs the GPU about three times a frame, and a large one 130 MB
+(#764). The visualizer pauses with the screen off by itself: it asks the
+engine for its bars as a frame paints, and no frame paints then.
+`MYGO_FRAME_STATS=1`, in the environment of an e2e build's launch, has MyGo
+log what each frame costs on a phone.
+
 Phones don't relaunch an app. `mygo.App.Relaunch` and `Quit` stop MyGo's
 loop there, and MixMusic shows nothing until the system ends it. Relaunch
 then starts the process's executable again, which iOS refuses, and which

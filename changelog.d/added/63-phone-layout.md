@@ -6,3 +6,5 @@
   and controls, Mixyun's lyrics, and the queue (#63).
 - On phones, tapping a track plays it, holding opens its menu, and pulling
   a page refreshes it (#63).
+- On phones, Mixyun drops off-screen artwork, GIF frames and cached calls
+  when memory runs short, and turns off blur and phosphor glow (#63).

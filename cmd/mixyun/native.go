@@ -56,6 +56,7 @@ func Open(a *app.App, hidden bool) *mygo.Window {
 	// start's page, which a new install shows instead.
 	s.keepPlace()
 	s.useMenuBar()
+	s.watchMemory()
 	s.useKeypad()
 	s.usePlugins()
 	s.offerCrashReport()
