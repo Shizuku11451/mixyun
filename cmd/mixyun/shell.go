@@ -11,12 +11,14 @@ import (
 )
 
 // view builds the main window: the rail, the top bar over the main pane
-// and the side panel, and the player bar across the bottom.
+// and the side panel, and the player bar across the bottom; or, in a
+// window as narrow as a phone's, the phone's layout (phoneShell).
 func (s *shell) view(c *ui.Context) {
 	s.st = s.p.State()
 	s.startPage()
 	s.kept = s.svc.Downloads.Snapshot()
 	s.applyZoom(c)
+	s.usePhone(c)
 	// A window that turns narrow or wide drops the fold the user gave
 	// its rail.
 	if w, _ := c.Size(); (w <= narrowWidth) != s.narrow {
@@ -36,6 +38,12 @@ func (s *shell) view(c *ui.Context) {
 	root := ui.Column(c).Fill().Background(k.bg).TextColor(k.text).Font(k.body).DrawOver(s.notePixels)
 	s.ground(c, root)
 	root.Children(func() {
+		if s.phone.on {
+			s.phoneShell(c)
+			s.picksBar(c)
+			s.overlay(c)
+			return
+		}
 		// Absolute elements paint above their siblings: the window's
 		// content is one too, keyed, placed after the backdrop to paint
 		// above it.
@@ -127,10 +135,13 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 	case r.Match("/podcast/{id}"):
 		s.podcastPage(c, r.Param("id"))
 	case r.Match("/library"):
+		r.Title(locales.RailLibrary())
 		s.libraryPage(c, "")
 	case r.Match("/library/{tab}"):
+		r.Title(locales.RailLibrary())
 		s.libraryPage(c, r.Param("tab"))
 	case r.Match("/now-playing"):
+		r.Title(locales.NowPlayingTitle())
 		s.nowPlayingPage(c)
 	case r.Match("/remote/{id}"):
 		s.remotePage(c, r.Param("id"))
@@ -140,12 +151,16 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 	case r.Match(roomsPath + "/{id}"):
 		s.roomFoundPage(c, r.Param("id"))
 	case r.Match("/settings"):
+		r.Title(locales.SettingsTitle())
 		s.settingsPage(c, "", r.Query("q"))
 	case r.Match("/settings/{tab}"):
+		r.Title(locales.SettingsTitle())
 		s.settingsPage(c, r.Param("tab"), r.Query("q"))
 	case r.Match("/explore"):
+		r.Title(locales.ExploreTitle())
 		s.explorePage(c, "")
 	case r.Match("/explore/{tab}"):
+		r.Title(locales.ExploreTitle())
 		s.explorePage(c, r.Param("tab"))
 	case r.Match("/mood/{params}"):
 		s.moodPage(c, r.Param("params"))
@@ -153,12 +168,18 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		r.Title(locales.RoamTitle())
 		s.roamPage(c)
 	case r.Match("/stats"):
+		r.Title(locales.StatsTitle())
 		s.statsPage(c)
+	case r.Match(morePath):
+		r.Title(locales.PhoneTabMore())
+		s.morePage(c)
 	case r.Match("/plugin/{plugin}/{page}"):
 		s.pluginPage(c, "/plugin/"+r.Param("plugin")+"/"+r.Param("page"))
 	case r.Match("/marketplace"):
+		r.Title(locales.MarketplaceTitle())
 		s.marketplacePage(c, "")
 	case r.Match("/marketplace/{tab}"):
+		r.Title(locales.MarketplaceTitle())
 		s.marketplacePage(c, r.Param("tab"))
 	default:
 		s.lost(c, locales.ShellLostWhy())
