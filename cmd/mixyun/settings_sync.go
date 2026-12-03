@@ -85,10 +85,10 @@ func (s *shell) syncSetup(c *ui.Context) {
 		)
 		repo, token := s.syncDraft(syncRepoKey), s.syncDraft(syncTokenKey)
 		s.row(c, locales.SyncRepoLabel(), "", func() {
-			ui.TextInput(c.Key(syncRepoKey), &repo.text).Placeholder("owner/mixyun-sync").Width(260).Label(locales.SyncRepoLabel())
+			keyboard(ui.TextInput(c.Key(syncRepoKey), &repo.text), fieldCode).Placeholder("owner/mixyun-sync").Width(260).Label(locales.SyncRepoLabel())
 		})
 		s.row(c, locales.SyncTokenLabel(), "", func() {
-			ui.TextInput(c.Key(syncTokenKey), &token.text).Password().Placeholder("github_pat_…").Width(260).Label(locales.SyncTokenLabel())
+			keyboard(ui.TextInput(c.Key(syncTokenKey), &token.text), fieldCode).Password().Placeholder("github_pat_…").Width(260).Label(locales.SyncTokenLabel())
 		})
 		label := locales.SyncConnect()
 		if s.syncBusy {
