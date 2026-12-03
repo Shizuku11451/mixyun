@@ -28,7 +28,7 @@ import (
 // returns what closes the window, or why it can't open one. Tests open
 // none.
 var spotifySignInWindow = func(url string, back func(next string) bool, closed func()) (closeWindow func(), err error) {
-	if err := needWebView(webViewSpotifySignIn); err != nil {
+	if err := needWebView("signing in to Spotify"); err != nil {
 		return nil, err
 	}
 	win := mygo.NewWindow(mygo.WindowOptions{

@@ -114,8 +114,8 @@ func TestSpotifyPhoneSignInClosed(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if said, ok := WordsOf(err); !ok || said != locales.AccountSettingsSpotifyWindowClosed() {
-		t.Errorf("closing the window early said %q (%v)", said, err)
+	if err == nil || err.Error() != locales.AccountSettingsSpotifyWindowClosed() {
+		t.Errorf("closing the window early said %v", err)
 	}
 	if time.Since(start) > 10*time.Second {
 		t.Errorf("the sign-in waited %v after the window closed", time.Since(start))

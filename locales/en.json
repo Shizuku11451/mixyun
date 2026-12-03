@@ -150,6 +150,14 @@
   "accountSettingsSpotifyStep1": "Create an app in the ",
   "accountSettingsSpotifyStep1Tail": ", with the Web API, signed in with a Spotify account that has Premium.",
   "accountSettingsSpotifyUsers": "In its settings, under Users Management, add your name and the email of the Spotify account you sign in with.",
+  "accountSettingsSpotifyWindowClosed": "The Spotify sign-in window closed before signing in.",
+  "@accountSettingsSpotifyWindowClosed": {
+    "description": "Why signing in to Spotify in Mixyun's window failed when the user closed the window early, in Settings › Accounts."
+  },
+  "accountSettingsSpotifyWindowTitle": "Sign in to Spotify",
+  "@accountSettingsSpotifyWindowTitle": {
+    "description": "The title of the window in which the user signs in to Spotify."
+  },
   "accountSettingsWaitingBrowser": "waiting for the browser…",
   "accountSettingsWaitingLastfm": "waiting for Last.fm…",
   "accountSettingsWaitingListens": "{count, plural, one {# listen waits} other {# listens wait}} to be sent, and will go once {service} answers.",
@@ -2969,6 +2977,10 @@
   "@libraryOnThisComputer": {
     "description": "Pivot and shelf title for the music on this computer."
   },
+  "libraryOnThisDevice": "On this device",
+  "@libraryOnThisDevice": {
+    "description": "Pivot and shelf title, on a phone or a tablet, for the music in the device's own folder, as libraryOnThisComputer says on a computer."
+  },
   "libraryOpenOn": "Open on {source}",
   "@libraryOpenOn": {
     "description": "Menu item that opens the page on its service. The source is a brand name.",
@@ -4266,6 +4278,47 @@
   "performanceRecording": "Recording in this session.",
   "performanceRestart": "Applies next time you open Mixyun.",
   "performanceTitle": "Performance diagnostics",
+  "phoneMusicAddSongs": "add songs",
+  "@phoneMusicAddSongs": {
+    "description": "Button, lowercase as the other buttons, on iPhone and iPad: picks songs with the system's picker and copies them into Mixyun's folder."
+  },
+  "phoneMusicAdded": "{count, plural, one {Added # song} other {Added # songs}}",
+  "@phoneMusicAdded": {
+    "description": "Notice once songs were copied into Mixyun's folder on an iPhone or iPad.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneMusicAllow": "allow",
+  "@phoneMusicAllow": {
+    "description": "Button, lowercase as the other buttons, on Android: shows Android's prompt to let Mixyun read the songs on the device."
+  },
+  "phoneMusicAllowText": "Let Mixyun read the songs in the Music folder of this device, and they play here, beside Spotify, YouTube Music and NetEase Cloud Music. Nothing of them is uploaded.",
+  "@phoneMusicAllowText": {
+    "description": "On Android, before the user let Mixyun read the songs on the device: under the title of Library › On this device, and in Settings › Storage."
+  },
+  "phoneMusicAndroidText": "The songs in the Music folder of this device play here: copy some there from a computer, or with another app. MP3, FLAC, WAV, M4A, Opus and Vorbis.",
+  "@phoneMusicAndroidText": {
+    "description": "On Android, once Mixyun may read the songs: where they come from, under the title of an empty Library › On this device, and in Settings › Storage."
+  },
+  "phoneMusicDenied": "Android doesn't let Mixyun read the songs. Allow it in Android's Settings › Apps › Mixyun › Permissions.",
+  "@phoneMusicDenied": {
+    "description": "Notice on Android when the user turned down the permission to read the songs. The path is Android's own Settings app: use the names Android shows in the language."
+  },
+  "phoneMusicEmptyTitle": "Nothing on this device yet",
+  "@phoneMusicEmptyTitle": {
+    "description": "Title of Library › On this device on a phone or a tablet while it holds no song."
+  },
+  "phoneMusicFilesText": "The songs in Mixyun's folder in the Files app play here: add some there, under On My iPhone or On My iPad, or here. MP3, FLAC, WAV, M4A, Opus and Vorbis.",
+  "@phoneMusicFilesText": {
+    "description": "On iPhone and iPad: where the songs come from, under the title of an empty Library › On this device, and in Settings › Storage. \"Files\", \"On My iPhone\" and \"On My iPad\" are the names Apple's Files app shows: use those it shows in the language."
+  },
+  "phoneMusicSettingsGroup": "Music on this device",
+  "@phoneMusicSettingsGroup": {
+    "description": "Title of the group of Settings › Storage, on a phone or a tablet, for the songs in the device's own folder, as computerSettingsGroup is on a computer."
+  },
   "phoneTabMore": "More",
   "@phoneTabMore": {
     "description": "On a phone, the last tab of the bar at the foot of the window, and the title of its page, which lists the pages the bar has no room for: Explore, Podcasts, Stats, Marketplace and Settings."
