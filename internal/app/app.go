@@ -466,7 +466,7 @@ func New(opts Options) (*App, error) {
 // apply makes settings take effect in the parts of the app they configure.
 func (a *App) apply(s settings.Settings) {
 	a.tools.Configure(s.YTDLPPath, s.JSRuntime)
-	a.resolver.SetQuality(stream.Quality(s.Quality))
+	a.resolver.SetQuality(stream.Quality(a.streamQuality(s)))
 	// It takes yt-dlp, which phones don't run: its switch hides there, and
 	// settings brought over from a computer don't turn it on.
 	a.resolver.SetAsAccount(s.AudioAsAccount && !onPhone)

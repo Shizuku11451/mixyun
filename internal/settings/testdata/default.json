@@ -39,6 +39,7 @@
   "spotifyPlayback": "here",
   "spotifyDevice": "",
   "quality": "best",
+  "saverOnMetered": false,
   "audioAsAccount": false,
   "audioAsAccountOffered": false,
   "crossfade": 0,
