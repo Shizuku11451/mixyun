@@ -30,7 +30,11 @@ that takes MyGo's automation plugin (`e2e.go`, with `-debug`):
 `.github/scripts/phone-check.sh` reads its main window as a screen reader
 does, and its log, and the run keeps a screenshot of each (the
 `android-screenshot` and `ios-screenshot` artifacts). Android's emulator
-then plays a song of the phone's own music, and `android-check.sh` checks
+then plays a song of the phone's own music. The runner's emulator draws
+with a software GPU, which at times crashes the emulator, or Android's
+system server: `android-check.sh` tells that apart from a failure of
+MixMusic's, and the job runs the check once more on a new emulator.
+`android-check.sh` checks
 the phone's media session (#888): it shows the song, playing, from a
 service in the foreground, with its notification, whose screenshot the
 artifact keeps too, pauses and plays again as Android's media keys ask,
