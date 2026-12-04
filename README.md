@@ -110,6 +110,7 @@
 | Debian / Ubuntu | `.deb` |
 | Fedora / openSUSE | `.rpm` |
 | 任意 Linux（x64 和 ARM64） | `.AppImage`、`.flatpak` 或 `.tar.gz` |
+| Android 8 及以上（手机） | `mixmusic-版本号-android.apk`，所有芯片通用；或对应芯片、更小的 APK：`-arm64-v8a.apk`（2017 年以来几乎所有手机）、`-armeabi-v7a.apk`（较旧和低价的手机） |
 
 > 安装包文件名暂时沿用 `mixmusic-` 开头，装好后应用名就是混云（Mixyun）。
 
@@ -121,7 +122,9 @@ xattr -dr com.apple.quarantine /Applications/Mixyun.app
 
 **Windows 首次打开**：安装包还没有签名，如果 SmartScreen 弹出警告，点"更多信息" › "仍要运行"。
 
-装好后应用会自动检查并安装更新。
+**Android 安装**：在手机上用浏览器下载 APK，下载完点开安装。第一次安装时 Android 会提示"出于安全考虑，已禁止安装未知来源的应用"，点"设置"，允许这个浏览器安装应用，再返回继续安装。新版本直接覆盖安装，音乐库和设置都会保留；有新版本时，设置 › 关于 会提示，并给出新 APK 的下载按钮。手机版还在早期阶段，界面暂时和电脑版一样。
+
+装好后电脑版会自动检查并安装更新。
 
 ## 账号（都是可选的）
 
