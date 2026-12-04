@@ -711,12 +711,10 @@ func (s *shell) trackMenuAt(m *ui.Menu, t media.Track, queued int) {
 			s.p.PlayTracks(one, 0)
 		}
 		if m.Item(locales.PanelPlayNext()).Chosen() {
-			s.p.PlayNext(one)
-			s.notes = append(s.notes, notice(locales.PanelPlaysNext(t.Title)))
+			s.playNextTrack(t)
 		}
 		if m.Item(locales.PanelAddToQueue()).Chosen() {
-			s.p.Enqueue(one)
-			s.notes = append(s.notes, notice(locales.PanelAddedToQueue(t.Title)))
+			s.queueTrack(t)
 		}
 		s.roomSongItem(m, t)
 	}
@@ -824,4 +822,18 @@ func (s *shell) startRadio(t media.Track) {
 			s.p.PlayTracks(append([]media.Track{t}, player.RadioTracks(found, []media.Track{t})...), 0)
 		})
 	}()
+}
+
+// playNextTrack is a track's Play next: its menu's item, and a phone's
+// swipe of its row.
+func (s *shell) playNextTrack(t media.Track) {
+	s.p.PlayNext([]media.Track{t})
+	s.notes = append(s.notes, notice(locales.PanelPlaysNext(t.Title)))
+}
+
+// queueTrack is a track's Add to queue: its menu's item, and a phone's
+// swipe of its row.
+func (s *shell) queueTrack(t media.Track) {
+	s.p.Enqueue([]media.Track{t})
+	s.notes = append(s.notes, notice(locales.PanelAddedToQueue(t.Title)))
 }
