@@ -269,6 +269,14 @@ The phone shows the track only as what it shows changes: it moves the
 position on by itself. MixMusic's own notification of each track stays
 off on phones, as the media notification shows it.
 
+VoiceOver and TalkBack (#915) read the accessibility tree MyGo gives
+them, which `ui.Tester.AccessAll` reads in tests as they get it.
+`TestPhoneControlsHaveNames` reads a phone's and a tablet's pages, and the
+now playing sheet's: every control, and every element that takes the
+focus, has a name. A page is one such element, as the router names it
+with its route's title: a page named by what it shows, as an album's, an
+artist's or a playlist's, takes the title its header shows, or its kind
+while it loads (`titleByHead`).
 ## Configuration
 
 The `ios` and `android` sections of `mygo.config.ts` hold what phones need

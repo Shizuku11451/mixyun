@@ -255,6 +255,9 @@ func (s *shell) pageHeader(c *ui.Context, title string, pivots []string, selecte
 // pageHeaderCounts is a page's header whose pivots count what they show:
 // counts[i], or nothing where it's below 0.
 func (s *shell) pageHeaderCounts(c *ui.Context, title string, pivots []string, counts []int, selected *int) {
+	if s.headTitle == "" {
+		s.headTitle = title
+	}
 	k := &s.lk
 	if k.headings != headingsLight {
 		s.plainHeader(c, title, pivots, counts, selected)
