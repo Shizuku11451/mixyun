@@ -84,12 +84,16 @@ func (s *shell) nowSheetContent(c *ui.Context) {
 
 // sheetPlayingPage is the sheet's first page: the cover, the title and the
 // artists of what plays, where it is in the track, and its controls, or
-// that nothing plays.
+// that nothing plays. On a screen taller than they need, the title, the
+// seek bar and the buttons go to the foot, and the cover to the middle of
+// the room over them, as the player apps of phones lay them out, rather
+// than leave the foot empty (#1036); on a shorter one, the page scrolls.
 func (s *shell) sheetPlayingPage(c *ui.Context) {
 	k := &s.lk
 	cur, ok := s.st.Current()
-	ui.Scroll(c).Fill().Children(func() {
-		col := ui.Column(c).Padding(8, 24, 24).Gap(16).AlignItems(ui.Center)
+	page := ui.Scroll(c).Fill()
+	page.Children(func() {
+		col := ui.Column(c).Padding(8, 24, 24).Gap(16).AlignItems(ui.Center).MinHeight(page.Bounds().H)
 		col.Children(func() {
 			if !ok {
 				ui.Text(c, k.words(locales.NowPlayingNothing())).FontSize(k.bigSize()).FontWeight(k.displayWeight()).Font(k.display).
@@ -100,7 +104,9 @@ func (s *shell) sheetPlayingPage(c *ui.Context) {
 			t := cur.Track
 			w, h := c.Size()
 			size := max(min(w-48, h*0.42), 120)
+			ui.Box(c.Key("sheet-room-above")).Grow(1)
 			s.cover(c, "sheet-cover", t.Artwork, size, false)
+			ui.Box(c.Key("sheet-room")).Grow(1)
 			ui.Column(c).FillWidth().Gap(4).Children(func() {
 				title := ui.Text(c, t.Title).FontSize(k.subtitleSize()).Font(k.display).MaxLines(2)
 				k.labelWeight(title)
