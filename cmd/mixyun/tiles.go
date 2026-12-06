@@ -109,7 +109,7 @@ func (s *shell) flatTile(c *ui.Context, key string, tone int, span tileSpan, col
 func (s *shell) cardTile(c *ui.Context, t ui.Element, tone int, large bool, title, caption string, glyph *ui.SVG, art []media.Image, size float32) {
 	k := &s.lk
 	fill := k.surface
-	if t.Hovered() {
+	if hovers(c, t) {
 		fill = k.surface2
 	}
 	t.Background(fill)
@@ -194,7 +194,7 @@ func (s *shell) artTileWith(c *ui.Context, key string, art []media.Image, title,
 		tile.ContextMenu(menu)
 	}
 	open = tile.Clicked()
-	hovered := tile.Hovered()
+	hovered := hovers(c, tile)
 	if pad := k.cardPad(); pad > 0 {
 		fill := k.surface
 		if hovered {

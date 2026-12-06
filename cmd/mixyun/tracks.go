@@ -68,7 +68,7 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 	case current:
 		row.Background(k.selected)
 		ink, sub = k.selectedText, k.selectedSub
-	case row.Hovered():
+	case hovers(c, row):
 		row.Background(k.hover)
 	}
 	play := func() {
@@ -94,7 +94,7 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 		s.pickItem(m, key, t)
 	}
 	row.ContextMenu(menu)
-	hovered := row.Hovered()
+	hovered := hovers(c, row)
 	// A phone's row has no room for a computer's columns of the album and
 	// the plays: with them, the title's column, which starts from nothing,
 	// got none, and only the "e" of an explicit song showed. The plays go
