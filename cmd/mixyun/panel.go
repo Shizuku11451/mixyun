@@ -281,15 +281,34 @@ type lyricsState struct {
 }
 
 // lyricsScroll is where a lyrics view scrolled, the line it last scrolled
-// to, and when the user last scrolled it.
+// to, and when the user last scrolled it (lyricsNow).
 type lyricsScroll struct {
 	list     ui.ListState
 	scrolled int
 	userAt   time.Time
 }
 
-// lyricsPause is how long lyrics the user scrolled don't follow the song.
-const lyricsPause = 4 * time.Second
+// lyricsNow is the clock of the user's scrolling of lyrics; tests set the
+// Tester's.
+var lyricsNow = time.Now
+
+// lyricsPause is how long lyrics the user scrolled don't follow the song:
+// longer on a phone or a tablet, whose finger scrolls ahead to read the
+// lines to come, then rests as its user reads them, which tells nothing.
+// Four seconds there pulled the lyrics back to the line sung while they
+// were still read (#1053).
+func lyricsPause() time.Duration {
+	if onPhone {
+		return 10 * time.Second
+	}
+	return 4 * time.Second
+}
+
+// readingLyrics tells whether the user scrolled view to read in it, and
+// it doesn't follow the song yet.
+func readingLyrics(view *lyricsScroll) bool {
+	return lyricsNow().Sub(view.userAt) <= lyricsPause()
+}
 
 // lyrics follows the track playing: synchronized lines light up as they
 // are sung. large sets them at the size of the now playing page.
@@ -392,7 +411,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// Followed lyrics glide to the line sung now, as Apple Music's do: a
 	// row the list has built glides there, one far off shows at once, as
 	// do a new track's. The full-screen lyrics glide their own way, below.
-	following := synced && active >= 0 && time.Since(view.userAt) > lyricsPause
+	following := synced && active >= 0 && !readingLyrics(view)
 	glideTo := -1
 	if o.stage == nil && following && active != view.scrolled {
 		first, last := view.list.Visible()
@@ -410,7 +429,8 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// The full-screen lyrics glide to the line sung when the song goes on to
 	// it from a line near; from afar, or at first, they jump (lyricsstage.go).
 	glide := false
-	if d := active - view.scrolled; o.stage != nil && active >= 0 && view.scrolled >= 0 && d != 0 && d >= -4 && d <= 4 && time.Since(view.userAt) > lyricsPause {
+	reading := readingLyrics(view)
+	if d := active - view.scrolled; o.stage != nil && active >= 0 && view.scrolled >= 0 && d != 0 && d >= -4 && d <= 4 && !reading {
 		glide = true
 	}
 	// The ball, and the room each line keeps for it, are for synced lyrics with
@@ -468,7 +488,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 				}
 			}
 			s.stageLine(c, stageLine{style: *o.stage, index: i, active: active, line: line, text: text, roman: roman, meaning: meaning,
-				words: words, synced: synced, reading: time.Since(view.userAt) <= lyricsPause, glide: glide, ball: ball, next: next, shift: shift})
+				words: words, synced: synced, reading: reading, glide: glide, ball: ball, next: next, shift: shift})
 			return
 		}
 		// The line, then in Latin letters, then its translation, which
@@ -539,11 +559,11 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// for a while, and never pull the page they're on.
 	list.HandleInput(func(ev ui.InputEvent) bool {
 		if ev.Kind == ui.InputScroll || ev.Kind == ui.InputPointerMove && ev.Button >= 0 {
-			view.userAt = time.Now()
+			view.userAt = lyricsNow()
 		}
 		return s.scrollsInside(ev)
 	})
-	if o.stage != nil && synced && active >= 0 && active != view.scrolled && time.Since(view.userAt) > lyricsPause {
+	if o.stage != nil && synced && active >= 0 && active != view.scrolled && !readingLyrics(view) {
 		view.scrolled = active
 		// The line sung asked the full-screen lyrics to glide to it: they
 		// don't jump there too.
