@@ -86,12 +86,13 @@ func tabOf(path string) int {
 // phoneWidth: the phone's measures in the look, and the router's pages as
 // the system's stack of screens, under its navigation bar. A window that
 // widens takes the computer's layout again, as an iPad does from Slide
-// Over.
+// Over. A phone's screen stays upright (`turnScreen`). The full-screen
+// lyrics take the system's bar away while they show, to fill the screen.
 func (s *shell) usePhone(c *ui.Context) {
 	w, h := c.Size()
 	on := w < phoneWidth
 	s.phone.on = on
-	s.router.SystemStack = on
+	s.router.SystemStack = on && !s.stage.open
 	s.phoneLook(on)
 	if !on {
 		// A window that widens shows the computer's now playing.

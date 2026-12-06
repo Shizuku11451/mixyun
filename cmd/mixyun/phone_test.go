@@ -7,6 +7,14 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
+// asDevice stands in for a phone in tests ported from upstream.
+func asDevice(t *testing.T, _ string, _, _ int) {
+	t.Helper()
+	was := onPhone
+	onPhone = true
+	t.Cleanup(func() { onPhone = was })
+}
+
 // TestOutputDeviceOnPhone shows no choice of output device on a phone,
 // whose system routes its audio: no button beside the volume, though there
 // are two devices, no row in Settings › Playback, and no row a search
