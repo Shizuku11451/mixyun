@@ -252,13 +252,27 @@ func (s *shell) pageHeader(c *ui.Context, title string, pivots []string, selecte
 	s.pageHeaderCounts(c, title, pivots, nil, selected)
 }
 
+// systemBarNames tells whether the system's bar over the page names it,
+// as on a phone, whose pages are the system's stack of screens under its
+// bar with their titles (SystemStack). Tests set it: a Tester has no
+// system's bar.
+var systemBarNames = func(s *shell, c *ui.Context) bool { return s.router.InSystemStack(c) }
+
 // pageHeaderCounts is a page's header whose pivots count what they show:
-// counts[i], or nothing where it's below 0.
+// counts[i], or nothing where it's below 0. Under the system's bar, which
+// names the page, it shows only the pivots: a heading of its own would say
+// the title again just under the bar (#1032).
 func (s *shell) pageHeaderCounts(c *ui.Context, title string, pivots []string, counts []int, selected *int) {
 	if s.headTitle == "" {
 		s.headTitle = title
 	}
 	k := &s.lk
+	if systemBarNames(s, c) {
+		if len(pivots) == 0 || selected == nil {
+			return
+		}
+		title = ""
+	}
 	if k.headings != headingsLight {
 		s.plainHeader(c, title, pivots, counts, selected)
 		return
@@ -311,14 +325,16 @@ func (s *shell) pageHeaderCounts(c *ui.Context, title string, pivots []string, c
 		return row
 	}
 	ui.Column(c).Padding(8, 0, 32).Gap(12).Children(func() {
-		if k.fx.glow > 0 {
+		switch {
+		case title == "":
+		case k.fx.glow > 0:
 			// The phosphor's glow: text-shadow 0 0 glow, whose blur is
 			// twice its Gaussian's sigma.
 			ui.Box(c).Children(func() {
 				heading(true).Absolute().Top(0).Right(0).Left(0).Blur(k.fx.glow / 2).PassThrough()
 				heading(false)
 			})
-		} else {
+		default:
 			heading(false)
 		}
 		if len(pivots) > 0 && selected != nil {
@@ -374,10 +390,12 @@ func (s *shell) plainHeader(c *ui.Context, title string, pivots []string, counts
 		fit = 0.6
 	}
 	ui.Column(c).Padding(16, 0, 28).Gap(20).Children(func() {
-		t := ui.Text(c, title).FontSize(size * fit).FontWeight(k.displayWeight()).Font(k.display).
-			LetterSpacing(k.tracking(-0.02, size*fit)).LineHeight(leading).TextColor(k.text).MinWidth(0)
-		if !wrap {
-			t.SingleLine()
+		if title != "" {
+			t := ui.Text(c, title).FontSize(size * fit).FontWeight(k.displayWeight()).Font(k.display).
+				LetterSpacing(k.tracking(-0.02, size*fit)).LineHeight(leading).TextColor(k.text).MinWidth(0)
+			if !wrap {
+				t.SingleLine()
+			}
 		}
 		if len(pivots) > 0 && selected != nil {
 			s.chips(c, pivots, counts, selected)
