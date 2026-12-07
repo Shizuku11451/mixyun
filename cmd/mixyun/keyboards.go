@@ -52,13 +52,13 @@ func keyboard(in ui.Element, kind fieldKind) ui.Element {
 // (settingInput), by their keys. The size of the cache, which takes its
 // unit, keeps the default one.
 var settingKeyboards = map[string]fieldKind{
-	"client-id":    fieldCode,
-	"discord-app":  fieldDigits,
-	"color-file":   fieldCode,
-	"overlay-port": fieldDigits,
-	"room-name":    fieldName,
-	"room-port":    fieldDigits,
-	"room-address": fieldURL,
+	"client-id":        fieldCode,
+	"discord-app":      fieldDigits,
+	"color-file":       fieldCode,
+	"overlay-port":     fieldDigits,
+	"room-name":        fieldName,
+	"room-port":        fieldDigits,
+	"room-address":     fieldURL,
 	"part-server":      fieldURL,
 	"ytdlp-path":       fieldCode,
 	"lyrics-llm-url":   fieldURL,

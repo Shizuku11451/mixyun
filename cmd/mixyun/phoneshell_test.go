@@ -7,7 +7,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/mobile"
 
 	"github.com/fzn0x/mixmusic/internal/app"
 	"github.com/fzn0x/mixmusic/internal/media"
@@ -20,14 +19,9 @@ import (
 // an Android phone's 360 by 800.
 var testPhones = [][2]int{{390, 844}, {360, 800}}
 
-// tabBarHeight is the height of the phone's bar of tabs, as MyGo draws it
-// on the system the tests run on.
-func tabBarHeight() float32 {
-	if mobile.Current() == mobile.Cupertino {
-		return 49
-	}
-	return 80
-}
+// tabBarHeight is the height of the phone's bar of tabs, with the room
+// around its pill.
+func tabBarHeight() float32 { return phoneTabH + 2*phoneFloat }
 
 // tapTab taps tab i of the phone's bar with a finger, in a window w by h
 // whose foot an inset of bottom covers, as a phone's home bar does.

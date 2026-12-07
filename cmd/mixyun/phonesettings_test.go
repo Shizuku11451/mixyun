@@ -29,6 +29,28 @@ func TestPhoneSettingsTabs(t *testing.T) {
 	}
 }
 
+// TestPhoneSettingsList lists every section a phone shows once, in
+// phoneSettingsGroups, each with an icon, and opens one from its row.
+func TestPhoneSettingsList(t *testing.T) {
+	asDevice(t, "android", 390, 844)
+	var listed []string
+	for _, g := range phoneSettingsGroups {
+		listed = append(listed, g...)
+	}
+	for _, tab := range shownSettingsTabs() {
+		if n := len(slices.DeleteFunc(slices.Clone(listed), func(t string) bool { return t != tab })); n != 1 || settingsIcons[tab] == "" {
+			t.Errorf("a phone lists %q %d times, with the icon %q", tab, n, settingsIcons[tab])
+		}
+	}
+	s := newTestShell(t)
+	tt := testerOf(t, s, 390, 844)
+	show(s, tt, "/settings")
+	tapOn(t, s, tt, s.lk.words(s.lk.sentence(settingsTabName("playback"))))
+	if s.router.Path() != settingsPath("playback", "") || !s.router.CanGoBack() {
+		t.Errorf("Playback's row went to %q, back %v", s.router.Path(), s.router.CanGoBack())
+	}
+}
+
 // TestPhoneSettingsFind finds none of On the desktop's rows, nor the global
 // shortcuts, in a phone's search of the settings: what nothing holds there.
 // A computer finds each.

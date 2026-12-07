@@ -1,7 +1,9 @@
 - On phones, and in windows as narrow, Mixyun shows its pages across the
-  whole screen, with tabs along the foot for Home, Search, Library and
-  More, and a player bar of one row above them, which opens now playing.
-  Pages slide in under the system's bar, which leads back (#63).
+  whole screen, with tabs for Home, Search, Library and More in a pill
+  that floats over the foot, and the player bar in another above it,
+  which opens now playing. Pages slide in under the system's bar, which
+  leads back. Settings list their sections in groups, each opening its
+  own page, whose settings sit in cards (#63).
 - Tapping the phone player bar opens the now playing sheet with the cover
   and controls, Mixyun's lyrics, and the queue (#63).
 - On phones, tapping a track plays it, holding opens its menu, and pulling

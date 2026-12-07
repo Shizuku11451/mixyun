@@ -107,7 +107,36 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	// the search box, the two held still while the section scrolls beside
 	// them; where it hasn't, they show as pivots over the section, the
 	// search box under them, and scroll with it.
-	if s.paneWidth(c) >= settingsSideMin {
+	switch {
+	case s.phone.on:
+		// A phone's settings are two levels: the sections listed, under
+		// the search box, and a section's page, which the section's row
+		// opens over the list, as a phone's settings do.
+		s.pageScroll(c, func() {
+			if tab != "" && !f.on() {
+				s.pageHeader(c, s.lk.sentence(settingsTabName(tabs[selected])), nil, nil)
+				body()
+				return
+			}
+			s.pageHeader(c, locales.SettingsTitle(), nil, nil)
+			s.findBox(c, tab, q, current, 24)
+			if f.on() {
+				body()
+				return
+			}
+			n := 0
+			for _, group := range phoneSettingsGroups {
+				s.listGroup(c, func() {
+					for _, t := range group {
+						if slices.Contains(tabs, t) {
+							s.listRow(c, "settings-"+t, s.lk.sentence(settingsTabName(t)), icon(settingsIcons[t]), n, settingsPath(t, ""))
+							n++
+						}
+					}
+				})
+			}
+		})
+	case s.paneWidth(c) >= settingsSideMin:
 		ui.Row(c).Grow(1).Basis(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			s.settingsSide(c, tab, q, current, names, &pick)
 			s.pageScroll(c, func() {
@@ -115,7 +144,7 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 				body()
 			})
 		})
-	} else {
+	default:
 		s.pageScroll(c, func() {
 			s.pageHeader(c, locales.SettingsTitle(), names, &pick)
 			s.findBox(c, tab, q, current, 32)
@@ -128,6 +157,22 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	if current {
 		s.findTell(c)
 	}
+}
+
+// phoneSettingsGroups are the sections of settingsTabs as a phone lists
+// them, in groups of what goes together; settingsIcons are their icons.
+var phoneSettingsGroups = [][]string{
+	{"general", "accounts", "sources"},
+	{"appearance", "lyrics"},
+	{"playback", "audio", "content"},
+	{"storage", "plugins", "shortcuts"},
+	{"about"},
+}
+
+var settingsIcons = map[string]string{
+	"general": "settings", "accounts": "user", "sources": "disc", "appearance": "palette", "lyrics": "lyrics",
+	"playback": "play", "audio": "equalizer", "content": "highlight", "storage": "folder", "plugins": "puzzle",
+	"shortcuts": "edit", "about": "details",
 }
 
 // settingsSideMin is the narrowest pane the settings' sections list at
@@ -308,9 +353,21 @@ func (s *shell) groupWith(c *ui.Context, title string, links, rows func()) {
 		g.ScrollIntoView()
 	}
 	g.Children(func() {
-		s.sectionHead(c, title, links)
+		if k.phone {
+			// A phone's group: its title small over a card.
+			ui.Row(c).Margin(0, 0, 8).PaddingX(12).Gap(16).Children(func() {
+				ui.Text(c, k.words(title)).FontSize(k.smallSize()).FontWeight(600).TextColor(k.muted).Grow(1).MinWidth(0)
+				if links != nil {
+					ui.Row(c).Gap(16).Shrink(0).Children(links)
+				}
+			})
+		} else {
+			s.sectionHead(c, title, links)
+		}
 		group := ui.Column(c).Dividers(1, k.border)
-		if k.cards {
+		if k.phone {
+			group.Background(k.surface).Radius(k.radiusSm+max(8, 0.75*k.gap)).Padding(0, 16)
+		} else if k.cards {
 			group.Background(k.surface).Radius(k.radiusSm+k.cardPad()).Padding(4, 2*k.cardPad())
 		}
 		group.Children(rows)

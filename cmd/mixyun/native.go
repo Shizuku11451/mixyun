@@ -253,7 +253,7 @@ type shell struct {
 	// whether its days show as a table too, whose rows keep their place.
 	statsDay dayTip
 	// neteaseQR is the QR sign-in dialog shown on phones (#63).
-	neteaseQR neteaseQRState
+	neteaseQR  neteaseQRState
 	statsTable bool
 	statsRows  ui.ListState
 	// recapPick is the year of the recap on the stats, by its place in

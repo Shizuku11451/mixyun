@@ -23,12 +23,16 @@ import (
 // windows begin.
 const phoneWidth = 600
 
-// The phone's measures: the room on each side of the pages, the height of
-// its player bar's row, and the side of the artwork in it.
+// The phone's measures: the room on each side of the pages, the heights
+// of the player bar and of the tabs, which float as pills over the
+// window's foot, the room around them, and the side of the artwork in the
+// player bar.
 const (
 	phoneGutter = 16
-	phoneBar    = 64
-	phoneArt    = 44
+	phoneBar    = 56
+	phoneTabH   = 56
+	phoneFloat  = 8
+	phoneArt    = 40
 )
 
 // phoneState is what the main window keeps of the phone's layout.
@@ -124,8 +128,7 @@ func (s *shell) phoneShell(c *ui.Context) {
 		ui.Row(c.Key("phone-search")).Shrink(0).Padding(8, phoneGutter).Children(func() { s.searchField(c) })
 	}
 	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { s.mainPane(c) })
-	// The tabs reach under the home bar, past the foot's own height.
-	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Children(func() {
+	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat).Children(func() {
 		s.phonePlayerBar(c)
 		s.phoneTabBar(c)
 	})
@@ -145,25 +148,56 @@ func (s *shell) phoneTopBar(c *ui.Context) {
 	})
 }
 
-// phoneTabBar is the bar of the tabs along the window's foot: Home,
-// Search, Library and More. A tab shows its page afresh, as the first of
-// the history, as a phone's tabs do: there is no way back to another tab.
+// phoneTabBar is the bar of the tabs along the window's foot, a pill that
+// floats over it: Home, Search, Library and More. A tab shows its page
+// afresh, as the first of the history, as a phone's tabs do: there is no
+// way back to another tab. The tab shown, tapped again, goes back to its
+// first page. The keyboard covers it, as it does the system's bars.
 func (s *shell) phoneTabBar(c *ui.Context) {
 	k := &s.lk
-	buttons := make([]mobile.BarButton, len(phoneTabs))
-	for i, t := range phoneTabs {
-		svg := icon(t.icon)
-		buttons[i] = mobile.BarButton{Label: k.words(t.label()), Icon: func(p *ui.Painter, r ui.Rect, ink ui.Color) { p.Icon(svg, r, ink) }}
+	bar := s.floatingPill(ui.Row(c.Key("phone-tabs")), phoneTabH).Padding(4).Role(ui.RoleTabList)
+	if _, _, bottom, _ := c.SafeArea(); bottom > 120 {
+		bar.Hidden(true)
+		return
 	}
-	tab := s.phone.tab
-	bar := mobile.BottomBar(c.Key("phone-tabs"), &tab, buttons...)
+	bar.Children(func() {
+		for i, t := range phoneTabs {
+			on := i == s.phone.tab
+			ink := k.muted
+			item := s.buttonBase(c.Key("tab-" + t.path)).Grow(1).Basis(0).FillHeight().Column().Gap(2).
+				Radius(k.round(phoneTabH - 8)).Role(ui.RoleTab).Label(k.words(t.label())).Checked(on)
+			if on {
+				ink = k.accent
+				item.Background(k.accent.Alpha(0.16))
+			}
+			if item.Clicked() && (!on || s.router.Path() != t.path) {
+				s.phone.tab = i
+				s.toTab(t.path)
+			}
+			item.Children(func() {
+				ui.Icon(c, icon(t.icon)).FontSize(22).TextColor(ink)
+				ui.Text(c, k.words(t.label())).FontSize(11).TextColor(ink).SingleLine()
+			})
+		}
+	})
+}
+
+// floatingPill gives e, a bar of height h over the window's foot, the look
+// of what floats: the raised surface, rounded as the layout design rounds
+// a control so tall, a pill in most, its shadow, and the Liquid Glass
+// where it's on.
+func (s *shell) floatingPill(e ui.Element, h float32) ui.Element {
+	k := &s.lk
+	shade := 0.16
+	if k.dark {
+		shade = 0.4
+	}
+	e.Height(h).Shrink(0).Clip().Radius(k.round(h)).Background(col(over(nrgba(k.surface2), nrgba(k.bg)))).
+		Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, float32(shade)))
 	if s.set.LiquidGlass {
-		bar.Material(glass.Glass{})
+		e.Material(glass.Glass{})
 	}
-	if bar.Changed() {
-		s.phone.tab = tab
-		s.toTab(phoneTabs[tab].path)
-	}
+	return e
 }
 
 // toTab shows the page at path as the first of the history: back to its
@@ -184,85 +218,42 @@ func (s *shell) focusSearch() {
 
 // phonePlayerBar is the phone's player bar: the artwork, the title and
 // the artists of what plays, which open the now playing sheet, then like,
-// play or pause, and next, over a line that fills as the track plays.
+// play or pause, and next, in a pill that floats over the tabs.
 func (s *shell) phonePlayerBar(c *ui.Context) {
 	k := &s.lk
-	bar := ui.Column(c.Key("phone-player")).Shrink(0).Clip()
-	if k.floating {
-		shade := 0.16
-		if k.dark {
-			shade = 0.4
-		}
-		bar.Margin(0, 8, 8).Radius(k.radiusSm).Background(col(over(nrgba(k.surface2), nrgba(k.bg)))).
-			Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, float32(shade)))
-	} else {
-		bar.Background(k.surface).BorderWidth(1, 0, 0, 0).BorderColor(k.border)
-	}
-	if s.set.LiquidGlass {
-		bar.Material(glass.Glass{})
-	}
+	bar := s.floatingPill(ui.Row(c.Key("phone-player")), phoneBar).PaddingStart(8).PaddingEnd(4).Gap(4).AlignItems(ui.Center)
 	cur, playing := s.st.Current()
 	bar.Children(func() {
-		ui.Row(c).Height(phoneBar).PaddingStart(8).PaddingEnd(4).Gap(4).AlignItems(ui.Center).Children(func() {
-			if !playing {
-				ui.Text(c, k.words(locales.PlayerPickSomething())).FontSize(k.smallSize()).TextColor(k.muted).
-					Grow(1).MinWidth(0).PaddingX(8).SingleLine()
-			} else {
-				t := cur.Track
-				open := s.buttonBase(c.Key("phone-now")).Grow(1).MinWidth(0).Gap(10).Justify(ui.Start).
-					Label(locales.PlayerOpenNowPlaying()).Cursor(ui.CursorPointer)
-				open.ContextMenu(func(m *ui.Menu) { s.trackMenu(m, t) })
-				if open.Clicked() {
-					s.openNowSheet()
-				}
-				open.Children(func() {
-					s.cover(c, "phone-cover", t.Artwork, phoneArt, false)
-					ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-						ui.Text(c, t.Title).FontSize(k.bodySize()).SingleLine().MinWidth(0)
-						ui.Text(c, s.artistsLine(t)).FontSize(k.smallSize()).TextColor(k.muted).SingleLine().MinWidth(0)
-					})
+		if !playing {
+			ui.Text(c, k.words(locales.PlayerPickSomething())).FontSize(k.smallSize()).TextColor(k.muted).
+				Grow(1).MinWidth(0).PaddingX(8).SingleLine()
+		} else {
+			t := cur.Track
+			open := s.buttonBase(c.Key("phone-now")).Grow(1).MinWidth(0).Gap(10).Justify(ui.Start).
+				Label(locales.PlayerOpenNowPlaying()).Cursor(ui.CursorPointer)
+			open.ContextMenu(func(m *ui.Menu) { s.trackMenu(m, t) })
+			if open.Clicked() {
+				s.openNowSheet()
+			}
+			open.Children(func() {
+				s.cover(c, "phone-cover", t.Artwork, phoneArt, false)
+				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+					ui.Text(c, t.Title).FontSize(k.bodySize()).SingleLine().MinWidth(0)
+					ui.Text(c, s.artistsLine(t)).FontSize(k.smallSize()).TextColor(k.muted).SingleLine().MinWidth(0)
 				})
-				s.likeButton(c, "phone-like", t, 20)
-			}
-			name, label := toggleOf(s.st)
-			toggle := s.round(c, "toggle", name, label, false, s.st.Loading || !playing && len(s.st.Queue) == 0, 44, 22)
-			if pulses(s.st) {
-				toggle.Opacity(0.55 + 0.45*toggle.Loop("busy", 900*time.Millisecond, ui.EaseInOut))
-			}
-			if toggle.Clicked() {
-				s.p.Toggle()
-			}
-			if s.round(c, "next", "next", locales.PlayerNext(), false, !playing, 44, 20).Clicked() {
-				s.p.Next()
-			}
-		})
-		s.playedLine(c)
-	})
-}
-
-// playedLine is the line across the foot of the phone's player bar,
-// filled in the accent as far as the track played: full for a live
-// stream.
-func (s *shell) playedLine(c *ui.Context) {
-	k := &s.lk
-	done := float32(0)
-	switch cur, ok := s.st.Current(); {
-	case s.st.Live:
-		done = 1
-	case ok:
-		dur := s.st.Duration
-		if dur <= 0 {
-			dur = ms(cur.Track.DurationMs)
+			})
+			s.likeButton(c, "phone-like", t, 20)
 		}
-		if dur > 0 {
-			done = min(float32(s.st.Position.Seconds()/dur.Seconds()), 1)
+		name, label := toggleOf(s.st)
+		toggle := s.round(c, "toggle", name, label, false, s.st.Loading || !playing && len(s.st.Queue) == 0, 44, 22)
+		if pulses(s.st) {
+			toggle.Opacity(0.55 + 0.45*toggle.Loop("busy", 900*time.Millisecond, ui.EaseInOut))
 		}
-	}
-	accent := k.accent
-	ui.Box(c.Key("phone-played")).Height(2).FillWidth().Background(k.border).Draw(func(p *ui.Painter, r ui.Rect) {
-		if done > 0 {
-			r.W *= done
-			p.Fill(r, accent, 0)
+		if toggle.Clicked() {
+			s.p.Toggle()
+		}
+		if s.round(c, "next", "next", locales.PlayerNext(), false, !playing, 44, 20).Clicked() {
+			s.p.Next()
 		}
 	})
 }
@@ -288,25 +279,38 @@ func (s *shell) morePages() []navItem {
 }
 
 // morePage is the page of the More tab: a row for each of morePages,
-// then for each page a plugin adds.
+// then for each page a plugin adds, in one group.
 func (s *shell) morePage(c *ui.Context) {
 	s.pageScroll(c, func() {
 		s.pageHeader(c, locales.PhoneTabMore(), nil, nil)
-		ui.Column(c).Gap(4).Children(func() {
+		s.listGroup(c, func() {
+			i := 0
 			for _, n := range s.morePages() {
-				s.moreRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
+				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), i, n.path)
+				i++
 			}
 			for _, it := range s.plugins.SidebarItems() {
-				s.moreRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), it.Path)
+				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), i, it.Path)
+				i++
 			}
 		})
 	})
 }
 
-// moreRow is a row of the More tab's page, which opens the page at path.
-func (s *shell) moreRow(c *ui.Context, key, label string, svg *ui.SVG, path string) {
+// listGroup sets rows of a phone's list together in a card, a line
+// between each, as the settings' groups.
+func (s *shell) listGroup(c *ui.Context, rows func()) {
 	k := &s.lk
-	row := s.buttonBase(c.Key(key)).Height(k.row).PaddingX(12).Gap(16).Justify(ui.Start).Radius(k.radiusSm).
+	ui.Column(c).Margin(0, 0, 2*k.gap).Background(k.surface).Radius(k.radiusSm+max(8, 0.75*k.gap)).Clip().
+		Dividers(1, k.border).Children(rows)
+}
+
+// listRow is a row of a phone's list, which opens the page at path: its
+// icon on a tile in the n-th of the theme's tiles' colours, its label, and
+// a chevron.
+func (s *shell) listRow(c *ui.Context, key, label string, svg *ui.SVG, n int, path string) {
+	k := &s.lk
+	row := s.buttonBase(c.Key(key)).Height(max(k.row, 52)).PaddingX(12).Gap(14).Justify(ui.Start).
 		Label(k.words(label)).Cursor(ui.CursorPointer)
 	if row.Pressed() {
 		row.Background(k.press)
@@ -315,7 +319,10 @@ func (s *shell) moreRow(c *ui.Context, key, label string, svg *ui.SVG, path stri
 		s.navigate(path)
 	}
 	row.Children(func() {
-		ui.Icon(c, svg).FontSize(20).TextColor(k.text)
+		ui.Box(c).Size(30, 30).Shrink(0).Radius(min(k.radiusSm, 8)).Background(k.tiles[n%len(k.tiles)]).
+			AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			ui.Icon(c, svg).FontSize(18).TextColor(k.tileText)
+		})
 		ui.Text(c, k.words(label)).FontSize(k.bodySize()).Grow(1).MinWidth(0).SingleLine()
 		ui.Icon(c, icon("chevronRight")).FontSize(16).TextColor(k.muted).Shrink(0)
 	})
