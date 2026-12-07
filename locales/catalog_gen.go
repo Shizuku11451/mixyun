@@ -24110,6 +24110,16 @@ func (msgs Messages) WelcomeStep(step int, steps int) string {
 	return Catalog.Format(msgs.locale, "welcomeStep", map[string]any{"step": step, "steps": steps})
 }
 
+// WelcomeSync says "Already use Mixyun on another computer? Connect the same GitHub repository to bring its library and settings here; or…"
+// in the language the app shows.
+func WelcomeSync() string { return In(i18n.Locale()).WelcomeSync() }
+
+// WelcomeSync says "Already use Mixyun on another computer? Connect the same GitHub repository to bring its library and settings here; or…"
+// in the language of msgs.
+func (msgs Messages) WelcomeSync() string {
+	return Catalog.Format(msgs.locale, "welcomeSync", nil)
+}
+
 // WelcomeTitle says "Welcome to Mixyun"
 // in the language the app shows.
 func WelcomeTitle() string { return In(i18n.Locale()).WelcomeTitle() }

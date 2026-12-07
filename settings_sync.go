@@ -52,10 +52,24 @@ func (s *shell) syncSettings(c *ui.Context) {
 	})
 }
 
-// syncSetup asks for the repository and the token.
+// syncQuestion is the question a first sync asks before it merges with a
+// repository that holds another computer's data: what each side gives.
+type syncQuestion struct {
+	repo, token string
+	message     string
+}
+
+// syncSetup asks for the repository and the token, then, before a first
+// sync merges with another computer's data, whether to: in the group,
+// rather than in a dialog, which the welcome guide, itself one, would
+// cover.
 func (s *shell) syncSetup(c *ui.Context) {
+	if q := s.syncMerge; q != nil {
+		s.syncAsk(c, q)
+		return
+	}
 	s.found(c, locales.SyncSetupTitle(), locales.SyncSetupAbout(), func() {
-		ui.Text(c, locales.SyncSetupAbout()).FontSize(s.lk.bodySize()).TextColor(s.lk.muted).Padding(12, 0, 0, 0)
+		ui.Text(c, locales.SyncSetupAbout()).FontSize(s.lk.bodySize()).TextColor(s.lk.muted).Padding(12, 0)
 		s.steps(c,
 			func() {
 				ui.Text(c, locales.SyncStep1()+" ")
@@ -107,14 +121,32 @@ func (s *shell) syncConnect(repo, token string) {
 			}
 			if p.First && len(p.FromRepo) > 0 {
 				s.syncBusy = false
-				s.ask(locales.SyncFirstTitle(), locales.SyncFirstMessage(syncPartsText(p.FromRepo), syncPartsText(p.ToRepo)), locales.SyncFirstOk(), func() {
-					s.syncBegin(repo, token)
-				})
+				s.syncMerge = &syncQuestion{repo: repo, token: token,
+					message: locales.SyncFirstMessage(syncPartsText(p.FromRepo), syncPartsText(p.ToRepo))}
 				return
 			}
 			s.syncBegin(repo, token)
 		})
 	}()
+}
+
+// syncAsk asks q in the group: merge starts syncing, cancel goes back to
+// the repository and the token.
+func (s *shell) syncAsk(c *ui.Context, q *syncQuestion) {
+	k := &s.lk
+	ui.Column(c).Padding(16).Gap(12).Margin(12, 0).Border(1, k.border).Radius(k.radiusSm).Children(func() {
+		ui.Text(c, locales.SyncFirstTitle()).FontSize(k.subtitleSize()).FontWeight(k.leadWeight())
+		ui.Text(c, q.message).FontSize(k.bodySize()).MaxWidth(720)
+		ui.Row(c).Gap(8).Children(func() {
+			if s.button(c, "sync-merge", locales.SyncFirstOk(), true).Clicked() {
+				s.syncMerge = nil
+				s.syncBegin(q.repo, q.token)
+			}
+			if s.button(c, "sync-merge-cancel", locales.ShortcutsCancel(), false).Clicked() {
+				s.syncMerge = nil
+			}
+		})
+	})
 }
 
 // syncBegin keeps the token and syncs, beside the main thread.

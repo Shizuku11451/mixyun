@@ -144,8 +144,10 @@ type plan struct {
 	// merged are the synced files as they are after the sync; local and
 	// rawSettings this computer's, before; losers the copies that lost;
 	// held the copy of the last sync of the files held.
-	merged      map[string][]byte
-	held        map[string][]byte
+	merged map[string][]byte
+	held   map[string][]byte
+	// empty are the files of the app's that were empty, read as none.
+	empty       map[string]bool
 	local       map[string]File
 	rawSettings []byte
 	losers      map[string][]byte
@@ -162,7 +164,7 @@ func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 	if err != nil {
 		return res, plan{}, err
 	}
-	local, rawSettings, skipped, err := s.readLocal()
+	local, rawSettings, skipped, empty, err := s.readLocal()
 	if err != nil {
 		return res, plan{}, err
 	}
@@ -220,7 +222,7 @@ func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 	for p := range local {
 		paths[p] = true
 	}
-	p := plan{head: head, held: held, merged: map[string][]byte{}, local: local, rawSettings: rawSettings, losers: map[string][]byte{}, blobs: map[string][]byte{}}
+	p := plan{head: head, held: held, empty: empty, merged: map[string][]byte{}, local: local, rawSettings: rawSettings, losers: map[string][]byte{}, blobs: map[string][]byte{}}
 	for _, path := range sortedKeys(paths) {
 		b, l, r := maybe(base, path), version{}, maybe(remote, path)
 		if f, ok := local[path]; ok {
@@ -354,6 +356,9 @@ func (s *Syncer) apply(p plan, res Result) error {
 	}
 	for _, path := range res.Pulled {
 		var was []byte
+		if p.empty[path] {
+			was = []byte{}
+		}
 		if f, ok := p.local[path]; ok {
 			was = f.Data
 			if path == SettingsFile {
@@ -410,8 +415,8 @@ func (s *Syncer) abs(p string) string { return filepath.Join(s.Dir, filepath.Fro
 
 // readLocal reads the files of the data folder that sync, settings.json
 // without this computer's own settings, which raw keeps as they are.
-func (s *Syncer) readLocal() (files map[string]File, raw []byte, skipped []string, err error) {
-	files = map[string]File{}
+func (s *Syncer) readLocal() (files map[string]File, raw []byte, skipped []string, empty map[string]bool, err error) {
+	files, empty = map[string]File{}, map[string]bool{}
 	for _, part := range Parts {
 		root := s.abs(part)
 		err := filepath.WalkDir(root, func(abs string, d fs.DirEntry, err error) error {
@@ -440,6 +445,12 @@ func (s *Syncer) readLocal() (files map[string]File, raw []byte, skipped []strin
 				skipped = append(skipped, p)
 				return nil
 			}
+			if info.Size() == 0 && core(p) {
+				// An empty file of the app's, as the play log of a new
+				// install, holds nothing: it is as good as none.
+				empty[p] = true
+				return nil
+			}
 			data, err := store.ReadFile(abs)
 			if err != nil {
 				return err
@@ -452,10 +463,10 @@ func (s *Syncer) readLocal() (files map[string]File, raw []byte, skipped []strin
 			return nil
 		})
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 	}
-	return files, raw, skipped, nil
+	return files, raw, skipped, empty, nil
 }
 
 // readBase reads the copy of the last sync, none where it was of another

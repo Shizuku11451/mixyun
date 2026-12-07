@@ -35,9 +35,12 @@ folded too.
 | Advanced › Settings file | **open** opens `settings.json`, **show in folder** shows it in its folder; **Reset settings** puts back the settings of a new install, after asking. Your accounts, library and add-ons stay. |
 
 A new install, which has no `settings.json` yet, opens on the **welcome
-guide**: six steps, with **Back**, **Next** and **Skip**, for the language,
-the theme and the layout, the music sources, your accounts, the language lyrics translate to,
-and how MixMusic starts and closes. Each step starts at the default, so
+guide**: seven steps, with **Back**, **Next** and **Skip**, for the language,
+the [sync](sync.md) with your other computers, the theme and the layout,
+the music sources, your accounts, the language lyrics translate to,
+and how MixMusic starts and closes. A computer that joins the others syncs
+second, so the steps after show the settings it took from them. Each step
+starts at the default, so
 **Next** straight through is a working setup, and **Skip** or
 <kbd>Esc</kbd> keeps what you chose so far. Once finished or skipped, it
 doesn't open again by itself.

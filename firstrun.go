@@ -21,6 +21,9 @@ type welcomeGuide struct {
 // at once, without sliding, for the desktop that asks for less motion too.
 var welcomeSteps = []func(*shell, *ui.Context){
 	(*shell).languageSettings,
+	// A computer that joins the others first takes their settings in,
+	// which the steps after show.
+	(*shell).welcomeSync,
 	func(s *shell, c *ui.Context) {
 		s.themeSettings(c)
 		s.layoutSettings(c)
@@ -31,6 +34,13 @@ var welcomeSteps = []func(*shell, *ui.Context){
 		s.group(c, locales.LyricsSettingsGroup(), func() { s.translateToRow(c) })
 	},
 	(*shell).startSettings,
+}
+
+// welcomeSync is the guide's step of the sync between computers: what
+// it's for, then Settings › General's own group, which Next skips.
+func (s *shell) welcomeSync(c *ui.Context) {
+	ui.Text(c, locales.WelcomeSync()).FontSize(s.lk.bodySize()).Padding(12, 0, 0, 0)
+	s.syncSettings(c)
 }
 
 // welcomeFirstRun opens the guide of the first launch in a new install,

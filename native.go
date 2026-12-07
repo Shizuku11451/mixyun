@@ -392,8 +392,10 @@ type shell struct {
 	importing  bool
 	importPath string
 	// syncBusy tells that Settings › General checks or starts the sync
-	// through GitHub.
+	// through GitHub, and syncMerge asks, in its group, before a first
+	// sync merges with a repository that holds another computer's data.
 	syncBusy         bool
+	syncMerge        *syncQuestion
 	recording        string
 	recordingFocused bool
 	// plainKeys are the commands' keys without modifiers that a focused
