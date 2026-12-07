@@ -73,7 +73,7 @@ func stageOn(t *testing.T, lines []lyrics.Line, pos time.Duration, cover bool) (
 
 // stageOnWith is stageOn, whose track's cover is the image src gives, or
 // none, for a nil src.
-func stageOnWith(t *testing.T, lines []lyrics.Line, pos time.Duration, src artSource) (*shell, *ui.Tester) {
+func stageOnWith(t testing.TB, lines []lyrics.Line, pos time.Duration, src artSource) (*shell, *ui.Tester) {
 	t.Helper()
 	s := newTestShell(t)
 	track := testTracks[0]
@@ -619,7 +619,7 @@ func TestStageRender(t *testing.T) {
 }
 
 // coversLoad runs the window until the covers it asked for are loaded.
-func coversLoad(t *testing.T, s *shell, tt *ui.Tester) {
+func coversLoad(t testing.TB, s *shell, tt *ui.Tester) {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
 		s.drain()
@@ -641,7 +641,8 @@ func coversLoad(t *testing.T, s *shell, tt *ui.Tester) {
 // blurred cover, not hidden under it: absolute elements paint above those in
 // the flow unless told otherwise.
 func TestStageGroundUnderTheLyrics(t *testing.T) {
-	_, tt := stageOn(t, stageSong, 15200*time.Millisecond, true)
+	s, tt := stageOn(t, stageSong, 15200*time.Millisecond, true)
+	coversLoad(t, s, tt)
 	r, ok := tt.Find("Slow wind over the pier")
 	if !ok {
 		t.Fatalf("the stage doesn't show the line sung: %q", tt.Texts())

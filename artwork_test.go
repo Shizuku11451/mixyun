@@ -66,7 +66,7 @@ func (t *testArt) settle(tb testing.TB) {
 	}
 }
 
-func (t *testArt) entry(rawURL string) *artEntry { return t.m[artKey{rawURL, bucket(64), false}] }
+func (t *testArt) entry(rawURL string) *artEntry { return t.m[artKey{url: rawURL, px: bucket(64)}] }
 
 var errOffline = &artwork.Error{Host: "i.ytimg.com", Temporary: true, Err: errors.New("dial tcp: i/o timeout")}
 
