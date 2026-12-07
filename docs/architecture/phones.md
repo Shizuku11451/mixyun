@@ -64,7 +64,7 @@ the phone:
 | `internal/app`: `processes_darwin`, with a private call of libSystem, which App Review turns down | `processes_other` |
 | `internal/localfiles`: `watch_darwin`, with FSEvents | `watch_other` |
 | `internal/diag`: `memory_darwin` | `memory_other` |
-| the root package: `notch_darwin` | `notch_other` |
+| `cmd/mixyun`: `notch_darwin` | `notch_other` |
 
 Their tests take the same constraints. Phones keep `watch_linux`, as
 Android has inotify, `memory_linux`, which reads `/proc/self/statm`, and the
@@ -134,7 +134,7 @@ scrolled first. Desktops never ask.
 `internal/audio/output` plays on phones through `internal/phoneaudio`, a
 native module of MixMusic's own, in Swift and Kotlin, which only phones'
 builds import ([the audio engine](audio.md)). The windows offer no choice
-of output device on a phone (`onPhone` in the root package), whose system
+of output device on a phone (`onPhone` in `cmd/mixyun`), whose system
 routes its audio.
 
 The same module holds the phone's media session (#888), which

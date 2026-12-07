@@ -60,7 +60,7 @@
   engine open its output again (`Engine.ReopenOutput`) when the choice
   changes, and tells the windows when the device goes away and comes
   back. The player bar's device button and `outputChoices` and
-  `outputMenu` in the root package's `outputdevice.go` show the choice.
+  `outputMenu` in `cmd/mixyun/outputdevice.go` show the choice.
   `MIXMUSIC_AUDIO=1 go test ./internal/audio/output -run TestStream`
   plays on the default device by its ID, and on one that isn't there;
   on Linux it moves a stream between a null sink that `pactl` adds and

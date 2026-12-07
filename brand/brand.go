@@ -15,3 +15,8 @@ import _ "embed"
 //
 //go:embed mark.svg
 var Mark []byte
+
+// Tray is the app's system tray icon.
+//
+//go:embed tray.png
+var Tray []byte

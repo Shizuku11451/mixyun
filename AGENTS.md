@@ -35,6 +35,7 @@ other.
 3. Port each commit with `git cherry-pick -x <hash>`, on a branch, landing as
    above. Conflicts in `locales/` over upstream's other languages resolve by
    deleting those files; the new strings go into `en.json` and `zh-Hans.json`.
+   New Go files from upstream's root app package belong in `cmd/mixyun/`.
 4. In the same pull request, move the marker to the newest upstream commit
    reviewed.
 

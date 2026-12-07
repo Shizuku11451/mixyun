@@ -183,7 +183,7 @@ func TestWithSource(t *testing.T) {
 }
 
 // build.sh links in what mygo build would: mygo.config.ts's name,
-// identifier and URL scheme, its frontendDist embedded, and the executable
+// identifier and URL scheme, its app package and frontendDist, and the executable
 // named after its slug, which the release's launcher starts.
 func TestBuildAgreesWithConfig(t *testing.T) {
 	build := read(t, filepath.Join(dir, "build.sh"))
@@ -204,11 +204,14 @@ func TestBuildAgreesWithConfig(t *testing.T) {
 			t.Errorf("build.sh doesn't link in %s, %q", c.name, strings.TrimSpace(want))
 		}
 	}
-	if want := "cp -R " + field("frontendDist") + "/. mygo_frontend/"; !strings.Contains(build, want) {
+	if want := "app=" + field("main") + "\n"; !strings.Contains(build, want) {
+		t.Errorf("build.sh doesn't select the main package: no %q", strings.TrimSpace(want))
+	}
+	if want := "cp -R " + field("frontendDist") + `/. "$app/mygo_frontend/"`; !strings.Contains(build, want) {
 		t.Errorf("build.sh doesn't embed frontendDist: no %q", want)
 	}
 	slug := field("slug")
-	for _, want := range []string{"-o " + slug + " ", "install -Dm755 " + slug + ` "$dest/lib/mixmusic/mixmusic"`, "-tags mygo_noinspector", "-X $mygo.production=1", "-trimpath"} {
+	for _, want := range []string{"-o " + slug + " ", "install -Dm755 " + slug + ` "$dest/lib/mixmusic/mixmusic"`, "-tags mygo_noinspector", `-X $mygo.production=1" "$app"`, `cat >"$app/mygo_frontend_gen.go"`, "-trimpath"} {
 		if !strings.Contains(build, want) {
 			t.Errorf("build.sh lacks %q", want)
 		}

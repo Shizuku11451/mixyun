@@ -23,7 +23,7 @@ func family(t *testing.T) Family {
 		file   string
 		weight int
 	}{{"selawkl.ttf", 300}, {"selawk.ttf", 400}, {"selawksb.ttf", 600}, {"selawkb.ttf", 700}} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "fonts", f.file))
+		data, err := os.ReadFile(filepath.Join("..", "..", "cmd", "mixyun", "fonts", f.file))
 		if err != nil {
 			t.Fatal(err)
 		}

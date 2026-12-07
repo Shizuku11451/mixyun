@@ -78,7 +78,7 @@ type Options struct {
 	// LastCrash is the crash report of the run before, when it crashed.
 	LastCrash string
 	// Interface opens the main window, hidden when asked, and Mini the
-	// mini player: windows that MyGo draws, of the root package.
+	// mini player: windows drawn by cmd/mixyun.
 	Interface func(a *App, hidden bool) *mygo.Window
 	Mini      func(a *App) *mygo.Window
 	// TaskbarPlayer opens the player that the cover of the taskbar's
