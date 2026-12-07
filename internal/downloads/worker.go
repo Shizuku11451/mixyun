@@ -398,6 +398,8 @@ func (m *Manager) failed(id string, e *entry, err error) {
 		m.setHold(holdThrottled, true, "YouTube is turning down requests from this network for now; downloads go on in a while", now.Add(throttleFor))
 	case diskFull(err):
 		m.setHold(holdDisk, true, "The disk of your downloads is full: they go on once it has room", now.Add(diskFullFor))
+	case errors.Is(err, tools.ErrPhone):
+		e.Failed = "it can't download on phones and tablets yet"
 	case errors.Is(err, tools.ErrNoYTDLP):
 		e.Failed = "it needs yt-dlp, which Settings › Playback installs"
 	case errors.Is(err, stream.ErrUnavailable), errors.Is(err, stream.ErrNoAudio), errors.Is(err, match.ErrNoMatch),
