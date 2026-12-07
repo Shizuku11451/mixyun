@@ -28,7 +28,8 @@ var mediaKeys = map[string]Command{
 
 // Start opens the main window and puts MixMusic on the desktop: the tray
 // icon, the media keys and the user's global shortcuts, the deep links of
-// portable copies. It runs once the app is ready.
+// portable copies. It runs once the app is ready. Phones have none of
+// these: what belongs to computers stays out there (#885).
 func (a *App) Start() {
 	// Quitting closes every window; the main window must close then, not
 	// hide in the tray, or the quit stops there.
@@ -51,7 +52,7 @@ func (a *App) Start() {
 			l.close()
 		}
 	})
-	if runtime.GOOS != "darwin" && !mygo.App.IsPackaged() {
+	if registersScheme(runtime.GOOS, mygo.App.IsPackaged()) {
 		if err := mygo.App.RegisterURLScheme(URLScheme); err != nil {
 			log.Printf("mixmusic: registering %s links: %v", URLScheme, err)
 		}
@@ -68,7 +69,7 @@ func (a *App) Start() {
 	go a.watchSettings(ctx)
 	a.tellStart()
 	a.setupTray()
-	if a.settings.Get().CloseToTray {
+	if a.settings.Get().CloseToTray && !onPhone {
 		runInBackground()
 	}
 	a.applyMediaKeys(a.settings.Get().MediaKeys)
@@ -81,6 +82,7 @@ func (a *App) Start() {
 	a.watchUpdates()
 	a.watchNetwork()
 	a.watchSync()
+	a.saveAsSuspended()
 	a.watchCast()
 	a.watchRemote()
 	a.watchRooms()
@@ -91,8 +93,11 @@ func (a *App) Start() {
 
 // keepYTDLPCurrent updates the yt-dlp MixMusic installed a minute after
 // start, then once a day: YouTube changes often, and an old yt-dlp stops
-// finding its streams.
+// finding its streams. Phones run no yt-dlp: it returns at once there.
 func (a *App) keepYTDLPCurrent() {
+	if onPhone {
+		return
+	}
 	wait := time.Minute
 	for {
 		time.Sleep(wait)
@@ -122,7 +127,9 @@ func (a *App) openMain(hidden bool) *mygo.Window {
 		return nil
 	}
 	win := a.opts.Interface(a, hidden)
-	a.attachTaskbar(win)
+	if !onPhone {
+		a.attachTaskbar(win)
+	}
 	win.OnClose(func(e *mygo.CloseEvent) {
 		a.mu.Lock()
 		tray := a.tray
@@ -220,8 +227,12 @@ func (a *App) showMain() {
 	}
 }
 
-// showMini shows the mini player.
+// showMini shows the mini player. Phones have none: the window shown last
+// fills their screen.
 func (a *App) showMini() {
+	if onPhone {
+		return
+	}
 	a.mu.Lock()
 	mini := a.mini
 	a.mu.Unlock()
@@ -248,8 +259,13 @@ func (a *App) showMini() {
 	a.mu.Unlock()
 }
 
-// toggleFloat opens the floating lyrics, or closes them when open.
+// toggleFloat opens the floating lyrics, or closes them when open. Phones
+// have none: their one window fills the screen, and the system glass the
+// floating lyrics stand on (mygo.VibrancyGlass) doesn't exist there.
 func (a *App) toggleFloat() {
+	if onPhone {
+		return
+	}
 	a.mu.Lock()
 	float := a.float
 	a.mu.Unlock()
@@ -273,9 +289,10 @@ func (a *App) toggleFloat() {
 	a.mu.Unlock()
 }
 
-// setupTray adds the tray icon, whose menu controls the player.
+// setupTray adds the tray icon, whose menu controls the player. Phones
+// have no tray.
 func (a *App) setupTray() {
-	if len(a.opts.TrayIcon) == 0 {
+	if len(a.opts.TrayIcon) == 0 || onPhone {
 		return
 	}
 	cmd := func(c Command) func(*mygo.MenuItem, *mygo.Window) {
@@ -326,9 +343,22 @@ func (a *App) setupTray() {
 	a.mu.Unlock()
 }
 
+// registersScheme tells whether MixMusic registers its links with the
+// system as it starts on goos: a copy that isn't packaged does, as a
+// portable one, on Windows and Linux. Packages register them as they
+// install, and macOS and phones know them from the bundle and the
+// manifest.
+func registersScheme(goos string, packaged bool) bool {
+	return goos != "darwin" && !phoneOS(goos) && !packaged
+}
+
 // applyMediaKeys registers the media keys as global shortcuts, or
-// unregisters them.
+// unregisters them. Phones have no global shortcuts: the lock screen and
+// headphones control the player there.
 func (a *App) applyMediaKeys(on bool) {
+	if onPhone {
+		return
+	}
 	a.mu.Lock()
 	changed := a.mediaKeys != on
 	a.mediaKeys = on

@@ -5,8 +5,10 @@
 // falling back to the default while that one isn't there: through WASAPI
 // on Windows, an Audio Queue on macOS, and PulseAudio, which PipeWire
 // serves as well, or else ALSA on Linux. It needs no cgo: it calls the
-// system's libraries at run time. Elsewhere, and on 32-bit systems, Open
-// and Devices return ErrUnsupported.
+// system's libraries at run time. On iPhones, iPads and Android it plays
+// in stereo through internal/phoneaudio, MixMusic's native module
+// (output_phone.go). Elsewhere, and on 32-bit systems, Open and Devices
+// return ErrUnsupported.
 package output
 
 import (
@@ -22,6 +24,10 @@ var (
 	// ErrRate is returned when a stream can't play at the rate its Options
 	// ask for.
 	ErrRate = errors.New("output: the device can't play at this sample rate")
+	// ErrInterrupted is why a stream stopped when the system took the
+	// audio for a while, as for a phone call on an iPhone: Options.Failed
+	// gets an error that wraps it. A stream opened after plays again.
+	ErrInterrupted = errors.New("output: the system interrupted the audio")
 )
 
 // Rate is the sample rate of a Stream, in Hz, unless its Options ask for

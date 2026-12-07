@@ -357,16 +357,20 @@ func (s *shell) playerSide(c *ui.Context) {
 	s.speedButton(c)
 	s.outputButton(c, room)
 	s.volumeControl(c)
-	// It opens the floating window.
-	float := s.iconButton(c, "mini", "mini", locales.PlayerFloat(), false, 18)
-	float.ContextMenu(func(m *ui.Menu) {
-		// The floating window locks, and unlocks, here too.
-		if m.Item(locales.FloatLock()).Checked(s.set.FloatLocked).Chosen() {
-			s.lockFloat(!s.set.FloatLocked)
+	// A phone shows one window, which fills its screen: it has no
+	// floating window.
+	if !onPhone {
+		// It opens the floating window.
+		float := s.iconButton(c, "mini", "mini", locales.PlayerFloat(), false, 18)
+		float.ContextMenu(func(m *ui.Menu) {
+			// The floating window locks, and unlocks, here too.
+			if m.Item(locales.FloatLock()).Checked(s.set.FloatLocked).Chosen() {
+				s.lockFloat(!s.set.FloatLocked)
+			}
+		})
+		if float.Clicked() {
+			go s.svc.System.ToggleFloatingLyrics()
 		}
-	})
-	if float.Clicked() {
-		go s.svc.System.ToggleFloatingLyrics()
 	}
 }
 

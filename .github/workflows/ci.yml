@@ -292,6 +292,133 @@ jobs:
       - name: Finish the site
         run: nix develop --command go run ./tools/sitefinish
 
+  # Mixyun for Android phones: an APK for phones (arm64) and
+  # one for the emulator (amd64), signed with the debug key, which testers
+  # install from the run's android artifact. Go links for Android with the
+  # NDK's clang (cgo), which the runner has with the SDK and a JDK: only
+  # this job compiles GOOS=android (docs/architecture/phones.md).
+  android:
+    name: Android
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.go || 'full') == 'full' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      # Bun's and Go's packages, again if a download breaks off.
+      - run: bash .github/scripts/retry.sh 45 bun install --frozen-lockfile
+      - run: bash .github/scripts/retry.sh 45 go mod download
+      # Gradle, which builds the app, and what it downloads, for each
+      # version of MyGo's CLI, or else what an older one downloaded. Main
+      # saves the cache every pull request starts from: a pull request's
+      # own is its alone.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+      # What MyGo finds of the SDK, the NDK and the JDK, for the log. It
+      # fails for what desktops need, as WebKitGTK, which this runner
+      # lacks: the build below is what checks Android's tools.
+      - run: bunx mygo doctor || true
+      # Android's emulator runs on KVM, which the runner has for root
+      # alone.
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Each build writes build/android/mixmusic-<version>.apk: named by
+      # its processor, so the next one doesn't take its place. Gradle
+      # downloads its tools and the app's libraries from Maven Central,
+      # Google's repository and Gradle's, which refuse a busy runner for a
+      # while ("429 Too Many Requests"), as they did main's first build,
+      # before the cache held them. A build that couldn't download what it
+      # needs tries again, for about 45 minutes, as retry.sh does; one that
+      # fails otherwise fails at once.
+      - name: Build
+        run: |
+          set -o pipefail
+          build() {
+            local wait
+            for wait in 0 60 120 240 300 300 300 300 300 300 300; do
+              sleep "$wait"
+              bun run build -- "$@" 2>&1 | tee build.log && return 0
+              grep -q -e 'Could not resolve' -e 'Could not GET' -e 'Could not HEAD' -e 'Could not download'                 -e 'Server returned HTTP response code' build.log || return 1
+              echo "::warning::Gradle couldn't download what the build needs: it tries again."
+            done
+            return 1
+          }
+          for abi in arm64 amd64; do
+            build -platform "android/$abi"
+            mv build/android/mixmusic-*.apk "mixmusic-android-$abi.apk"
+          done
+          # The emulator's, for the check below: with MyGo's automation
+          # (e2e.go), and debuggable, which takes the environment from its
+          # launch.
+          export GOFLAGS=-tags=e2e
+          build -platform android/amd64 -debug
+          mv build/android/mixmusic-*.apk mixmusic-e2e.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: mixmusic-android-*.apk
+          if-no-files-found: error
+      # MixMusic opens on Android's emulator without what belongs to
+      # computers (#885), as phone-check.sh says, and plays the phone's
+      # music in its media session (#888), as android-check.sh says.
+      - run: go install github.com/egoist/mygo/plugins/automation/cmd/mygo-automation
+      # The emulator's software GPU at times crashes the emulator, or
+      # Android's system server, as MixMusic's window resizes: then
+      # android-check.sh leaves emulator-crashed, and the check runs again,
+      # once, on a new emulator. A failure of MixMusic's fails the job.
+      # Each step stops within 30 minutes, should the emulator hang: the
+      # check takes about 4.
+      - name: Open MixMusic in the emulator
+        id: emulator
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/android-check.sh mixmusic-e2e.apk
+      - name: Did the emulator crash, or MixMusic fail
+        id: crash
+        if: ${{ steps.emulator.outcome == 'failure' }}
+        run: |
+          if [ ! -e emulator-crashed ]; then
+            echo "::error::MixMusic failed in the emulator: the step \"Open MixMusic in the emulator\" says how."
+            exit 1
+          fi
+          echo "::warning::The emulator crashed, not MixMusic: the check runs again on a new emulator."
+          echo crashed=true >>"$GITHUB_OUTPUT"
+      - name: Open MixMusic in a new emulator, as the first crashed
+        if: ${{ steps.crash.outputs.crashed == 'true' }}
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/android-check.sh mixmusic-e2e.apk
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-screenshot
+          path: mixmusic-android*.png
+          if-no-files-found: ignore
+
   # The release's builds, in the Nix shell release.yml builds them in.
   build:
     name: Build ${{ matrix.platform }}

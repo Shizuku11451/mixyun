@@ -289,6 +289,9 @@ const taskbarLyricsWidth = 360
 // showTaskbarLyrics shows v in Windows' taskbar, opening its window, or
 // closes the window without v.Current. Main thread.
 func (a *App) showTaskbarLyrics(v taskbar.LyricsView) {
+	if onPhone {
+		return // a phone has no taskbar
+	}
 	s := &a.status
 	if s.bar != nil && (v.Current == "" || s.bar.Closed()) {
 		// Gone with Explorer as it restarts, it opens again for this line.
@@ -315,6 +318,9 @@ func (a *App) showTaskbarLyrics(v taskbar.LyricsView) {
 // toggleTaskbarPlayer opens the player above the taskbar's lyrics, as
 // their cover is clicked, or closes it. Main thread.
 func (a *App) toggleTaskbarPlayer() {
+	if onPhone {
+		return
+	}
 	s := &a.status
 	if s.player != nil {
 		s.player.Close()

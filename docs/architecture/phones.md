@@ -1,0 +1,176 @@
+# Phones and tablets
+
+Mixyun is coming to Android phones (#63), ported from MixMusic's support
+for phones, through [MyGo's support for phones](https://github.com/egoist/mygo/blob/main/docs/mobile/README.md):
+the same Go code and the same windows, which MyGo draws with the GPU there
+too. #63 lists the batches still to port. This page says how Mixyun builds
+for them, and what its code does there.
+
+Mixyun ships Android phones alone for now: iPhone, iPad, tablets and TV
+are decided later (#63). The code MixMusic wrote for iOS stays where it
+is part of a package phones share, as the Swift half of
+`internal/phoneaudio`, which MyGo generates with the Kotlin half, and the
+`ios` section of `mygo.config.ts`; CI builds no iOS app, and the
+paragraphs below about iOS say what MixMusic does there.
+
+## Building
+
+- **Android**: the Android SDK, its NDK and a JDK from 17 on, on any
+  system. `bun run build -- -platform android/arm64` builds an APK for
+  phones and tablets, and `android/amd64` one for the emulator, both signed
+  with the debug key, as `build/android/mixmusic-<version>.apk`.
+- **iPhone and iPad**: a Mac with Xcode. `bun run build -- -platform
+  ios/simulator` builds the app for the simulator, which
+  `xcrun simctl install booted build/ios-simulator/MixMusic.app` installs.
+  A device needs a provisioning profile, as MyGo's docs say.
+
+`bunx mygo doctor` says which of these tools a computer has, and how to get
+those it lacks.
+
+Go links for phones with their own C compilers (cgo): the NDK's clang, and
+Xcode's. So only CI's job **Android** compiles Mixyun for them, on every
+pull request, on Ubuntu, with the runner's SDK. Its APKs are the run's
+`android` artifact, for testers. The job then opens Mixyun in Android's
+emulator, from a build that takes MyGo's automation plugin (`e2e.go`, with
+`-debug`): `.github/scripts/phone-check.sh` skips the welcome guide, reads
+its main window as a screen reader does, and its log, and the run keeps a
+screenshot (the `android-screenshot` artifact). Android's emulator then
+plays a song of the phone's own music. The runner's emulator draws
+with a software GPU, which at times crashes the emulator, or Android's
+system server: `android-check.sh` tells that apart from a failure of
+MixMusic's, and the job runs the check once more on a new emulator.
+`android-check.sh` checks
+the phone's media session (#888): it shows the song, playing, from a
+service in the foreground, with its notification, whose screenshot the
+artifact keeps too, pauses and plays again as Android's media keys ask,
+and plays on with the screen off and Android idle (Doze). On a computer without
+those compilers, `CGO_ENABLED=1 GOOS=android go list -deps ./...`, and the
+same with `GOOS=ios`, check the files each build takes, without compiling
+them.
+
+## Build constraints
+
+Go's `ios` satisfies the `darwin` build tag and `_darwin.go` names, and
+`android` satisfies `linux`. So a file for macOS alone says `!ios`, a file
+for desktop Linux says `!android`, and its `_other.go` counterpart takes
+the phone:
+
+| On a computer | Its counterpart on phones |
+|---|---|
+| `internal/audio/output`: `output_darwin`, `devices_darwin`, `tap_darwin`, `output_linux`, `devices_linux` | `output_phone`, through `internal/phoneaudio`, and `loopback_other` |
+| `internal/nowplaying`: `nowplaying_darwin`, `nowplaying_linux` | `nowplaying_other` |
+| `internal/keypad`: `keypad_linux` | `keypad_other` |
+| `internal/portal`: `background_linux` | `background_other` |
+| `internal/app`: `processes_darwin`, with a private call of libSystem, which App Review turns down | `processes_other` |
+| `internal/localfiles`: `watch_darwin`, with FSEvents | `watch_other` |
+| `internal/diag`: `memory_darwin` | `memory_other` |
+| the root package: `notch_darwin` | `notch_other` |
+
+Their tests take the same constraints. Phones keep `watch_linux`, as
+Android has inotify, `memory_linux`, which reads `/proc/self/statm`, and the
+files for `unix`, whose calls phones have too.
+
+## In the code
+
+`runtime.GOOS` is `ios` on iPhone and iPad, and `android` on Android, so a
+check for `darwin` or `linux` never takes a phone. `app.OnPhone()`
+(`internal/app/phone.go`) tells whether MixMusic runs on a phone or a
+tablet, for the windows to leave out what belongs to computers; tests set
+`onPhone` to try what phones show.
+
+On a phone, MixMusic starts without what belongs to computers (#885):
+
+- `App.Start` adds no tray, nor asks to play on in it, attaches no
+  taskbar buttons, and keeps no yt-dlp current. `hotkeys` gives no global
+  shortcuts, and `applyMediaKeys` registers no media keys: the lock
+  screen and headphones control the player there.
+- The mini player and the player around the notch don't open, nor do
+  Mixyun's own floating lyrics, whose system glass (`mygo.VibrancyGlass`)
+  Android lacks, or the player above Windows' taskbar lyrics: a phone
+  shows one window, which fills its screen, and the player bar has no
+  floating window button.
+- Phones know `mixmusic://` links from `urlSchemes` in `mygo.config.ts`
+  as the app installs (`registersScheme`), and start it with no command
+  line, so `main` skips `--mcp`, `--allow-firewall` and the player's
+  commands.
+- The firewall (`firewall.Supported`), the Flatpak portal (`inFlatpak`),
+  macOS's menu bar and the keypad's + leave phones out by themselves.
+- The downloads go in the app's own data folder (`defaultDownloadsDir`):
+  Application Support on iOS, the app's files on Android, never the cache,
+  which the system clears.
+
+MyGo's single instance lock takes a Unix socket in the temporary folder,
+with a lock file beside it. Android's is the app's cache, where it works as
+on Linux. An iPhone app's folder has too long a path for a socket, so MyGo
+takes `/tmp`, which the sandbox refuses: MixMusic then runs as the only
+instance, as an iPhone app always is. The simulator's `/tmp` is the Mac's,
+which every simulator shares.
+
+Phones don't relaunch an app. `mygo.App.Relaunch` and `Quit` stop MyGo's
+loop there, and MixMusic shows nothing until the system ends it. Relaunch
+then starts the process's executable again, which iOS refuses, and which
+on Android is the system's `app_process`, not MixMusic. So nothing on a
+phone may offer a restart: Backups are in Settings › On the desktop, which
+phones leave out (#893), and updates install nothing there (#906).
+
+A phone never quits an app either: the user leaves it, and the system may
+end it in the background without a word, so that the handlers of a quit
+never run (#886). MyGo tells the app's going to the background as the
+computer's sleep (`Power.OnSuspend`), on the main thread, and there
+`save` (`internal/app/flush.go`, `lifecycle.go`) saves at once what
+waits a moment to be saved: what the windows hold back, the queue and the
+volume, the downloads' index, where episodes were left and the settings.
+It saves as a computer goes to sleep too. What only a quit does waits for
+one: the backup of each quit, and the end of following `settings.json`.
+MyGo also asks what to keep as the app goes to the background
+(`App.OnSaveState`): the main window keeps the page it shows and how far
+it scrolled (`place.go`). The next start gets them back
+(`App.RestoredState`) if the system ended MixMusic there. Android tells
+when the user meant to leave, which gives nothing back; iOS can't tell,
+so an app the user swiped away from the background comes back too. The
+page shows, and scrolls as far once it loaded as far, unless the user
+scrolled first. Desktops never ask.
+
+`internal/audio/output` plays on phones through `internal/phoneaudio`, a
+native module of MixMusic's own, in Swift and Kotlin, which only phones'
+builds import ([the audio engine](audio.md)). The windows offer no choice
+of output device on a phone (`onPhone` in the root package), whose system
+routes its audio.
+
+The same module holds the phone's media session (#888), which
+`internal/nowplaying` shows what plays in (`nowplaying_phone.go`, with
+`phone.go` and its tests run on any system with a fake). The session
+passes on what the controls ask, and what the audio session tells:
+
+- **iOS**: Now Playing (`MPNowPlayingInfoCenter`), which the lock
+  screen, Control Center and AirPlay show, and `MPRemoteCommandCenter`'s
+  play, pause, next, previous and seek, which headphones, Bluetooth and
+  CarPlay send too. A phone call or another app's audio pauses, and plays
+  again once the system says so. Headphones unplugged pause.
+- **Android**: a `MediaSession`, whose notification Android 13 and later
+  show in Quick Settings, in `PlaybackService`, a service of media
+  playback in the foreground while music plays (`kotlin/src/main/
+  AndroidManifest.xml` declares it), with a partial wake lock, so that the
+  system lets it play with the screen off. It holds the audio focus while
+  music plays: another app's sound ducks it, or pauses it, for a while or
+  for good, and `ACTION_AUDIO_BECOMING_NOISY` pauses it. A media
+  session's notification needs no `POST_NOTIFICATIONS`, which Android 13
+  exempts it from, so MixMusic asks for none.
+
+The phone shows the track only as what it shows changes: it moves the
+position on by itself. MixMusic's own notification of each track stays
+off on phones, as the media notification shows it.
+
+## Configuration
+
+The `ios` and `android` sections of `mygo.config.ts` hold what phones need
+from the start, so that each phone's task keeps out of that file:
+
+- **iOS**: audio in the background (`backgroundModes`), both orientations
+  on iPhones, local network access with its reason and Bonjour services, as
+  on a Mac, and MixMusic's folder in the Files app.
+- **Android**: the media playback service in the background
+  (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`),
+  the songs on the phone (`READ_MEDIA_AUDIO`) and multicast DNS
+  (`CHANGE_WIFI_MULTICAST_STATE`). MyGo declares the network and
+  notifications itself.
