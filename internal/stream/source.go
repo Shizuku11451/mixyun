@@ -79,7 +79,12 @@ type span struct {
 	data  []byte
 }
 
-func (s span) end() int64 { return s.limit }
+func (s span) end() int64 {
+	if s.data != nil {
+		return s.off + int64(len(s.data))
+	}
+	return s.limit
+}
 
 // download is a request of the audio from start; at is where its next
 // bytes go.
@@ -259,7 +264,9 @@ func (s *Source) spill() {
 	}
 	s.file = f
 	for i := range s.spans {
-		s.spans[i].data = nil
+		sp := &s.spans[i]
+		sp.limit = sp.end()
+		sp.data = nil
 	}
 }
 
