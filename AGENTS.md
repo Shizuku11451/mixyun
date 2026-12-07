@@ -18,15 +18,20 @@ Every change reaches `main` through a pull request, never by pushing `main`:
 ## Taking from upstream
 
 Mixyun is an independent fork: upstream is never merged whole. Its code has
-diverged too far (NetEase Cloud Music in YouTube Music's place, our own lyrics
-and i18n), so upstream's work comes over by porting, in batches:
+diverged too far (NetEase Cloud Music added beside YouTube Music and Spotify,
+our own lyrics and i18n), so upstream's work comes over by porting, in batches.
+Mixyun keeps all three services, and local files and Navidrome, on every
+platform it ships: a commit for YouTube Music or Spotify is in scope like any
+other.
 
 1. `git fetch upstream` (add it first if missing:
    `git remote add upstream https://github.com/fzn0x/mixmusic`).
 2. Review `git log --no-merges <reviewed>..upstream/main`, where `<reviewed>`
-   is the marker below. Port the fixes and the features Mixyun wants; leave
-   phones, tablets and TV, languages other than Simplified Chinese, and
-   features Mixyun already has in its own form.
+   is the marker below. Port the fixes and the features Mixyun wants,
+   Android phones included (plan: issue #63); leave iPhone, iPad, tablets
+   and TV, and languages other than Simplified Chinese. Before leaving a
+   commit as one Mixyun already has, or doesn't need, check Mixyun's code
+   and README: a guess about its scope drops whole batches.
 3. Port each commit with `git cherry-pick -x <hash>`, on a branch, landing as
    above. Conflicts in `locales/` over upstream's other languages resolve by
    deleting those files; the new strings go into `en.json` and `zh-Hans.json`.
