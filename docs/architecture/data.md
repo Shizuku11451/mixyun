@@ -45,6 +45,17 @@ on Linux: never a folder the system treats as a cache (`~/Library/Caches`,
 `~/.cache`), whose files cleaning tools delete, nor the Windows folder
 that roams. `MIXMUSIC_DATA_DIR` moves all four into one folder,
 for a portable copy or a test run.
+The sync through a private GitHub repository (#62, [sync.md](../sync.md))
+is `internal/gitsync`, which knows no windows: it merges the parts a
+backup holds three ways, from the copy of the last sync in `sync-base/`,
+and pushes the merge as one commit through GitHub's Git Data API.
+`internal/app/sync.go` runs it: before `New` opens the files, writing them
+itself; while the app runs, through the stores (`store.File.Swap`,
+`Library.Swap`, `Library.SwapPlays`, `Positions.Swap`), which take a file
+in only while it holds what the sync read, else the sync merges again;
+and as the app quits. The queue and `addons/`, loaded once, sync only as
+it starts and quits. `sync.json` keeps the repository and how the last
+sync went; the token is in the credential store.
 `MIXMUSIC_YTDLP_ONLY=1` has yt-dlp find every stream, as before MixMusic
 asked YouTube's player API, to time one against the other or tell which
 fails: the log tells which streams took over a second to find, and which

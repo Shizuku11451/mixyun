@@ -15,7 +15,10 @@ import (
 )
 
 // keeper is the system's credential store, mygo.Secrets: tests fake it.
-type keeper interface {
+type keeper = SecretKeeper
+
+// SecretKeeper is a credential store, as mygo.Secrets is.
+type SecretKeeper interface {
 	Get(key string) ([]byte, error)
 	Set(key string, value []byte) error
 	Delete(key string) error

@@ -32,6 +32,7 @@ func (a *App) Close() {
 	a.stopMemory()
 	a.stopLyricsTiming()
 	a.stopOverlay()
+	a.stopSync()
 	a.flush()
 }
 

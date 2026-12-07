@@ -299,6 +299,46 @@ func (f *File[T]) Replace(v T) error {
 	return f.save(v)
 }
 
+// Swap puts data, the file's text, in place of what the file holds, and
+// takes it in as the value, unless the file no longer holds was, nil for
+// none, as when the value changed since was was read: then it changes
+// nothing, and swapped is false. It is for a file merged elsewhere, as a
+// sync merges it (internal/gitsync). data that doesn't decode is an
+// error, and changes nothing.
+func (f *File[T]) Swap(was, data []byte) (swapped bool, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	now, err := ReadFile(f.path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		if was != nil {
+			return false, nil
+		}
+	case err != nil:
+		return false, err
+	case was == nil || !bytes.Equal(now, was):
+		return false, nil
+	}
+	var v T
+	if f.decode != nil {
+		v, err = f.decode(data)
+	} else {
+		err = json.Unmarshal(data, &v)
+	}
+	if err != nil {
+		return false, fmt.Errorf("store: what takes the place of %s doesn't read: %w", f.path, err)
+	}
+	if err := f.write(data); err != nil {
+		return false, err
+	}
+	f.value = v
+	f.version++
+	if f.decode != nil {
+		f.disk, f.synced, f.held = data, v, nil
+	}
+	return true, nil
+}
+
 // moveAside keeps data, the text of a file that doesn't decode, as path +
 // ".broken", and saves the value in its place, through a link that path
 // may be.

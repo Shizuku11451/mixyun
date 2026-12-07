@@ -81,6 +81,10 @@ AppImage or archive copy's.
   of the latest 5,000 tracks that played, which likes send their loves by.
   Disconnecting deletes both.
 - `updater.json`: your choices of updates.
+- `sync.json`, once you [sync](sync.md): the repository, whether the
+  queue syncs, and how the last sync went. `sync-base/` is the copy of the
+  last sync, which the next merges from, and `sync-conflicts/` keeps the
+  copies a merge couldn't keep in place. None of them sync.
 - `remote.json`: whether [remote control](remote-control.md) is on, and
   the computers paired with this one, by their names and their keys'
   fingerprints. The key of this computer is in the credential store.
@@ -145,7 +149,8 @@ AppImage or archive copy's.
 
 ### Sign-ins
 
-Your Spotify sign-in, your Last.fm and ListenBrainz connections and the key
+Your Spotify sign-in, your Last.fm and ListenBrainz connections, the token
+of the [sync](sync.md) and the key
 of your YouTube Music session are in the system's credential store, which encrypts them
 for your account. MixMusic never sees your passwords: you sign in on
 Google's, Spotify's and Last.fm's own pages. Signing in to YouTube Music
@@ -198,6 +203,7 @@ Where the credential store can't keep a secret:
 | Listen with friends, while you host a room | each guest's MixMusic, on your network, or over the internet while you let friends outside it join, encrypted, once it proved the code or the link | your name in rooms, what plays, where it is and its volume, and up to 1,000 tracks of the queue, with the tags of your music files, never their paths or their audio; before a guest joins, who hosts, what plays and how many listen; the room's announcement tells your name in rooms to the whole network |
 | Listen with friends, while you're in a room | the host's MixMusic, on your network, or over the internet at the address its link names, encrypted | your name in rooms, and when each track is ready |
 | Listen with friends, while you let friends outside your network join | your router | a request to forward one TCP port, the room's, to your computer, by UPnP, NAT-PMP or PCP, and to let it in at your IPv6 address, renewed while the room lasts and removed as it ends; your invite link, which anyone it reaches can read, carries your router's internet address and the room's port, and your computer's IPv6 address, a temporary one, never one made of its hardware address, or the address you typed for invites in their place |
+| [Sync](sync.md), once you connect a repository | GitHub (`api.github.com`), your private repository alone | your settings but this computer's own, your library, history, plays, podcast places, queue, add-ons and mixes' covers, as files of the repository, and the computer's name in each commit |
 | Checks for updates, unless you turn them off in Settings › General | GitHub | a request for the newest release, and its download when you install it |
 | yt-dlp, when you install or update it | GitHub | a request for the version of yt-dlp's latest release, from its page or GitHub's API, and a download of it |
 | The marketplace, when you open it | GitHub | a download of the registry, and of the add-ons you install |

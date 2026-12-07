@@ -357,6 +357,43 @@ func (g *playLog) clear() error {
 	return g.flush(v)
 }
 
+// swap puts data in place of the log, in its file and in memory, unless
+// the file no longer holds was, nil for none, or memory holds plays the
+// file doesn't yet.
+func (g *playLog) swap(was, data []byte) (bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.io.Lock()
+	defer g.io.Unlock()
+	if len(g.pending) > 0 || g.whole {
+		return false, nil
+	}
+	now, err := store.ReadFile(g.path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		if was != nil {
+			return false, nil
+		}
+	case err != nil:
+		return false, err
+	case was == nil || !bytes.Equal(now, was):
+		return false, nil
+	}
+	if err := store.WriteFile(g.path, data); err != nil {
+		return false, err
+	}
+	g.plays, g.tracks, g.byKey = nil, nil, map[string]int32{}
+	for line := range bytes.Lines(data) {
+		if line = bytes.TrimSpace(line); len(line) > 0 {
+			g.read(line)
+		}
+	}
+	g.torn = len(data) > 0 && data[len(data)-1] != '\n'
+	g.changes++
+	g.rewrites++
+	return true, nil
+}
+
 // flush writes what the file doesn't hold yet: the lines pending, or the
 // whole log, as v holds it.
 func (g *playLog) flush(v playsView) error {

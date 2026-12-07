@@ -1,6 +1,7 @@
 package gitsync
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -41,7 +42,25 @@ type Syncer struct {
 	Computer string
 	// Now is time.Now: tests replace it.
 	Now func() time.Time
+	// Hold, when set, tells the files this sync leaves as they are, here
+	// and in the repository, as the queue and the add-ons while the app,
+	// which loaded them, runs: the copy of the last sync keeps them, for
+	// a later sync to merge.
+	Hold func(p string) bool
+	// Prepare, when set, runs before each try reads the data folder: the
+	// app saves what it holds back.
+	Prepare func() error
+	// Write, when set, puts data in place of the file p of the data
+	// folder, or removes it for nil, unless the file no longer holds was,
+	// nil for none, which fails with ErrChanged: the app writes through
+	// the stores that hold the files, which take them in. WriteFile when
+	// nil.
+	Write func(p string, was, data []byte) error
 }
+
+// ErrChanged is a file the app changed while a sync merged it: the sync
+// merges again.
+var ErrChanged = errors.New("gitsync: the file changed meanwhile")
 
 // Result is what a sync did.
 type Result struct {
@@ -103,7 +122,13 @@ func (s *Syncer) Sync(ctx context.Context) (Result, error) {
 			p.head = head
 		}
 		res.Commit = p.head.SHA
-		if err := s.apply(p, res); err != nil {
+		err = s.apply(p, res)
+		if errors.Is(err, ErrChanged) && try+1 < maxTries {
+			// The repository holds this computer's files as they were
+			// read: the next try merges what changed since.
+			continue
+		}
+		if err != nil {
 			return res, err
 		}
 		return res, nil
@@ -117,8 +142,10 @@ type plan struct {
 	tree  []Entry
 	blobs map[string][]byte
 	// merged are the synced files as they are after the sync; local and
-	// rawSettings this computer's, before; losers the copies that lost.
+	// rawSettings this computer's, before; losers the copies that lost;
+	// held the copy of the last sync of the files held.
 	merged      map[string][]byte
+	held        map[string][]byte
 	local       map[string]File
 	rawSettings []byte
 	losers      map[string][]byte
@@ -126,6 +153,11 @@ type plan struct {
 
 func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 	var res Result
+	if s.Prepare != nil {
+		if err := s.Prepare(); err != nil {
+			return res, plan{}, err
+		}
+	}
 	head, err := s.Remote.Head(ctx)
 	if err != nil {
 		return res, plan{}, err
@@ -140,6 +172,13 @@ func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 		return res, plan{}, err
 	}
 	res.First = st.Commit == ""
+	held := map[string][]byte{}
+	for p, data := range base {
+		if !s.synced(p) {
+			held[p] = data
+			delete(base, p)
+		}
+	}
 	// The repository's files, read where they aren't those of the last
 	// sync, and its others, which the sync leaves as they are.
 	entries, err := s.Remote.Tree(ctx, head)
@@ -181,7 +220,7 @@ func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 	for p := range local {
 		paths[p] = true
 	}
-	p := plan{head: head, merged: map[string][]byte{}, local: local, rawSettings: rawSettings, losers: map[string][]byte{}, blobs: map[string][]byte{}}
+	p := plan{head: head, held: held, merged: map[string][]byte{}, local: local, rawSettings: rawSettings, losers: map[string][]byte{}, blobs: map[string][]byte{}}
 	for _, path := range sortedKeys(paths) {
 		b, l, r := maybe(base, path), version{}, maybe(remote, path)
 		if f, ok := local[path]; ok {
@@ -263,7 +302,9 @@ func sameVersion(p string, a, b version) bool {
 }
 
 // synced tells whether the file p syncs, by this computer's choices.
-func (s *Syncer) synced(p string) bool { return Synced(p, s.Queue) }
+func (s *Syncer) synced(p string) bool {
+	return Synced(p, s.Queue) && (s.Hold == nil || !s.Hold(p))
+}
 
 // message is the commit message of a sync that changed the files pushed.
 func (s *Syncer) message(pushed []string) string {
@@ -307,22 +348,61 @@ func (s *Syncer) apply(p plan, res Result) error {
 			return err
 		}
 	}
+	write := s.Write
+	if write == nil {
+		write = s.WriteFile
+	}
 	for _, path := range res.Pulled {
-		data, ok := p.merged[path]
-		if !ok {
-			if err := os.Remove(s.abs(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-				return err
+		var was []byte
+		if f, ok := p.local[path]; ok {
+			was = f.Data
+			if path == SettingsFile {
+				was = p.rawSettings
 			}
-			continue
 		}
-		if path == SettingsFile {
+		data, ok := p.merged[path]
+		if ok && path == SettingsFile {
 			data = withLocalSettings(data, p.rawSettings)
 		}
-		if err := store.WriteFile(s.abs(path), data); err != nil {
+		if !ok {
+			data = nil
+		} else if data == nil {
+			data = []byte{}
+		}
+		if err := write(path, was, data); err != nil {
 			return err
 		}
 	}
-	return s.writeBase(p.merged, state{Remote: s.Remote.ID(), Commit: res.Commit, Synced: s.now()})
+	base := p.merged
+	for path, data := range p.held {
+		base[path] = data
+	}
+	return s.writeBase(base, state{Remote: s.Remote.ID(), Commit: res.Commit, Synced: s.now()})
+}
+
+// WriteFile puts data in place of the file p of the data folder, or
+// removes it for nil, unless it no longer holds was, nil for none, which
+// fails with ErrChanged.
+func (s *Syncer) WriteFile(p string, was, data []byte) error {
+	abs := s.abs(p)
+	now, err := store.ReadFile(abs)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		if was != nil {
+			return ErrChanged
+		}
+	case err != nil:
+		return err
+	case was == nil || !bytes.Equal(now, was):
+		return ErrChanged
+	}
+	if data == nil {
+		if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	return store.WriteFile(abs, data)
 }
 
 // abs is the file p of the data folder.

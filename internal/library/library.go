@@ -105,6 +105,24 @@ func Open(path string) (*Library, error) {
 // the version changes.
 func (l *Library) Version() uint64 { return l.file.Version() + l.plays.rewritten() }
 
+// Swap puts data, the text of library.json, in place of the library,
+// unless the file no longer holds was, nil for none: then swapped is
+// false. It is for a library merged elsewhere, as a sync merges it.
+func (l *Library) Swap(was, data []byte) (swapped bool, err error) {
+	swapped, err = l.file.Swap(was, data)
+	if swapped {
+		l.indexDisliked()
+	}
+	return swapped, err
+}
+
+// SwapPlays puts data, the text of plays.jsonl, in place of the play log,
+// unless the file no longer holds was, nil for none, or plays wait to be
+// written to it: then swapped is false.
+func (l *Library) SwapPlays(was, data []byte) (swapped bool, err error) {
+	return l.plays.swap(was, data)
+}
+
 // Liked returns the liked tracks, the last liked first.
 func (l *Library) Liked() []media.Track {
 	return orEmpty(l.file.Get().Liked)

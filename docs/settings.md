@@ -30,6 +30,7 @@ folded too.
 | Language | **System**, the default, takes the first of the computer's preferred languages MixMusic has, or else English; each of its languages follows, named in itself. A choice applies at once. |
 | Start and close | **[Close to the tray](desktop.md#close-to-the-tray)**: closing the window keeps the music playing; quit from the tray icon. Off at first. **[Start at login](desktop.md#start-at-login)**: starts MixMusic, hidden, when you sign in to your computer. |
 | [Updates](how-it-works.md#mixmusic-itself) | **Check for updates**, at start and every few hours, and **Install updates without asking**, which downloads them in the background for the next launch. |
+| [Sync](sync.md) | **connect** syncs your library, settings and history with your other computers through a private GitHub repository, once you give it and a token. Then: how the last sync went and **sync now**, **Sync the queue**, and **Stop syncing**. |
 | Welcome guide | **open** opens again the guide of the first launch. |
 | Advanced › Settings file | **open** opens `settings.json`, **show in folder** shows it in its folder; **Reset settings** puts back the settings of a new install, after asking. Your accounts, library and add-ons stay. |
 

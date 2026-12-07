@@ -20772,6 +20772,488 @@ func (msgs Messages) SurroundTitle() string {
 	return Catalog.Format(msgs.locale, "surroundTitle", nil)
 }
 
+// SyncChecking says "checking…"
+// in the language the app shows.
+func SyncChecking() string { return In(i18n.Locale()).SyncChecking() }
+
+// SyncChecking says "checking…"
+// in the language of msgs.
+func (msgs Messages) SyncChecking() string {
+	return Catalog.Format(msgs.locale, "syncChecking", nil)
+}
+
+// SyncConflicts says "Changed on two computers, and couldn't merge: {files}. The copies that lost are kept in the data folder, in sync-conf…"
+// in the language the app shows.
+func SyncConflicts(files string) string { return In(i18n.Locale()).SyncConflicts(files) }
+
+// SyncConflicts says "Changed on two computers, and couldn't merge: {files}. The copies that lost are kept in the data folder, in sync-conf…"
+// in the language of msgs.
+func (msgs Messages) SyncConflicts(files string) string {
+	return Catalog.Format(msgs.locale, "syncConflicts", map[string]any{"files": files})
+}
+
+// SyncConflictsOk says "got it"
+// in the language the app shows.
+func SyncConflictsOk() string { return In(i18n.Locale()).SyncConflictsOk() }
+
+// SyncConflictsOk says "got it"
+// in the language of msgs.
+func (msgs Messages) SyncConflictsOk() string {
+	return Catalog.Format(msgs.locale, "syncConflictsOk", nil)
+}
+
+// SyncConnect says "connect"
+// in the language the app shows.
+func SyncConnect() string { return In(i18n.Locale()).SyncConnect() }
+
+// SyncConnect says "connect"
+// in the language of msgs.
+func (msgs Messages) SyncConnect() string {
+	return Catalog.Format(msgs.locale, "syncConnect", nil)
+}
+
+// SyncDone says "Synced"
+// in the language the app shows.
+func SyncDone() string { return In(i18n.Locale()).SyncDone() }
+
+// SyncDone says "Synced"
+// in the language of msgs.
+func (msgs Messages) SyncDone() string {
+	return Catalog.Format(msgs.locale, "syncDone", nil)
+}
+
+// SyncFailForbidden says "The token can't write the repository: give it Contents, Read and write."
+// in the language the app shows.
+func SyncFailForbidden() string { return In(i18n.Locale()).SyncFailForbidden() }
+
+// SyncFailForbidden says "The token can't write the repository: give it Contents, Read and write."
+// in the language of msgs.
+func (msgs Messages) SyncFailForbidden() string {
+	return Catalog.Format(msgs.locale, "syncFailForbidden", nil)
+}
+
+// SyncFailOffline says "GitHub couldn't be reached. The changes wait for the next sync."
+// in the language the app shows.
+func SyncFailOffline() string { return In(i18n.Locale()).SyncFailOffline() }
+
+// SyncFailOffline says "GitHub couldn't be reached. The changes wait for the next sync."
+// in the language of msgs.
+func (msgs Messages) SyncFailOffline() string {
+	return Catalog.Format(msgs.locale, "syncFailOffline", nil)
+}
+
+// SyncFailOther says "The sync didn't go through: {error}"
+// in the language the app shows.
+func SyncFailOther(error string) string { return In(i18n.Locale()).SyncFailOther(error) }
+
+// SyncFailOther says "The sync didn't go through: {error}"
+// in the language of msgs.
+func (msgs Messages) SyncFailOther(error string) string {
+	return Catalog.Format(msgs.locale, "syncFailOther", map[string]any{"error": error})
+}
+
+// SyncFailPublic says "The repository is public: make it private on GitHub, so that your library and history aren't published."
+// in the language the app shows.
+func SyncFailPublic() string { return In(i18n.Locale()).SyncFailPublic() }
+
+// SyncFailPublic says "The repository is public: make it private on GitHub, so that your library and history aren't published."
+// in the language of msgs.
+func (msgs Messages) SyncFailPublic() string {
+	return Catalog.Format(msgs.locale, "syncFailPublic", nil)
+}
+
+// SyncFailRepo says "GitHub finds no such repository, or the token can't reach it: check its name, and that the token covers it."
+// in the language the app shows.
+func SyncFailRepo() string { return In(i18n.Locale()).SyncFailRepo() }
+
+// SyncFailRepo says "GitHub finds no such repository, or the token can't reach it: check its name, and that the token covers it."
+// in the language of msgs.
+func (msgs Messages) SyncFailRepo() string {
+	return Catalog.Format(msgs.locale, "syncFailRepo", nil)
+}
+
+// SyncFailToken says "GitHub doesn't take the token: it may be wrong, expired or revoked. Stop syncing, and connect again with a new one."
+// in the language the app shows.
+func SyncFailToken() string { return In(i18n.Locale()).SyncFailToken() }
+
+// SyncFailToken says "GitHub doesn't take the token: it may be wrong, expired or revoked. Stop syncing, and connect again with a new one."
+// in the language of msgs.
+func (msgs Messages) SyncFailToken() string {
+	return Catalog.Format(msgs.locale, "syncFailToken", nil)
+}
+
+// SyncFailTooBig says "The repository holds too many files to sync."
+// in the language the app shows.
+func SyncFailTooBig() string { return In(i18n.Locale()).SyncFailTooBig() }
+
+// SyncFailTooBig says "The repository holds too many files to sync."
+// in the language of msgs.
+func (msgs Messages) SyncFailTooBig() string {
+	return Catalog.Format(msgs.locale, "syncFailTooBig", nil)
+}
+
+// SyncFirstMessage says "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Li…"
+// in the language the app shows.
+func SyncFirstMessage(from string, to string) string {
+	return In(i18n.Locale()).SyncFirstMessage(from, to)
+}
+
+// SyncFirstMessage says "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Li…"
+// in the language of msgs.
+func (msgs Messages) SyncFirstMessage(from string, to string) string {
+	return Catalog.Format(msgs.locale, "syncFirstMessage", map[string]any{"from": from, "to": to})
+}
+
+// SyncFirstOk says "merge"
+// in the language the app shows.
+func SyncFirstOk() string { return In(i18n.Locale()).SyncFirstOk() }
+
+// SyncFirstOk says "merge"
+// in the language of msgs.
+func (msgs Messages) SyncFirstOk() string {
+	return Catalog.Format(msgs.locale, "syncFirstOk", nil)
+}
+
+// SyncFirstTitle says "Merge with the repository?"
+// in the language the app shows.
+func SyncFirstTitle() string { return In(i18n.Locale()).SyncFirstTitle() }
+
+// SyncFirstTitle says "Merge with the repository?"
+// in the language of msgs.
+func (msgs Messages) SyncFirstTitle() string {
+	return Catalog.Format(msgs.locale, "syncFirstTitle", nil)
+}
+
+// SyncGroup says "Sync"
+// in the language the app shows.
+func SyncGroup() string { return In(i18n.Locale()).SyncGroup() }
+
+// SyncGroup says "Sync"
+// in the language of msgs.
+func (msgs Messages) SyncGroup() string {
+	return Catalog.Format(msgs.locale, "syncGroup", nil)
+}
+
+// SyncHint says "The token is kept in the system's credential store, never in the repository. Sign-ins, downloads, and this computer's…"
+// in the language the app shows.
+func SyncHint() string { return In(i18n.Locale()).SyncHint() }
+
+// SyncHint says "The token is kept in the system's credential store, never in the repository. Sign-ins, downloads, and this computer's…"
+// in the language of msgs.
+func (msgs Messages) SyncHint() string {
+	return Catalog.Format(msgs.locale, "syncHint", nil)
+}
+
+// SyncLast says "Last synced {time}."
+// in the language the app shows.
+func SyncLast(time_ string) string { return In(i18n.Locale()).SyncLast(time_) }
+
+// SyncLast says "Last synced {time}."
+// in the language of msgs.
+func (msgs Messages) SyncLast(time_ string) string {
+	return Catalog.Format(msgs.locale, "syncLast", map[string]any{"time": time_})
+}
+
+// SyncNever says "Not synced yet."
+// in the language the app shows.
+func SyncNever() string { return In(i18n.Locale()).SyncNever() }
+
+// SyncNever says "Not synced yet."
+// in the language of msgs.
+func (msgs Messages) SyncNever() string {
+	return Catalog.Format(msgs.locale, "syncNever", nil)
+}
+
+// SyncNothing says "nothing"
+// in the language the app shows.
+func SyncNothing() string { return In(i18n.Locale()).SyncNothing() }
+
+// SyncNothing says "nothing"
+// in the language of msgs.
+func (msgs Messages) SyncNothing() string {
+	return Catalog.Format(msgs.locale, "syncNothing", nil)
+}
+
+// SyncNow says "sync now"
+// in the language the app shows.
+func SyncNow() string { return In(i18n.Locale()).SyncNow() }
+
+// SyncNow says "sync now"
+// in the language of msgs.
+func (msgs Messages) SyncNow() string {
+	return Catalog.Format(msgs.locale, "syncNow", nil)
+}
+
+// SyncPartAddons says "add-ons"
+// in the language the app shows.
+func SyncPartAddons() string { return In(i18n.Locale()).SyncPartAddons() }
+
+// SyncPartAddons says "add-ons"
+// in the language of msgs.
+func (msgs Messages) SyncPartAddons() string {
+	return Catalog.Format(msgs.locale, "syncPartAddons", nil)
+}
+
+// SyncPartCovers says "playlist covers"
+// in the language the app shows.
+func SyncPartCovers() string { return In(i18n.Locale()).SyncPartCovers() }
+
+// SyncPartCovers says "playlist covers"
+// in the language of msgs.
+func (msgs Messages) SyncPartCovers() string {
+	return Catalog.Format(msgs.locale, "syncPartCovers", nil)
+}
+
+// SyncPartLibrary says "library"
+// in the language the app shows.
+func SyncPartLibrary() string { return In(i18n.Locale()).SyncPartLibrary() }
+
+// SyncPartLibrary says "library"
+// in the language of msgs.
+func (msgs Messages) SyncPartLibrary() string {
+	return Catalog.Format(msgs.locale, "syncPartLibrary", nil)
+}
+
+// SyncPartPlays says "play history"
+// in the language the app shows.
+func SyncPartPlays() string { return In(i18n.Locale()).SyncPartPlays() }
+
+// SyncPartPlays says "play history"
+// in the language of msgs.
+func (msgs Messages) SyncPartPlays() string {
+	return Catalog.Format(msgs.locale, "syncPartPlays", nil)
+}
+
+// SyncPartPositions says "podcast progress"
+// in the language the app shows.
+func SyncPartPositions() string { return In(i18n.Locale()).SyncPartPositions() }
+
+// SyncPartPositions says "podcast progress"
+// in the language of msgs.
+func (msgs Messages) SyncPartPositions() string {
+	return Catalog.Format(msgs.locale, "syncPartPositions", nil)
+}
+
+// SyncPartQueue says "queue"
+// in the language the app shows.
+func SyncPartQueue() string { return In(i18n.Locale()).SyncPartQueue() }
+
+// SyncPartQueue says "queue"
+// in the language of msgs.
+func (msgs Messages) SyncPartQueue() string {
+	return Catalog.Format(msgs.locale, "syncPartQueue", nil)
+}
+
+// SyncPartSettings says "settings"
+// in the language the app shows.
+func SyncPartSettings() string { return In(i18n.Locale()).SyncPartSettings() }
+
+// SyncPartSettings says "settings"
+// in the language of msgs.
+func (msgs Messages) SyncPartSettings() string {
+	return Catalog.Format(msgs.locale, "syncPartSettings", nil)
+}
+
+// SyncQueueAbout says "Carry on where you left off on another computer: the queue syncs as Mixyun quits and starts."
+// in the language the app shows.
+func SyncQueueAbout() string { return In(i18n.Locale()).SyncQueueAbout() }
+
+// SyncQueueAbout says "Carry on where you left off on another computer: the queue syncs as Mixyun quits and starts."
+// in the language of msgs.
+func (msgs Messages) SyncQueueAbout() string {
+	return Catalog.Format(msgs.locale, "syncQueueAbout", nil)
+}
+
+// SyncQueueTitle says "Sync the queue"
+// in the language the app shows.
+func SyncQueueTitle() string { return In(i18n.Locale()).SyncQueueTitle() }
+
+// SyncQueueTitle says "Sync the queue"
+// in the language of msgs.
+func (msgs Messages) SyncQueueTitle() string {
+	return Catalog.Format(msgs.locale, "syncQueueTitle", nil)
+}
+
+// SyncRepoLabel says "Repository"
+// in the language the app shows.
+func SyncRepoLabel() string { return In(i18n.Locale()).SyncRepoLabel() }
+
+// SyncRepoLabel says "Repository"
+// in the language of msgs.
+func (msgs Messages) SyncRepoLabel() string {
+	return Catalog.Format(msgs.locale, "syncRepoLabel", nil)
+}
+
+// SyncRepoTitle says "Syncing with {repo}"
+// in the language the app shows.
+func SyncRepoTitle(repo string) string { return In(i18n.Locale()).SyncRepoTitle(repo) }
+
+// SyncRepoTitle says "Syncing with {repo}"
+// in the language of msgs.
+func (msgs Messages) SyncRepoTitle(repo string) string {
+	return Catalog.Format(msgs.locale, "syncRepoTitle", map[string]any{"repo": repo})
+}
+
+// SyncRunning says "Syncing…"
+// in the language the app shows.
+func SyncRunning() string { return In(i18n.Locale()).SyncRunning() }
+
+// SyncRunning says "Syncing…"
+// in the language of msgs.
+func (msgs Messages) SyncRunning() string {
+	return Catalog.Format(msgs.locale, "syncRunning", nil)
+}
+
+// SyncSetupAbout says "Keep the library, the settings, the history and the add-ons of your computers in step, through a private GitHub repos…"
+// in the language the app shows.
+func SyncSetupAbout() string { return In(i18n.Locale()).SyncSetupAbout() }
+
+// SyncSetupAbout says "Keep the library, the settings, the history and the add-ons of your computers in step, through a private GitHub repos…"
+// in the language of msgs.
+func (msgs Messages) SyncSetupAbout() string {
+	return Catalog.Format(msgs.locale, "syncSetupAbout", nil)
+}
+
+// SyncSetupTitle says "Sync through GitHub"
+// in the language the app shows.
+func SyncSetupTitle() string { return In(i18n.Locale()).SyncSetupTitle() }
+
+// SyncSetupTitle says "Sync through GitHub"
+// in the language of msgs.
+func (msgs Messages) SyncSetupTitle() string {
+	return Catalog.Format(msgs.locale, "syncSetupTitle", nil)
+}
+
+// SyncStarted says "Syncing with {repo}"
+// in the language the app shows.
+func SyncStarted(repo string) string { return In(i18n.Locale()).SyncStarted(repo) }
+
+// SyncStarted says "Syncing with {repo}"
+// in the language of msgs.
+func (msgs Messages) SyncStarted(repo string) string {
+	return Catalog.Format(msgs.locale, "syncStarted", map[string]any{"repo": repo})
+}
+
+// SyncStep1 says "Create a"
+// in the language the app shows.
+func SyncStep1() string { return In(i18n.Locale()).SyncStep1() }
+
+// SyncStep1 says "Create a"
+// in the language of msgs.
+func (msgs Messages) SyncStep1() string {
+	return Catalog.Format(msgs.locale, "syncStep1", nil)
+}
+
+// SyncStep1Link says "private repository"
+// in the language the app shows.
+func SyncStep1Link() string { return In(i18n.Locale()).SyncStep1Link() }
+
+// SyncStep1Link says "private repository"
+// in the language of msgs.
+func (msgs Messages) SyncStep1Link() string {
+	return Catalog.Format(msgs.locale, "syncStep1Link", nil)
+}
+
+// SyncStep1Tail says "on GitHub; it can stay empty."
+// in the language the app shows.
+func SyncStep1Tail() string { return In(i18n.Locale()).SyncStep1Tail() }
+
+// SyncStep1Tail says "on GitHub; it can stay empty."
+// in the language of msgs.
+func (msgs Messages) SyncStep1Tail() string {
+	return Catalog.Format(msgs.locale, "syncStep1Tail", nil)
+}
+
+// SyncStep2 says "Create a"
+// in the language the app shows.
+func SyncStep2() string { return In(i18n.Locale()).SyncStep2() }
+
+// SyncStep2 says "Create a"
+// in the language of msgs.
+func (msgs Messages) SyncStep2() string {
+	return Catalog.Format(msgs.locale, "syncStep2", nil)
+}
+
+// SyncStep2Link says "fine-grained token"
+// in the language the app shows.
+func SyncStep2Link() string { return In(i18n.Locale()).SyncStep2Link() }
+
+// SyncStep2Link says "fine-grained token"
+// in the language of msgs.
+func (msgs Messages) SyncStep2Link() string {
+	return Catalog.Format(msgs.locale, "syncStep2Link", nil)
+}
+
+// SyncStep2Tail says "for that repository alone, with Contents set to Read and write."
+// in the language the app shows.
+func SyncStep2Tail() string { return In(i18n.Locale()).SyncStep2Tail() }
+
+// SyncStep2Tail says "for that repository alone, with Contents set to Read and write."
+// in the language of msgs.
+func (msgs Messages) SyncStep2Tail() string {
+	return Catalog.Format(msgs.locale, "syncStep2Tail", nil)
+}
+
+// SyncStep3 says "Paste both here, and connect."
+// in the language the app shows.
+func SyncStep3() string { return In(i18n.Locale()).SyncStep3() }
+
+// SyncStep3 says "Paste both here, and connect."
+// in the language of msgs.
+func (msgs Messages) SyncStep3() string {
+	return Catalog.Format(msgs.locale, "syncStep3", nil)
+}
+
+// SyncStopAbout says "Forgets the token. The repository and the data on this computer stay as they are."
+// in the language the app shows.
+func SyncStopAbout() string { return In(i18n.Locale()).SyncStopAbout() }
+
+// SyncStopAbout says "Forgets the token. The repository and the data on this computer stay as they are."
+// in the language of msgs.
+func (msgs Messages) SyncStopAbout() string {
+	return Catalog.Format(msgs.locale, "syncStopAbout", nil)
+}
+
+// SyncStopAsk says "Stop syncing with {repo}? Changes made on this computer from now on stay here."
+// in the language the app shows.
+func SyncStopAsk(repo string) string { return In(i18n.Locale()).SyncStopAsk(repo) }
+
+// SyncStopAsk says "Stop syncing with {repo}? Changes made on this computer from now on stay here."
+// in the language of msgs.
+func (msgs Messages) SyncStopAsk(repo string) string {
+	return Catalog.Format(msgs.locale, "syncStopAsk", map[string]any{"repo": repo})
+}
+
+// SyncStopButton says "stop"
+// in the language the app shows.
+func SyncStopButton() string { return In(i18n.Locale()).SyncStopButton() }
+
+// SyncStopButton says "stop"
+// in the language of msgs.
+func (msgs Messages) SyncStopButton() string {
+	return Catalog.Format(msgs.locale, "syncStopButton", nil)
+}
+
+// SyncStopTitle says "Stop syncing"
+// in the language the app shows.
+func SyncStopTitle() string { return In(i18n.Locale()).SyncStopTitle() }
+
+// SyncStopTitle says "Stop syncing"
+// in the language of msgs.
+func (msgs Messages) SyncStopTitle() string {
+	return Catalog.Format(msgs.locale, "syncStopTitle", nil)
+}
+
+// SyncTokenLabel says "Token"
+// in the language the app shows.
+func SyncTokenLabel() string { return In(i18n.Locale()).SyncTokenLabel() }
+
+// SyncTokenLabel says "Token"
+// in the language of msgs.
+func (msgs Messages) SyncTokenLabel() string {
+	return Catalog.Format(msgs.locale, "syncTokenLabel", nil)
+}
+
 // ThemeOptionAnimeScreentone says "Screentone"
 // in the language the app shows.
 func ThemeOptionAnimeScreentone() string { return In(i18n.Locale()).ThemeOptionAnimeScreentone() }

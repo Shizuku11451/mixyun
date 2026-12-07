@@ -25,6 +25,7 @@ import (
 	"github.com/fzn0x/mixmusic/internal/clips"
 	"github.com/fzn0x/mixmusic/internal/diag"
 	"github.com/fzn0x/mixmusic/internal/downloads"
+	"github.com/fzn0x/mixmusic/internal/gitsync"
 	"github.com/fzn0x/mixmusic/internal/library"
 	"github.com/fzn0x/mixmusic/internal/localfiles"
 	"github.com/fzn0x/mixmusic/internal/match"
@@ -93,6 +94,11 @@ type Options struct {
 	// Hotkeys registers the user's global shortcuts: mygo.GlobalShortcut
 	// when nil, once the app is ready.
 	Hotkeys Hotkeys
+	// SyncRemote makes the repository the sync goes through, GitHub's
+	// when nil, and SyncKeeper keeps its token, the credential store when
+	// nil: tests fake them.
+	SyncRemote func(owner, name, token string) gitsync.Remote
+	SyncKeeper SecretKeeper
 	// ProblemWait is how long a settings.json with a mistake waits to be
 	// told of, a second when zero: tests shorten it, at once when
 	// negative.
@@ -149,9 +155,11 @@ type App struct {
 	memory     *diag.MemoryRecorder
 	memoryOnce sync.Once
 
-	settings     *store.File[settings.Settings]
-	library      *library.Library
-	positions    *library.Positions
+	settings  *store.File[settings.Settings]
+	library   *library.Library
+	positions *library.Positions
+	// sync syncs the data folder through a private GitHub repository.
+	sync         *syncer
 	youtube      *youtube.Client
 	netease      *netease.Client
 	neteaseStore jsonSecret[string]
@@ -320,6 +328,10 @@ func New(opts Options) (*App, error) {
 	a.global.repeats = runtime.GOOS == "linux"
 	if err := applyPendingBackup(opts.DataDir); err != nil {
 		log.Printf("mixmusic: the imported backup wasn't put in place, and the data stays as it was: %v", err)
+	}
+	// What the other computers pushed comes in before anything opens it.
+	if err := a.openSync(); err != nil {
+		return nil, fmt.Errorf("opening the sync: %w", err)
 	}
 	var err error
 	path := filepath.Join(opts.DataDir, "settings.json")
