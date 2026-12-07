@@ -84,6 +84,9 @@ export default defineConfig({
     // otherwise stay upright (#895, with mygo.SetOrientations). iPads turn
     // every way.
     orientations: ["portrait", "landscape"],
+    // While MixMusic starts: its rings on the black of its icon's tile,
+    // which tools/phoneicons draws from brand/icon.png (#908).
+    launchScreen: { background: "#000000", image: "brand/launch.png" },
     infoPlist: {
       // MixMusic on a phone controls MixMusic on a computer, which it finds
       // on the network: iOS asks first, with this reason. It hides the
@@ -101,6 +104,29 @@ export default defineConfig({
   // Android phones and tablets. MyGo declares INTERNET, the network's
   // state and notifications (POST_NOTIFICATIONS) itself.
   android: {
+    // The package Android knows Mixyun by: an APK installs over one of
+    // the same package and key alone. Not MixMusic's app.mixmusic, so that
+    // both install side by side, and never as an update of the other.
+    identifier: "app.mixyun",
+    // The launchers' icon, which they mask and move: the rings, which
+    // tools/phoneicons draws from brand/icon.png, on the black of its tile;
+    // and the same black while MixMusic starts (#908).
+    adaptiveIcon: { foreground: "brand/android-foreground.png", background: "#000000" },
+    splash: "#000000",
+    // The release workflow signs the APK with MixMusic's upload key, the
+    // keystore of its ANDROID_KEYSTORE secret, whose passwords are
+    // MYGO_ANDROID_KEYSTORE_PASSWORD and MYGO_ANDROID_KEY_PASSWORD
+    // (CONTRIBUTING.md). Each release must: Android installs an update
+    // signed otherwise only after the user uninstalls the app. Without
+    // it, as in CI and on a contributor's computer, the debug key signs.
+    keystore: process.env.ANDROID_KEYSTORE_FILE || undefined,
+    keyAlias: "upload",
+    // The release's APK of every chip stores its native libraries
+    // compressed (#1078): it holds three chips' libraries, about 70 MB
+    // each, so it's a third of the size to download, and the installer
+    // extracts its own chip's alone. Each chip's APK keeps its library
+    // uncompressed, which Android loads straight from the APK.
+    extractNativeLibs: process.env.MIXMUSIC_ANDROID_COMPRESSED_LIBS === "1",
     permissions: [
       // Music goes on in the background, in a media playback service.
       "FOREGROUND_SERVICE",

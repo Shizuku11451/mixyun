@@ -60,8 +60,9 @@ type UpdateStatus struct {
 	// a release that replaces it: "installer", "portable", "app",
 	// "archive", "deb", "rpm", "pacman" (the AUR's mixmusic-bin, which
 	// pacman updates, and no download replaces), "appimage", "flatpak",
-	// "flathub" (Flathub's, which the software center updates) or
-	// "development".
+	// "flathub" (Flathub's, which the software center updates), "android"
+	// (the release's APK, which the user installs over it), "ios" (built
+	// from the source, which nothing replaces) or "development".
 	Kind string `json:"kind"`
 	// AutomaticChecks looks for a new version at start and every few
 	// hours.
@@ -97,7 +98,7 @@ func (a *App) updateStatus() UpdateStatus {
 // every few hours, when the computer wakes up after a check is due, and
 // when the user turns checks on. Development builds never look.
 func (a *App) watchUpdates() {
-	if installKind() == "development" {
+	if kind := installKind(); kind == "development" || kind == "ios" {
 		return
 	}
 	mygo.Power.OnResume(func() {
@@ -422,9 +423,9 @@ func latestRelease(ctx context.Context, client *http.Client, api, kind, arch, ru
 		return Release{}, errors.New("reading the newest version: the release has no version")
 	}
 	r := Release{Version: version, Newer: newerVersion(version, running), Date: gh.PublishedAt, Notes: summary(gh.Body), Page: gh.HTMLURL}
-	if file := releaseFile(kind, version, arch); file != "" {
+	for _, file := range []string{releaseFile(kind, version, arch), anyChipFile(kind, version)} {
 		for _, a := range gh.Assets {
-			if a.Name == file {
+			if file != "" && a.Name == file && r.File == "" {
 				r.Download, r.File = a.URL, file
 			}
 		}
@@ -473,6 +474,24 @@ func releaseFile(kind, version, arch string) string {
 		return fmt.Sprintf("mixmusic-%s-linux-%s.AppImage", version, arch)
 	case "flatpak":
 		return fmt.Sprintf("mixmusic-%s-linux-%s.flatpak", version, arch)
+	case "android":
+		// The APK of the ABI this copy runs as, as Android names it (#1012).
+		if abi := androidABIs[arch]; abi != "" {
+			return fmt.Sprintf("mixmusic-%s-android-%s.apk", version, abi)
+		}
+	}
+	return ""
+}
+
+// androidABIs are Android's names of the GOARCHes its APKs are built for.
+var androidABIs = map[string]string{"arm64": "arm64-v8a", "arm": "armeabi-v7a", "amd64": "x86_64"}
+
+// anyChipFile names the file of a release that replaces a copy installed
+// as kind on any architecture, when the release has none of its own: on
+// Android, the APK of every ABI (#1012). "" for the other kinds.
+func anyChipFile(kind, version string) string {
+	if kind == "android" {
+		return fmt.Sprintf("mixmusic-%s-android.apk", version)
 	}
 	return ""
 }
@@ -510,6 +529,14 @@ func kindOf(goos, dir string, appImage bool, exists func(string) bool) string {
 		return "portable"
 	case "darwin":
 		return "app"
+	case "android":
+		// MyGo's updater does nothing on phones: the release's APK
+		// installs over this copy, as the user downloads it (#906).
+		return "android"
+	case "ios":
+		// The release has nothing for iPhone and iPad, which their users
+		// build from the source: nothing tells of it there.
+		return "ios"
 	}
 	switch {
 	case exists(flathubMarker):

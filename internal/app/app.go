@@ -399,6 +399,9 @@ func New(opts Options) (*App, error) {
 	a.openListenBrainz()
 	a.tools = tools.New(filepath.Join(opts.DataDir, "bin"))
 	a.tools.Bundled = bundledYTDLP()
+	// Phones run no yt-dlp: YouTube's player API alone finds the streams
+	// there (#887).
+	a.tools.Phone = onPhone
 	a.resolver = stream.NewResolver(a.tools, filepath.Join(opts.CacheDir, "yt-dlp"))
 	a.resolver.Told = a.surroundTold
 	a.resolver.Session = a.audioAsAccountSession
@@ -458,7 +461,9 @@ func New(opts Options) (*App, error) {
 func (a *App) apply(s settings.Settings) {
 	a.tools.Configure(s.YTDLPPath, s.JSRuntime)
 	a.resolver.SetQuality(stream.Quality(s.Quality))
-	a.resolver.SetAsAccount(s.AudioAsAccount)
+	// It takes yt-dlp, which phones don't run: its switch hides there, and
+	// settings brought over from a computer don't turn it on.
+	a.resolver.SetAsAccount(s.AudioAsAccount && !onPhone)
 	a.cache.SetLimit(int64(s.CacheSizeMB) << 20)
 	a.clips.SetLimit(clipLimit(s.MovingCoversMB))
 	a.downloads.SetMetered(a.metered.Load(), s.DownloadOnMetered)

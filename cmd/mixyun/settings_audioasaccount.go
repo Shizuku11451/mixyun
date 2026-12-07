@@ -17,8 +17,13 @@ func audioAsAccountTitle() string { return locales.AudioAsAccountTitle() }
 func audioAsAccountDescription() string { return locales.AudioAsAccountDesc() }
 
 // audioAsAccountRow asks for the audio of YouTube Music's tracks as the
-// user's account, in Settings › Playback › Sound, beside Quality.
+// user's account, in Settings › Playback › Sound, beside Quality. Phones
+// have no such row: asking as the account takes yt-dlp, which they don't
+// run (#887).
 func (s *shell) audioAsAccountRow(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	description := audioAsAccountDescription()
 	if !s.accounts().YouTube.SignedIn {
 		description = locales.AudioAsAccountSignIn()
