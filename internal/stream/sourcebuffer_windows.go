@@ -4,8 +4,7 @@ import (
 	"crypto/rand"
 	"os"
 	"path/filepath"
-
-	"golang.org/x/sys/windows"
+	"syscall"
 )
 
 func openSourceBuffer(dir string) (*os.File, error) {
@@ -13,19 +12,25 @@ func openSourceBuffer(dir string) (*os.File, error) {
 		dir = os.TempDir()
 	}
 	name := filepath.Join(dir, ".mixyun-stream-"+rand.Text()+".tmp")
-	path, err := windows.UTF16PtrFromString(name)
+	path, err := syscall.UTF16PtrFromString(name)
 	if err != nil {
 		return nil, err
 	}
-	h, err := windows.CreateFile(path, windows.GENERIC_READ|windows.GENERIC_WRITE|windows.DELETE,
-		windows.FILE_SHARE_DELETE, nil, windows.CREATE_NEW,
-		windows.FILE_ATTRIBUTE_TEMPORARY|windows.FILE_FLAG_DELETE_ON_CLOSE, 0)
+	const (
+		deleteAccess  = 0x00010000 // DELETE
+		deleteOnClose = 0x04000000 // FILE_FLAG_DELETE_ON_CLOSE
+		temporary     = 0x00000100 // FILE_ATTRIBUTE_TEMPORARY
+		setSparse     = 0x000900c4 // FSCTL_SET_SPARSE
+	)
+	h, err := syscall.CreateFile(path, syscall.GENERIC_READ|syscall.GENERIC_WRITE|deleteAccess,
+		syscall.FILE_SHARE_DELETE, nil, syscall.CREATE_NEW,
+		temporary|deleteOnClose, 0)
 	if err != nil {
 		return nil, err
 	}
 	// Seeking far ahead may leave gaps. On NTFS mark them sparse so only
 	// received data takes space. Other filesystems may decline this flag.
 	var n uint32
-	_ = windows.DeviceIoControl(h, windows.FSCTL_SET_SPARSE, nil, 0, nil, 0, &n, nil)
+	_ = syscall.DeviceIoControl(h, setSparse, nil, 0, nil, 0, &n, nil)
 	return os.NewFile(uintptr(h), name), nil
 }
