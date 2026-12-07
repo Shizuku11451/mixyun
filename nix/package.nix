@@ -53,9 +53,10 @@ in
   inherit version;
 
   src = lib.cleanSource ../.;
-  # The hash of the Go modules go.sum names: a change of go.sum changes it,
-  # and `nix build` then tells the new one.
-  vendorHash = "sha256-tPF2VlPAIe7aeym2YaBrUy5yQfW5amqXO0EmT4Z64sY=";
+  # The hash of the vendored Go modules: a change of go.sum changes it, as
+  # does a first import of a module's package (the phones' packages of MyGo,
+  # #63), and `nix build` then tells the new one.
+  vendorHash = "sha256-UVSqrtf34L80jiObUcRmkNQ7Xny/MKVyzOfr7OFNZaE=";
 
   subPackages = [ "." ];
   env.CGO_ENABLED = "0";
