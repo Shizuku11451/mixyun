@@ -33,7 +33,7 @@ func (s *shell) mixmusicSettings(c *ui.Context) {
 				ui.Text(c, "Mixyun").FontSize(k.bodySize())
 				ui.Text(c, about).FontSize(k.smallSize()).TextColor(k.muted)
 				ui.Row(c).Gap(8).Wrap().Margin(12, 0, 0).Children(func() {
-					// This fork's, and the project it forks, which it credits.
+					// Mixyun's, and MixMusic, which it comes from and credits.
 					const repo, upstream = "https://github.com/Shizuku11451/mixyun", "https://github.com/fzn0x/mixmusic"
 					if s.button(c, "source", locales.AboutSourceCode(), false).Clicked() {
 						go s.svc.System.OpenExternal(repo)

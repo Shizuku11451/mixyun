@@ -11,10 +11,26 @@ Every change reaches `main` through a pull request, never by pushing `main`:
 2. Push the branch to `origin`: `git push -u origin <branch>`.
 3. Open the pull request against the fork's `main`, naming the repository:
    `gh pr create --repo Shizuku11451/mixyun --base main --head <branch>`.
-   Without `--repo`, `gh` opens it against the upstream MixMusic.
 4. Wait for CI (`ci.yml`, Go on Linux, Windows and macOS) to pass, then merge.
    `main` has no branch protection: a red CI does not stop the merge, so check
    it first.
 
-Pull requests to upstream MixMusic are separate work, on their own branches,
-with `--repo fzn0x/mixmusic`.
+## Taking from upstream
+
+Mixyun is an independent fork: upstream is never merged whole. Its code has
+diverged too far (NetEase Cloud Music in YouTube Music's place, our own lyrics
+and i18n), so upstream's work comes over by porting, in batches:
+
+1. `git fetch upstream` (add it first if missing:
+   `git remote add upstream https://github.com/fzn0x/mixmusic`).
+2. Review `git log --no-merges <reviewed>..upstream/main`, where `<reviewed>`
+   is the marker below. Port the fixes and the features Mixyun wants; leave
+   phones, tablets and TV, languages other than Simplified Chinese, and
+   features Mixyun already has in its own form.
+3. Port each commit with `git cherry-pick -x <hash>`, on a branch, landing as
+   above. Conflicts in `locales/` over upstream's other languages resolve by
+   deleting those files; the new strings go into `en.json` and `zh-Hans.json`.
+4. In the same pull request, move the marker to the newest upstream commit
+   reviewed.
+
+Upstream reviewed through: `5ac95179` (#749, 2026-11-16).

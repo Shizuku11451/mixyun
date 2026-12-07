@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> · <a href="README.hi.md">हिन्दी</a> · <a href="README.md">简体中文</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ur.md">اردو</a> · <a href="README.ha.md">Hausa</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.ru.md">Русский</a> · <a href="README.am.md">አማርኛ</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
   <img src="brand/icon.png" width="112" height="112" alt="MixMusic's icon: two pink rings and a play button on black" />
@@ -6,7 +6,7 @@
 
 <h1 align="center">Mixyun</h1>
 
-<p align="center"><strong>Mixyun is a fork of <a href="https://github.com/fzn0x/mixmusic">MixMusic</a> that adds NetEase Cloud Music beside YouTube Music and Spotify, with a Simplified Chinese interface and floating, notch and taskbar lyrics. <a href="README.md">中文说明</a> describes it; the rest of this page is MixMusic's.</strong></p>
+<p align="center"><strong>Mixyun began as a fork of <a href="https://github.com/fzn0x/mixmusic">MixMusic</a> and is now developed on its own: it adds NetEase Cloud Music beside YouTube Music and Spotify, with a Simplified Chinese interface and floating, notch and taskbar lyrics. <a href="README.md">中文说明</a> describes it, and Mixyun's builds are on <a href="https://github.com/Shizuku11451/mixyun/releases/latest">its releases page</a>; the rest of this page is MixMusic's README, whose links lead to MixMusic.</strong></p>
 
 <p align="center"><strong>One player for YouTube Music and Spotify.</strong></p>
 

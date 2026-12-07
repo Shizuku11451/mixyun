@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "aboutContribute": "contribute",
-  "aboutDescription": "Spotify, YouTube Music and NetEase Cloud Music in one player. This is Shizuku11451's fork of Mixyun, which fzn0x and its contributors make, open source under the MIT license or the GNU GPL, version 3. Your data lives in {dir}.",
+  "aboutDescription": "Spotify, YouTube Music and NetEase Cloud Music in one player. Shizuku11451 makes Mixyun from MixMusic, by fzn0x and its contributors; both are open source under the MIT license or the GNU GPL, version 3. Your data lives in {dir}.",
   "@aboutDescription": {
     "placeholders": {
       "dir": {

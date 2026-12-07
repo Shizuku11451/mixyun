@@ -407,19 +407,11 @@ in MyGo's pseudo-language, `en-XA`, and fails on English written in the
 code or a sentence joined from pieces; with `MIXMUSIC_RENDER=<folder>` it
 saves each page, a third longer, to look for cut words.
 
-## Translations of the README
+## The READMEs
 
 [README.md](README.md) is Mixyun's own, in Simplified Chinese.
-[README.hi.md](README.hi.md) (Hindi), [README.id.md](README.id.md) (Indonesian),
-[README.ur.md](README.ur.md) (Urdu), [README.pt-BR.md](README.pt-BR.md)
-(Brazilian Portuguese), [README.bn.md](README.bn.md) (Bengali),
-[README.ru.md](README.ru.md) (Russian), [README.am.md](README.am.md)
-(Amharic) and [README.ha.md](README.ha.md) (Hausa) translate MixMusic's English [README.en.md](README.en.md), which stays the one that's
-current. A pull request
-that changes the README needn't change them: say in it which sections
-changed, so that a translator can follow. Corrections and new languages are
-welcome, as `README.<language code>.md` with a link in each README's
-language line.
+[README.en.md](README.en.md) is MixMusic's English README, under a line that
+says what Mixyun is; its build steps still hold for Mixyun.
 
 ## Flathub
 
