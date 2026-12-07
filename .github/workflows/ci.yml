@@ -358,7 +358,7 @@ jobs:
           # too, which no other job compiles.
           for abi in arm64:arm64-v8a arm:armeabi-v7a amd64:x86_64; do
             build -platform "android/${abi%%:*}"
-            mv build/android/mixmusic-*.apk "mixmusic-android-${abi#*:}.apk"
+            mv build/android/mixmusic-*.apk "mixyun-android-${abi#*:}.apk"
           done
           # The emulator's, for the check below: with MyGo's automation
           # (e2e.go), and debuggable, which takes the environment from its
@@ -369,7 +369,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: android
-          path: mixmusic-android-*.apk
+          path: mixyun-android-*.apk
           if-no-files-found: error
       # MixMusic opens on Android's emulator without what belongs to
       # computers (#885), as phone-check.sh says, and plays the phone's

@@ -87,7 +87,7 @@ func TestReleaseFile(t *testing.T) {
 		"pacman":      "",
 		"development": "",
 		"ios":         "",
-		"android":     "mixmusic-0.3.0-android-x86_64.apk",
+		"android":     "mixyun-0.3.0-android-x86_64.apk",
 	} {
 		if got := releaseFile(kind, "0.3.0", "amd64"); got != want {
 			t.Errorf("releaseFile(%q) = %q, want %q", kind, got, want)
@@ -95,15 +95,15 @@ func TestReleaseFile(t *testing.T) {
 	}
 	// Android's APKs are named by the ABI, as Android names it (#1012).
 	for arch, want := range map[string]string{
-		"arm64": "mixmusic-0.3.0-android-arm64-v8a.apk",
-		"arm":   "mixmusic-0.3.0-android-armeabi-v7a.apk",
+		"arm64": "mixyun-0.3.0-android-arm64-v8a.apk",
+		"arm":   "mixyun-0.3.0-android-armeabi-v7a.apk",
 		"386":   "",
 	} {
 		if got := releaseFile("android", "0.3.0", arch); got != want {
 			t.Errorf("releaseFile(android, %s) = %q, want %q", arch, got, want)
 		}
 	}
-	if got, want := anyChipFile("android", "0.3.0"), "mixmusic-0.3.0-android.apk"; got != want {
+	if got, want := anyChipFile("android", "0.3.0"), "mixyun-0.3.0-android.apk"; got != want {
 		t.Errorf("anyChipFile(android) = %q, want %q", got, want)
 	}
 	if got := anyChipFile("deb", "0.3.0"); got != "" {
@@ -142,9 +142,9 @@ func TestAndroidReleaseFile(t *testing.T) {
 	for _, c := range []struct {
 		name, body, arch, want string
 	}{
-		{"its own ABI's", assets("mixmusic-0.3.0-android.apk", "mixmusic-0.3.0-android-arm64-v8a.apk", "mixmusic-0.3.0-android-armeabi-v7a.apk"), "arm64", "mixmusic-0.3.0-android-arm64-v8a.apk"},
-		{"32-bit Arm's", assets("mixmusic-0.3.0-android-armeabi-v7a.apk", "mixmusic-0.3.0-android.apk"), "arm", "mixmusic-0.3.0-android-armeabi-v7a.apk"},
-		{"every ABI's, as none is its own", assets("mixmusic-0.3.0-android.apk", "mixmusic-0.3.0-android-arm64-v8a.apk"), "amd64", "mixmusic-0.3.0-android.apk"},
+		{"its own ABI's", assets("mixyun-0.3.0-android.apk", "mixyun-0.3.0-android-arm64-v8a.apk", "mixyun-0.3.0-android-armeabi-v7a.apk"), "arm64", "mixyun-0.3.0-android-arm64-v8a.apk"},
+		{"32-bit Arm's", assets("mixyun-0.3.0-android-armeabi-v7a.apk", "mixyun-0.3.0-android.apk"), "arm", "mixyun-0.3.0-android-armeabi-v7a.apk"},
+		{"every ABI's, as none is its own", assets("mixyun-0.3.0-android.apk", "mixyun-0.3.0-android-arm64-v8a.apk"), "amd64", "mixyun-0.3.0-android.apk"},
 		{"none", assets("mixmusic-0.3.0-linux-amd64.deb"), "arm64", ""},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(c.body)) }))
