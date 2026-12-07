@@ -17,8 +17,10 @@ paragraphs below about iOS say what MixMusic does there.
 
 - **Android**: the Android SDK, its NDK and a JDK from 17 on, on any
   system. `bun run build -- -platform android/arm64` builds an APK for
-  phones and tablets, and `android/amd64` one for the emulator, both signed
-  with the debug key, as `build/android/mixmusic-<version>.apk`.
+  phones and tablets, `android/arm` one for 32-bit Arm, `android/amd64`
+  one for the emulator, and `android` one of all three, each signed with
+  the debug key, as `build/android/mixmusic-<version>.apk`. Android knows
+  the app as `app.mixyun` (`android.identifier`).
 - **iPhone and iPad**: a Mac with Xcode. `bun run build -- -platform
   ios/simulator` builds the app for the simulator, which
   `xcrun simctl install booted build/ios-simulator/MixMusic.app` installs.
@@ -47,6 +49,34 @@ and plays on with the screen off and Android idle (Doze). On a computer without
 those compilers, `CGO_ENABLED=1 GOOS=android go list -deps ./...`, and the
 same with `GOOS=ios`, check the files each build takes, without compiling
 them.
+
+## Releases
+
+Each release has four APKs for phones and tablets (#1012), with every
+chip's code or one chip's, as Android names them:
+`mixmusic-<version>-android.apk`, of all three, for whoever doesn't know
+their phone's chip; `-arm64-v8a.apk`, which nearly every phone since 2017
+takes; `-armeabi-v7a.apk`, for 32-bit Arm; and `-x86_64.apk`, for
+Chromebooks and the emulator. release.yml's Android job builds them, and
+signs each with MixMusic's upload key, the `ANDROID_KEYSTORE`
+secret (CONTRIBUTING.md). Every APK must be signed with that key: Android
+installs an update signed otherwise only once the user uninstalls the app,
+and its data with it. So without the key the release has no APK, rather
+than one of the debug key, and an APK of CI's, signed with a runner's
+debug key, must be uninstalled before a release's installs. Android orders
+updates by the version code, from the version: 0.5.13 is 513. Google
+Play, and a download for iPhones, aren't part of 0.5.13: iPhone users
+build from source.
+
+A copy of the release's APK tells when a new version is out (#906): its
+kind is `android` (`kindOf`), and Settings › About and the update's offer
+give the new version's APK to download: the one of the ABI this copy
+runs as (`releaseFile`), or else the one of every ABI (`anyChipFile`).
+The browser downloads it, and Android installs it over this copy, which
+the same key signs. MyGo's updater does nothing on phones, so nothing
+installs by itself. An iPhone's copy, built
+from the source, is of the kind `ios`: it looks for no new version, and
+About shows no row of one (`noReleases`).
 
 ## Build constraints
 
@@ -155,7 +185,9 @@ passes on what the controls ask, and what the audio session tells:
   music plays: another app's sound ducks it, or pauses it, for a while or
   for good, and `ACTION_AUDIO_BECOMING_NOISY` pauses it. A media
   session's notification needs no `POST_NOTIFICATIONS`, which Android 13
-  exempts it from, so MixMusic asks for none.
+  exempts it from, so MixMusic asks for none. Its small icon is
+  `res/drawable/ic_stat_mixmusic.xml`, `brand/mark.svg`'s path in white
+  on transparent, which Android tints as it does every app's (#1073).
 
 The phone shows the track only as what it shows changes: it moves the
 position on by itself. MixMusic's own notification of each track stays
@@ -174,3 +206,14 @@ from the start, so that each phone's task keeps out of that file:
   the songs on the phone (`READ_MEDIA_AUDIO`) and multicast DNS
   (`CHANGE_WIFI_MULTICAST_STATE`). MyGo declares the network and
   notifications itself.
+- **Icons** (#908): Android's adaptive icon (`adaptiveIcon`) is the rings
+  on transparency over the black of the icon's tile, which launchers mask
+  to their shape, and the same black shows while MixMusic starts
+  (`splash`), under the icon; iOS shows the rings centred on black
+  (`launchScreen`). `go run ./tools/phoneicons` draws both images,
+  `brand/android-foreground.png` and `brand/launch.png`, from
+  `brand/icon.png`, taking the rings out of its black tile by their colour,
+  and its test keeps them as it draws them. The rings span 0.56 of the
+  foreground, inside the middle 72 of its 108 that launchers show, and
+  inside the circle they may mask that to. The phone's tabs draw
+  MixMusic's own icons (#889).

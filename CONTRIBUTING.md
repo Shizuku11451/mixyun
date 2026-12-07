@@ -189,10 +189,26 @@ CHANGELOG.md, the downloads of
 [.github/release-notes.md](.github/release-notes.md) and `SHA256SUMS`. To
 build a tag again, run the workflow from the Actions tab with the tag.
 
+A dry run tries the workflow of a branch, before it holds a release, on
+the branch's own code: it builds and signs every download as a release
+would, keeps them as the run's artifacts, and publishes nothing. Give it
+package.json's version as the tag. Without the upload key, it signs the
+APK with a key of its own, which it throws away.
+
+```sh
+gh workflow run release.yml --ref <branch> -f tag=v<version> -f dry_run=true
+```
+
 The [website](site/templates/index.html)'s download buttons open the latest
 release, and the page reads the latest version from GitHub's API. Once the
 release is published, set the two `data-version` spans to it, for when the
 API does not answer.
+
+The release has four APKs for Android phones and tablets, one of every
+chip and one of each chip, signed with MixMusic's upload key (see
+[Signing and Homebrew](#signing-and-homebrew)): when their job fails, or
+the key isn't there, the release goes out without them, and their line
+leaves the release notes.
 
 The release has a Flatpak for each architecture too, which the workflow
 packs from the Linux build's x64 and Arm64 archives (see
@@ -209,9 +225,11 @@ release has no update files and apps stay on the version they have.
 ### Signing and Homebrew
 
 The workflow signs and notarizes the macOS app, signs the Windows apps and
-installers, and updates the Homebrew cask, each once its secrets are in the
-repository; without them it says so in a notice and skips that part, and
-the release goes out as before. The macOS certificate signs alone, with a
+installers, makes the Android APKs, signed with MixMusic's upload key, and
+updates the Homebrew cask, each once its secrets are in the repository;
+without them it says so in a notice and skips that part: the apps go out
+unsigned, as before, and the release has no APK, which the debug key must
+never sign. The macOS certificate signs alone, with a
 certificate of our own, or with the notary key, with a Developer ID; any
 other part of the macOS secrets stops the build. `mygo build` signs,
 before it makes the update archives, so that updates install the signed
@@ -226,6 +244,9 @@ workflow.
 | `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | its key ID and its issuer ID |
 | `WINDOWS_CERTIFICATE` | a code signing certificate and its private key, as a `.pfx`, in base64 |
 | `WINDOWS_CERTIFICATE_PASSWORD` | its password, if it has one |
+| `ANDROID_KEYSTORE` | the keystore of MixMusic's upload key, whose alias is `upload`, in base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore's password |
+| `ANDROID_KEY_PASSWORD` | the key's own password, if it has one apart from the keystore's |
 | `HOMEBREW_TAP_TOKEN` | a token that can write to `fzn0x/homebrew-tap` |
 | `AUR_SSH_PRIVATE_KEY` | the private SSH key of the AUR account that maintains `mixmusic-bin` |
 
@@ -302,11 +323,34 @@ What only the maintainer can do, once:
    `yay -S mixmusic-bin`. It installs the files of the release's `.deb`,
    and MixMusic tells it by pacman's database: it offers no download, as
    pacman updates it. Pre-releases stay off the AUR.
+5. **Android.** Make Mixyun's upload key with `keytool`, which comes
+   with any JDK, free, and give it a strong password when it asks:
+
+   ```sh
+   keytool -genkeypair -keystore mixyun-upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Mixyun"
+   base64 -w0 mixyun-upload.jks | gh secret set ANDROID_KEYSTORE --repo Shizuku11451/mixyun
+   gh secret set ANDROID_KEYSTORE_PASSWORD --repo Shizuku11451/mixyun
+   ```
+
+   A PKCS12 keystore gives the key the keystore's password, so
+   `ANDROID_KEY_PASSWORD` stays unset. Keep the keystore and its password
+   in two safe places, apart from the repository: every APK must be
+   signed with this key, since Android installs one signed otherwise only
+   after the user uninstalls MixMusic, and what it kept with it. Its
+   certificate's SHA-256, which `keytool -list -v -keystore
+   mixyun-upload.jks` prints, is what Google's
+   [developer verification](https://developer.android.com/developer-verification)
+   asks for to register the package `app.mixyun`. As of 2026, that
+   covers apps from Google Play and the other participating stores in a
+   few countries, not APKs from a release page; Google plans to widen it
+   in 2027.
 
 The first signed release: check on a Mac and on Windows that it opens
 without a warning, and that `brew install`, `brew upgrade` and
 `brew uninstall` work, and on Arch that `yay -S mixmusic-bin` installs a
-MixMusic whose Settings › About says "AUR package". Then take "(coming soon)" out of the README's AUR row. Then take "not notarized yet" and "not signed yet"
+MixMusic whose Settings › About says "AUR package", and on an Android
+phone that the APK installs, and later that the next release's installs
+over it. Then take "(coming soon)" out of the README's AUR row. Then take "not notarized yet" and "not signed yet"
 out of the README's first launch, docs/troubleshooting.md and the
 website, its FAQ in site/data/faq.toml too. The
 release notes and the cask's caveats leave them out by themselves.
