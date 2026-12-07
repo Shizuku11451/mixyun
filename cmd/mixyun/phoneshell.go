@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/mobile"
 
@@ -156,6 +157,9 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 	}
 	tab := s.phone.tab
 	bar := mobile.BottomBar(c.Key("phone-tabs"), &tab, buttons...)
+	if s.set.LiquidGlass {
+		bar.Material(glass.Glass{})
+	}
 	if bar.Changed() {
 		s.phone.tab = tab
 		s.toTab(phoneTabs[tab].path)
@@ -193,6 +197,9 @@ func (s *shell) phonePlayerBar(c *ui.Context) {
 			Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, float32(shade)))
 	} else {
 		bar.Background(k.surface).BorderWidth(1, 0, 0, 0).BorderColor(k.border)
+	}
+	if s.set.LiquidGlass {
+		bar.Material(glass.Glass{})
 	}
 	cur, playing := s.st.Current()
 	bar.Children(func() {

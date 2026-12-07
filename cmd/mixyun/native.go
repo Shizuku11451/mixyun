@@ -251,7 +251,9 @@ type shell struct {
 	statsRange  int
 	// statsDay is the day the stats' chart tells of, and statsTable
 	// whether its days show as a table too, whose rows keep their place.
-	statsDay   dayTip
+	statsDay dayTip
+	// neteaseQR is the QR sign-in dialog shown on phones (#63).
+	neteaseQR neteaseQRState
 	statsTable bool
 	statsRows  ui.ListState
 	// recapPick is the year of the recap on the stats, by its place in

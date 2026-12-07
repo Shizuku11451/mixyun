@@ -678,6 +678,66 @@ func (msgs Messages) AccountSettingsNetEaseHint() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNetEaseHint", nil)
 }
 
+// AccountSettingsNetEaseQRConfirm says "Scanned — confirm in the NetEase Cloud Music app."
+// in the language the app shows.
+func AccountSettingsNetEaseQRConfirm() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRConfirm()
+}
+
+// AccountSettingsNetEaseQRConfirm says "Scanned — confirm in the NetEase Cloud Music app."
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRConfirm() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRConfirm", nil)
+}
+
+// AccountSettingsNetEaseQRExpired says "The QR code expired."
+// in the language the app shows.
+func AccountSettingsNetEaseQRExpired() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRExpired()
+}
+
+// AccountSettingsNetEaseQRExpired says "The QR code expired."
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRExpired() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRExpired", nil)
+}
+
+// AccountSettingsNetEaseQRLoading says "Loading QR code…"
+// in the language the app shows.
+func AccountSettingsNetEaseQRLoading() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRLoading()
+}
+
+// AccountSettingsNetEaseQRLoading says "Loading QR code…"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRLoading() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRLoading", nil)
+}
+
+// AccountSettingsNetEaseQRRefresh says "refresh"
+// in the language the app shows.
+func AccountSettingsNetEaseQRRefresh() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRRefresh()
+}
+
+// AccountSettingsNetEaseQRRefresh says "refresh"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRRefresh() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRRefresh", nil)
+}
+
+// AccountSettingsNetEaseQRWaiting says "Scan with the NetEase Cloud Music app (or save a screenshot and scan from your album)."
+// in the language the app shows.
+func AccountSettingsNetEaseQRWaiting() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRWaiting()
+}
+
+// AccountSettingsNetEaseQRWaiting says "Scan with the NetEase Cloud Music app (or save a screenshot and scan from your album)."
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRWaiting() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRWaiting", nil)
+}
+
 // AccountSettingsNetEaseRefused says "NetEase Cloud Music refused the session"
 // in the language the app shows.
 func AccountSettingsNetEaseRefused() string { return In(i18n.Locale()).AccountSettingsNetEaseRefused() }
@@ -2010,6 +2070,26 @@ func AppearanceThemeOptions(name string) string {
 // in the language of msgs.
 func (msgs Messages) AppearanceThemeOptions(name string) string {
 	return Catalog.Format(msgs.locale, "appearanceThemeOptions", map[string]any{"name": name})
+}
+
+// AppearanceLiquidGlassAbout says "Shows translucent glass under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use…"
+// in the language the app shows.
+func AppearanceLiquidGlassAbout() string { return In(i18n.Locale()).AppearanceLiquidGlassAbout() }
+
+// AppearanceLiquidGlassAbout says "Shows translucent glass under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use…"
+// in the language of msgs.
+func (msgs Messages) AppearanceLiquidGlassAbout() string {
+	return Catalog.Format(msgs.locale, "appearanceLiquidGlassAbout", nil)
+}
+
+// AppearanceLiquidGlassTitle says "Liquid Glass"
+// in the language the app shows.
+func AppearanceLiquidGlassTitle() string { return In(i18n.Locale()).AppearanceLiquidGlassTitle() }
+
+// AppearanceLiquidGlassTitle says "Liquid Glass"
+// in the language of msgs.
+func (msgs Messages) AppearanceLiquidGlassTitle() string {
+	return Catalog.Format(msgs.locale, "appearanceLiquidGlassTitle", nil)
 }
 
 // AppearanceThemeTitle says "Theme"

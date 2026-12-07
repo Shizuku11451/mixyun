@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fzn0x/mixmusic/internal/app"
 	"github.com/fzn0x/mixmusic/internal/media"
+	"github.com/fzn0x/mixmusic/internal/netease"
 	"github.com/fzn0x/mixmusic/locales"
 )
 
@@ -22,10 +24,14 @@ func (s *shell) neteaseAccount(c *ui.Context, ne app.NetEaseAccount) {
 					label = locales.AccountSettingsWaitingWindow()
 				}
 				if s.button(c, "netease-in", label, true).Disabled(s.signingIn != "").Clicked() {
-					s.account("netease", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
-						_, err := s.svc.Accounts.NetEaseLogin(ctx)
-						return err
-					})
+					if onPhone {
+						s.openNetEaseQR()
+					} else {
+						s.account("netease", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
+							_, err := s.svc.Accounts.NetEaseLogin(ctx)
+							return err
+						})
+					}
 				}
 			})
 			return
@@ -71,4 +77,142 @@ func (s *shell) neteaseLibrary(c *ui.Context) {
 				s.trackList(c, "netease-liked", liked.value.Tracks, trackListOptions{art: true, album: true, empty: locales.NeteaseNoLiked()})
 			}
 		})
+}
+
+type neteaseQRState struct {
+	open    bool
+	seq     int
+	loading bool
+	key     string
+	matrix  [][]bool
+	status  netease.QRStatus
+	err     string
+}
+
+func (s *shell) openNetEaseQR() {
+	s.neteaseQR.open = true
+	s.refreshNetEaseQR()
+}
+
+func (s *shell) refreshNetEaseQR() {
+	s.neteaseQR.seq++
+	seq := s.neteaseQR.seq
+	s.neteaseQR.loading = true
+	s.neteaseQR.key = ""
+	s.neteaseQR.matrix = nil
+	s.neteaseQR.status = netease.QRWaiting
+	s.neteaseQR.err = ""
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		qr, err := s.svc.Accounts.NetEaseQR(ctx)
+		s.update(func() {
+			if !s.neteaseQR.open || s.neteaseQR.seq != seq {
+				return
+			}
+			s.neteaseQR.loading = false
+			if err != nil {
+				s.neteaseQR.err = err.Error()
+				return
+			}
+			s.neteaseQR.key = qr.Key
+			s.neteaseQR.matrix = qr.Matrix
+			s.pollNetEaseQR(seq, qr.Key)
+		})
+	}()
+}
+
+func (s *shell) pollNetEaseQR(seq int, key string) {
+	go func() {
+		tick := time.NewTicker(time.Second)
+		defer tick.Stop()
+		for range tick.C {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			st, _, err := s.svc.Accounts.NetEaseQRCheck(ctx, key)
+			cancel()
+			done := false
+			s.update(func() {
+				if !s.neteaseQR.open || s.neteaseQR.seq != seq {
+					done = true
+					return
+				}
+				if err != nil {
+					s.neteaseQR.err = err.Error()
+					done = true
+					return
+				}
+				s.neteaseQR.status = st
+				switch st {
+				case netease.QRSigned:
+					s.neteaseQR.open = false
+					s.refetch("accounts")
+					s.notes = append(s.notes, notice(locales.AccountSettingsNetEaseSignedIn()))
+					done = true
+				case netease.QRExpired:
+					done = true
+				}
+			})
+			if done {
+				return
+			}
+		}
+	}()
+}
+
+func (s *shell) neteaseQRDialog(c *ui.Context) {
+	q := &s.neteaseQR
+	if !q.open {
+		return
+	}
+	k := &s.lk
+	s.dialog(c, &q.open, dialogOptions{key: "netease-qr", title: locales.AccountSettingsNetEaseSignInTitle(), width: 360}, func() {
+		ui.Column(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+			switch {
+			case q.loading:
+				ui.Text(c, locales.AccountSettingsNetEaseQRLoading()).FontSize(k.bodySize()).TextColor(k.muted).TextAlign(ui.Center)
+			case q.err != "":
+				s.alert(c, locales.AccountSettingsNetEaseRefused(), q.err, nil)
+			case len(q.matrix) > 0:
+				w, _ := c.Size()
+				side := min(max(w-120, 140), 220)
+				matrix := q.matrix
+				ui.Box(c.Key("netease-qr-img")).Size(side, side).Radius(k.radiusSm).Clip().Draw(func(p *ui.Painter, r ui.Rect) {
+					p.Fill(r, ui.RGBA(255, 255, 255, 1), 0)
+					n := len(matrix)
+					quiet := 2
+					mod := r.W / float32(n+2*quiet)
+					dark := ui.RGBA(0, 0, 0, 1)
+					for row := 0; row < n; row++ {
+						for col := 0; col < n; col++ {
+							if matrix[row][col] {
+								p.Fill(ui.Rect{
+									X: r.X + float32(col+quiet)*mod,
+									Y: r.Y + float32(row+quiet)*mod,
+									W: mod + 0.5,
+									H: mod + 0.5,
+								}, dark, 0)
+							}
+						}
+					}
+				})
+				msg := locales.AccountSettingsNetEaseQRWaiting()
+				switch q.status {
+				case netease.QRConfirm:
+					msg = locales.AccountSettingsNetEaseQRConfirm()
+				case netease.QRExpired:
+					msg = locales.AccountSettingsNetEaseQRExpired()
+				}
+				ui.Text(c, msg).FontSize(k.smallSize()).TextColor(k.muted).TextAlign(ui.Center)
+			}
+		})
+	}, func() {
+		if !q.loading && (q.err != "" || q.status == netease.QRExpired) {
+			if s.dialogButton(c, "netease-qr-refresh", locales.AccountSettingsNetEaseQRRefresh(), true).Clicked() {
+				s.refreshNetEaseQR()
+			}
+		}
+		if s.dialogButton(c, "netease-qr-cancel", locales.ShortcutsCancel(), false).Clicked() {
+			q.open = false
+		}
+	})
 }

@@ -7,6 +7,7 @@ package main
 // back close it.
 
 import (
+	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/mobile"
 
@@ -56,7 +57,11 @@ func (s *shell) nowSheetContent(c *ui.Context) {
 	pg := &s.phone.pages
 	titles := []string{locales.NowPlayingTitle(), s.lyricsTitle(), locales.PanelUpNext()}
 	ui.Row(c).Shrink(0).Gap(8).Padding(0, 12, 8).AlignItems(ui.Center).Children(func() {
-		if s.iconButton(c, "sheet-close", "chevronDown", locales.PanelClose(locales.NowPlayingTitle()), false, 20).Clicked() {
+		closeBtn := s.iconButton(c, "sheet-close", "chevronDown", locales.PanelClose(locales.NowPlayingTitle()), false, 20)
+		if s.set.LiquidGlass {
+			closeBtn.Material(glass.Glass{})
+		}
+		if closeBtn.Clicked() {
 			s.phone.sheet = false
 		}
 		ui.Row(c).Grow(1).MinWidth(0).Children(func() {
@@ -117,7 +122,11 @@ func (s *shell) sheetPlayingPage(c *ui.Context) {
 			})
 			s.progress(c)
 			s.transport(c)
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+			actions := ui.Row(c).Gap(4).AlignItems(ui.Center)
+			if s.set.LiquidGlass {
+				actions.Padding(4, 10).Radius(24).Material(glass.Glass{})
+			}
+			actions.Children(func() {
 				s.likeButton(c, "sheet-like", t, 20)
 				s.dislikeButton(c, "sheet-dislike", t, 20)
 				// An episode has details, not lyrics: nothing to show full screen.

@@ -110,6 +110,10 @@ type Appearance struct {
 	// is, from 0 to 0.9: more keeps the text clearer, less the cover's
 	// colours stronger.
 	CoverBackdropVeil float64 `json:"coverBackdropVeil"`
+	// LiquidGlass draws translucent glass under the phone's bottom tabs,
+	// player bar and the now playing sheet's cover buttons (#63). Off until
+	// frame times are measured on real hardware.
+	LiquidGlass bool `json:"liquidGlass"`
 	// Panel is the side panel beside the pages: "queue", "lyrics" or
 	// "none". Settings from before it show the queue.
 	Panel string `json:"panel"`

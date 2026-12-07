@@ -58,3 +58,43 @@ func TestFloatOnPhone(t *testing.T) {
 		}
 	}
 }
+
+// TestPhoneNetEaseQRLiquidGlassAndWelcome checks Mixyun-specific phone features:
+// the NetEase QR sign-in dialog, Liquid Glass bars/sheet, and the 6-step
+// welcome guide (skipping desktop's startSettings).
+func TestPhoneNetEaseQRLiquidGlassAndWelcome(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	onPhone = true
+
+	s := newTestShell(t)
+	s.set.LiquidGlass = true
+	tt := testerOf(t, s, 390, 844)
+	show(s, tt, "/")
+
+	s.openNowSheet()
+	tt.Frame()
+	if !s.phone.sheet {
+		t.Error("now playing sheet did not stay open with LiquidGlass enabled")
+	}
+	s.phone.sheet = false
+	tt.Frame()
+
+	s.neteaseQR = neteaseQRState{
+		open:   true,
+		key:    "k",
+		matrix: [][]bool{{true, false}, {false, true}},
+		status: 801,
+	}
+	tt.Frame()
+	if !tt.HasText(locales.AccountSettingsNetEaseSignInTitle()) {
+		t.Errorf("NetEase QR dialog title missing: %q", tt.Texts())
+	}
+	s.neteaseQR.open = false
+	tt.Frame()
+
+	s.welcome = welcomeGuide{open: true, step: len(welcomeSteps) - 2}
+	tt.Frame()
+	if !tt.HasText(locales.WelcomeDone()) {
+		t.Errorf("last phone welcome step should show %q, got %q", locales.WelcomeDone(), tt.Texts())
+	}
+}

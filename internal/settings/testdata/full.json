@@ -20,6 +20,7 @@
   "wavyProgress": true,
   "coverBackdrop": false,
   "coverBackdropVeil": 0.7,
+  "liquidGlass": true,
   "panel": "lyrics",
   "lyricsPlain": true,
   "lyricsSources": [

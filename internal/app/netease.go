@@ -171,6 +171,44 @@ func (a *App) signOutNetEase() error {
 	return err
 }
 
+// NetEaseQR is a QR login challenge for NetEase Cloud Music.
+type NetEaseQR struct {
+	Key    string
+	URL    string
+	Matrix [][]bool
+}
+
+// NetEaseQR creates a QR login code for NetEase Cloud Music, for platforms
+// where the web sign-in window is not suitable (such as phones).
+func (s *Accounts) NetEaseQR(ctx context.Context) (NetEaseQR, error) {
+	key, err := s.a.netease.QRKey(ctx)
+	if err != nil {
+		return NetEaseQR{}, err
+	}
+	u := netease.QRURL(key)
+	m, err := netease.QRMatrix(u)
+	if err != nil {
+		return NetEaseQR{}, err
+	}
+	return NetEaseQR{Key: key, URL: u, Matrix: m}, nil
+}
+
+// NetEaseQRCheck polls key once and signs in when NetEase returns a session.
+func (s *Accounts) NetEaseQRCheck(ctx context.Context, key string) (netease.QRStatus, AccountsStatus, error) {
+	st, musicU, err := s.a.netease.QRCheck(ctx, key)
+	if err != nil {
+		return 0, AccountsStatus{}, err
+	}
+	if st == netease.QRSigned {
+		if musicU == "" {
+			return 0, AccountsStatus{}, errors.New("NetEase Cloud Music did not return a session")
+		}
+		acc, err := s.a.neteaseSignIn(ctx, musicU)
+		return st, acc, err
+	}
+	return st, AccountsStatus{}, nil
+}
+
 // neteaseStream finds the audio of a song in quality, as the resolver
 // asks.
 func (a *App) neteaseStream(ctx context.Context, songID string, quality stream.Quality) (stream.Stream, error) {
