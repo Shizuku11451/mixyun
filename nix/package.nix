@@ -58,7 +58,7 @@ in
   # #63), and `nix build` then tells the new one.
   vendorHash = "sha256-UVSqrtf34L80jiObUcRmkNQ7Xny/MKVyzOfr7OFNZaE=";
 
-  subPackages = [ "." ];
+  subPackages = [ "cmd/mixyun" ];
   env.CGO_ENABLED = "0";
   ldflags = [
     "-s"
@@ -82,6 +82,7 @@ in
   '';
 
   postInstall = ''
+    mv "$out/bin/mixyun" "$out/bin/mixmusic"
     install -Dm644 brand/icon.png $out/share/pixmaps/mixmusic.png
   '';
 

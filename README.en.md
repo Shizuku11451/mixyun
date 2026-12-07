@@ -380,14 +380,13 @@ together.
 
 ### Layout
 
-The app is the root package, with the packages of `internal/` under it. The
-packages outside `internal/` are for anyone to import, and documented on
+The app is built from `cmd/mixyun`. Shared implementation packages live in
+`internal/`. The public library packages are documented on
 [pkg.go.dev](https://pkg.go.dev/github.com/fzn0x/mixmusic).
 
 ```
-*.go                 the app and its windows: the pages, the player bar, the
-                     mini player, the tray, media keys, deep links
-fonts/               the typefaces the windows draw with
+cmd/mixyun/          the app, its windows, and their tests
+cmd/mixyun/fonts/    the typefaces embedded into the app
 internal/app         the services the windows call, and the desktop integration
 internal/player      the queue, played by the audio engine or on Spotify's devices
 internal/audio       MixMusic's audio engine, and the system's audio output
@@ -590,11 +589,11 @@ reports shaped MixMusic.
 
 MixMusic is dual-licensed: use it under the [MIT license](LICENSE-MIT) or
 the [GNU General Public License, version 3](LICENSE-GPL), whichever you
-prefer. Contributions are accepted under both. The typefaces in `fonts` are
-under the SIL Open Font License: [Selawik's](fonts/OFL.txt),
-[Quicksand's](fonts/quicksand-OFL.txt),
-[Roboto Flex's](fonts/robotoflex-OFL.txt) and
-[Archivo's](fonts/archivo-OFL.txt). The Opus decoder is a port of
+prefer. Contributions are accepted under both. The typefaces in `cmd/mixyun/fonts` are
+under the SIL Open Font License: [Selawik's](cmd/mixyun/fonts/OFL.txt),
+[Quicksand's](cmd/mixyun/fonts/quicksand-OFL.txt),
+[Roboto Flex's](cmd/mixyun/fonts/robotoflex-OFL.txt) and
+[Archivo's](cmd/mixyun/fonts/archivo-OFL.txt). The Opus decoder is a port of
 libopus, under [its BSD license](opus/LICENSE.libopus), the AAC decoder
 derives from SharpJaad, under [its MIT license](aac/LICENSE.sharpjaad), and
 the HCT color science is a port of Material Color Utilities, under

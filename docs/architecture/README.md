@@ -8,7 +8,7 @@ the library of the services of `internal/app`, and the player in Go plays
 the queue through MixMusic's own audio engine, or on Spotify's devices.
 
 ```
-┌────────────────── the windows (the root package) ───────────────────┐
+┌────────────────── the windows (cmd/mixyun) ─────────────────────────┐
 │ pages, shell, player bar, queue, lyrics, mini player, themes,       │
 │ plugins' pages and widgets                                          │
 └──────┬──────────────────────────┬────────────────────────┬──────────┘

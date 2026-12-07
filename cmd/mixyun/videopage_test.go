@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/grafana/sobek"
@@ -13,7 +14,7 @@ import (
 // decodes what it gives into out.
 func pageLogic(t *testing.T) func(expr string, out any) {
 	t.Helper()
-	src, err := os.ReadFile("public/video.js")
+	src, err := os.ReadFile(filepath.Join("..", "..", "public", "video.js"))
 	if err != nil {
 		t.Fatal(err)
 	}

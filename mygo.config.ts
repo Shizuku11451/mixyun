@@ -15,11 +15,9 @@ export default defineConfig({
   // in resources/, MyGo's place for it by default: `mygo build` ships every
   // file there beside the app, which reads none as it runs (#303).
   icon: "brand/icon.png",
-  // MyGo draws the windows itself, in Go (the root package): the only pages
-  // are that of MixMusic's own Spotify device, public/spotify.html, and that
-  // of the picture of music videos, public/video.html with video.js, which
-  // `mygo build` embeds as they are. They call Go without a generated
-  // client, so `mygo dev` writes it out of the way.
+  main: "./cmd/mixyun",
+  // MyGo draws the windows in Go and embeds public/ for the Spotify
+  // device and music video webviews. Both call Go without generated bindings.
   frontendDist: "public",
   bindings: ".mygo/bindings.ts",
   i18n: { dir: "locales", source: "en" },

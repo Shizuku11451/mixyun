@@ -29,7 +29,7 @@ var keptTracks = []media.Track{
 func seedDownloads(t *testing.T, tracks ...media.Track) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "downloads")
-	audio, err := os.ReadFile(filepath.Join("webm", "testdata", "stereo-cues-front.webm"))
+	audio, err := os.ReadFile(filepath.Join("..", "..", "webm", "testdata", "stereo-cues-front.webm"))
 	if err != nil {
 		t.Fatal(err)
 	}

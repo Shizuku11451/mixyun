@@ -1,6 +1,6 @@
 # The windows
 
-The root package draws the main window and the mini player. Pages fetch
+`cmd/mixyun` draws the main window and the mini player. Pages fetch
 what they show beside the main thread (`fetch`), and a window's state
 belongs to its main thread: what finishes elsewhere comes back through
 `update`.
