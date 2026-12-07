@@ -60,84 +60,93 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 		f.query, f.route, f.typedAt = q, q, c.Now()
 	}
 	selected := max(slices.Index(settingsTabs, tab), 0)
-	s.pageScroll(c, func() {
-		f.begin(q, current)
-		defer f.end()
-		// While the user searches, no section is chosen; choosing one
-		// leaves the search.
-		pick := selected
-		if f.on() {
-			pick = -1
-		}
-		before := pick
-		names := make([]string, len(settingsTabs))
-		for i, t := range settingsTabs {
-			names[i] = settingsTabName(t)
-		}
-		// The sections list at the page's left where it has the room, and
-		// show as pivots over it where it hasn't.
-		side := s.paneWidth(c) >= settingsSideMin
-		if side {
-			s.pageHeader(c, locales.SettingsTitle(), nil, nil)
-		} else {
-			s.pageHeader(c, locales.SettingsTitle(), names, &pick)
-		}
-		s.findBox(c, tab, q, current)
-		body := func() {
-			ui.Column(c).Grow(1).MinWidth(0).MaxWidth(880).Children(func() {
-				s.settingsFileProblem(c)
-				if !f.on() {
-					s.sectionSettings(c, settingsTabs[selected])
-					if current {
-						f.reveal = "" // a group the section doesn't show
-					}
-					return
+	f.begin(q, current)
+	defer f.end()
+	// While the user searches, no section is chosen; choosing one leaves
+	// the search.
+	pick := selected
+	if f.on() {
+		pick = -1
+	}
+	before := pick
+	names := make([]string, len(settingsTabs))
+	for i, t := range settingsTabs {
+		names[i] = settingsTabName(t)
+	}
+	body := func() {
+		ui.Column(c).Grow(1).MinWidth(0).MaxWidth(880).Children(func() {
+			s.settingsFileProblem(c)
+			if !f.on() {
+				s.sectionSettings(c, settingsTabs[selected])
+				if current {
+					f.reveal = "" // a group the section doesn't show
 				}
-				for _, t := range settingsTabs {
-					f.section = t
-					s.sectionSettings(c, t)
-				}
-				f.section = ""
-				if f.found == 0 {
-					s.emptyLine(c, locales.SettingsNoMatch(strings.TrimSpace(q)))
-				}
-			})
-		}
-		if side {
-			ui.Row(c).Gap(40).AlignItems(ui.Start).Children(func() {
-				s.settingsSections(c, names, &pick)
+				return
+			}
+			for _, t := range settingsTabs {
+				f.section = t
+				s.sectionSettings(c, t)
+			}
+			f.section = ""
+			if f.found == 0 {
+				s.emptyLine(c, locales.SettingsNoMatch(strings.TrimSpace(q)))
+			}
+		})
+	}
+	// The sections list at the page's left where it has the room, under
+	// the search box, the two held still while the section scrolls beside
+	// them; where it hasn't, they show as pivots over the section, the
+	// search box under them, and scroll with it.
+	if s.paneWidth(c) >= settingsSideMin {
+		ui.Row(c).Grow(1).Basis(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			s.settingsSide(c, tab, q, current, names, &pick)
+			s.pageScroll(c, func() {
+				s.pageHeader(c, locales.SettingsTitle(), nil, nil)
 				body()
 			})
-		} else {
+		})
+	} else {
+		s.pageScroll(c, func() {
+			s.pageHeader(c, locales.SettingsTitle(), names, &pick)
+			s.findBox(c, tab, q, current, 32)
 			body()
-		}
-		if pick != before {
-			s.router.Replace(settingsPath(settingsTabs[pick], ""))
-		}
-		if current {
-			s.findTell(c)
-		}
-	})
+		})
+	}
+	if pick != before {
+		s.router.Replace(settingsPath(settingsTabs[pick], ""))
+	}
+	if current {
+		s.findTell(c)
+	}
 }
 
 // settingsSideMin is the narrowest pane the settings' sections list at
 // the page's left in.
 const settingsSideMin = 760
 
-// settingsSections lists the settings' sections, names, at the page's
-// left: the chosen one, *selected, filled. The list stays in view while the
-// section scrolls, and scrolls on its own in a window too short for it.
-func (s *shell) settingsSections(c *ui.Context, names []string, selected *int) {
-	list := ui.Scroll(c.Key("settings-sections")).Width(184).Shrink(0).MinHeight(0).Sticky().Top(settingsSectionsInset)
-	if s.here.view > 0 {
-		list.MaxHeight(max(s.here.view-2*settingsSectionsInset, 120))
-	}
-	list.Children(func() { s.sectionTabs(c, names, selected) })
+// settingsSide is the column at the page's left where the settings list
+// their sections, names, the chosen one, *selected, filled, under the box
+// that searches them, as wide. It stays where it is while the section
+// scrolls, and its list scrolls on its own in a window too short for it.
+func (s *shell) settingsSide(c *ui.Context, tab, q string, current bool, names []string, selected *int) {
+	ui.Column(c).Width(settingsSideWidth).Shrink(0).MinHeight(0).Margin(0, 0, 0, s.lk.gutter).
+		Padding(settingsSideTop, 0, settingsSideInset).Children(func() {
+		s.findBox(c, tab, q, current, 16)
+		ui.Scroll(c.Key("settings-sections")).Grow(1).MinHeight(0).Children(func() { s.sectionTabs(c, names, selected) })
+	})
 }
 
-// settingsSectionsInset is how far the sections list stays from the
-// page's top and bottom edges as the page scrolls.
-const settingsSectionsInset = 16
+// settingsSideWidth is how wide the settings' sections list and its search
+// box are, at the page's left.
+const settingsSideWidth = 184
+
+// settingsSideTop is how far the search box over the settings' sections
+// list is from the page's top, and settingsSideInset how far the list
+// stays from its bottom.
+const (
+	settingsSideTop   = 16
+	settingsSideInset = 16
+)
 
 // sectionTabs are the tabs of settingsSections.
 func (s *shell) sectionTabs(c *ui.Context, names []string, selected *int) {

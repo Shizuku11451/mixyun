@@ -245,17 +245,17 @@ func settingsPath(tab, query string) string {
 	return p
 }
 
-// findBox is the box that searches the settings, under the sections' names,
-// on the page of the settings' section tab. On the page the router shows,
-// it holds what the user types; on the one that slides away, its own
-// search, q.
-func (s *shell) findBox(c *ui.Context, tab, q string, current bool) {
+// findBox is the box that searches the settings, over the sections' list
+// or under their pivots, on the page of the settings' section tab, below
+// apart from what follows it. On the page the router shows, it holds what
+// the user types; on the one that slides away, its own search, q.
+func (s *shell) findBox(c *ui.Context, tab, q string, current bool, below float32) {
 	f := &s.find
 	query := &q
 	if current {
 		query = &f.query
 	}
-	ui.Row(c).Margin(0, 0, 32).Children(func() {
+	ui.Row(c).Margin(0, 0, below).Children(func() {
 		// The page that slides in takes the focus, not the one leaving.
 		focus := current && f.focus
 		if focus {
