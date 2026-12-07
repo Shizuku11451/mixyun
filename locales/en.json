@@ -7058,6 +7058,7 @@
       }
     }
   },
+  "welcomeSync": "Already use Mixyun on another computer? Connect the same GitHub repository to bring its library and settings here; or go on with Next.",
   "welcomeTitle": "Welcome to Mixyun",
   "widgetsLoading": "Loading",
   "widgetsTryAgain": "try again",

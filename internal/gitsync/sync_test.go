@@ -429,3 +429,25 @@ func TestSyncMergesAgainWhenAFileChanged(t *testing.T) {
 		t.Errorf("Prepare ran %d times, want once a try", prepared)
 	}
 }
+
+// TestSyncTakesAnEmptyFileForNone has a new install, whose play log is an
+// empty file, join a repository: the file gives the repository nothing,
+// and takes the other computer's.
+func TestSyncTakesAnEmptyFileForNone(t *testing.T) {
+	gh := newFakeGitHub(t)
+	a, b := newComputer(t, gh, "laptop"), newComputer(t, gh, "desktop")
+	a.write(PlaysFile, `{"at":"2026-12-01T09:00:00Z","id":"x"}`+"\n")
+	a.run()
+	b.write(PlaysFile, "")
+	res, err := b.sync.Preview(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(res.Pushed, PlaysFile) {
+		t.Errorf("an empty play log gives the repository something: %v", res.Pushed)
+	}
+	b.run()
+	if got := b.read(PlaysFile); !strings.Contains(got, `"x"`) {
+		t.Errorf("the desktop's play log is %q", got)
+	}
+}
