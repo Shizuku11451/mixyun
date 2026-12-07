@@ -100,3 +100,23 @@ func TestOpenCorruptMovesAside(t *testing.T) {
 		t.Errorf("corrupt file was not kept aside: %v", err)
 	}
 }
+
+func TestSwap(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v.json")
+	f, err := Open(path, map[string]int{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := f.Swap([]byte("{}"), []byte(`{"a": 1}`)); ok || err != nil {
+		t.Errorf("a swap of a missing file that was read as there went through: %v, %v", ok, err)
+	}
+	if ok, err := f.Swap(nil, []byte(`{"a": 1}`)); !ok || err != nil || f.Get()["a"] != 1 {
+		t.Fatalf("Swap = %v, %v, value %v", ok, err, f.Get())
+	}
+	if err := f.Set(map[string]int{"a": 2}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := f.Swap([]byte(`{"a": 1}`), []byte(`{"a": 3}`)); ok || f.Get()["a"] != 2 {
+		t.Error("a swap over a change went through")
+	}
+}

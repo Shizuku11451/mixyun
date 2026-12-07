@@ -6078,6 +6078,106 @@
   "suggestionsTryAgain": "try again",
   "surroundDescription": "Some tracks have a 5.1 surround mix beside their stereo one. It plays on six speakers where your output has them, else mixed down to stereo. The 5.1 button by the player turns it on and off too.",
   "surroundTitle": "Play 5.1 surround when a track has it",
+  "syncChecking": "checking…",
+  "syncConflicts": "Changed on two computers, and couldn't merge: {files}. The copies that lost are kept in the data folder, in sync-conflicts.",
+  "@syncConflicts": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConflictsOk": "got it",
+  "syncConnect": "connect",
+  "syncDone": "Synced",
+  "syncFailForbidden": "The token can't write the repository: give it Contents, Read and write.",
+  "syncFailOffline": "GitHub couldn't be reached. The changes wait for the next sync.",
+  "syncFailOther": "The sync didn't go through: {error}",
+  "@syncFailOther": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailPublic": "The repository is public: make it private on GitHub, so that your library and history aren't published.",
+  "syncFailRepo": "GitHub finds no such repository, or the token can't reach it: check its name, and that the token covers it.",
+  "syncFailToken": "GitHub doesn't take the token: it may be wrong, expired or revoked. Stop syncing, and connect again with a new one.",
+  "syncFailTooBig": "The repository holds too many files to sync.",
+  "syncFirstMessage": "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Likes, playlists and history merge; where a setting differs, the repository's is kept.",
+  "@syncFirstMessage": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFirstOk": "merge",
+  "syncFirstTitle": "Merge with the repository?",
+  "syncGroup": "Sync",
+  "syncHint": "The token is kept in the system's credential store, never in the repository. Sign-ins, downloads, and this computer's folders, audio output and volume stay on this computer.",
+  "syncLast": "Last synced {time}.",
+  "@syncLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNever": "Not synced yet.",
+  "syncNothing": "nothing",
+  "syncNow": "sync now",
+  "syncPartAddons": "add-ons",
+  "syncPartCovers": "playlist covers",
+  "syncPartLibrary": "library",
+  "syncPartPlays": "play history",
+  "syncPartPositions": "podcast progress",
+  "syncPartQueue": "queue",
+  "syncPartSettings": "settings",
+  "syncQueueAbout": "Carry on where you left off on another computer: the queue syncs as Mixyun quits and starts.",
+  "syncQueueTitle": "Sync the queue",
+  "syncRepoLabel": "Repository",
+  "syncRepoTitle": "Syncing with {repo}",
+  "@syncRepoTitle": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRunning": "Syncing…",
+  "syncSetupAbout": "Keep the library, the settings, the history and the add-ons of your computers in step, through a private GitHub repository of yours.",
+  "syncSetupTitle": "Sync through GitHub",
+  "syncStarted": "Syncing with {repo}",
+  "@syncStarted": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStep1": "Create a",
+  "syncStep1Link": "private repository",
+  "syncStep1Tail": "on GitHub; it can stay empty.",
+  "syncStep2": "Create a",
+  "syncStep2Link": "fine-grained token",
+  "syncStep2Tail": "for that repository alone, with Contents set to Read and write.",
+  "syncStep3": "Paste both here, and connect.",
+  "syncStopAbout": "Forgets the token. The repository and the data on this computer stay as they are.",
+  "syncStopAsk": "Stop syncing with {repo}? Changes made on this computer from now on stay here.",
+  "@syncStopAsk": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStopButton": "stop",
+  "syncStopTitle": "Stop syncing",
+  "syncTokenLabel": "Token",
   "themeOptionAnimeScreentone": "Screentone",
   "themeOptionAnimeSpeedlines": "Speed lines",
   "themeOptionAuroraBlur": "Glass blur",

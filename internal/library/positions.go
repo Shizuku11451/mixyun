@@ -225,6 +225,29 @@ func (p *Positions) Flush() error {
 	})
 }
 
+// Swap puts data, the text of positions.json, in place of the places,
+// unless the file no longer holds was, nil for none, or a change waits to
+// be written to it: then swapped is false. It is for places merged
+// elsewhere, as a sync merges them.
+func (p *Positions) Swap(was, data []byte) (swapped bool, err error) {
+	p.writing.Lock()
+	defer p.writing.Unlock()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.dirty {
+		return false, nil
+	}
+	if swapped, err = p.file.Swap(was, data); !swapped {
+		return false, err
+	}
+	p.held = maps.Clone(p.file.Get())
+	if p.held == nil {
+		p.held = map[string]Position{}
+	}
+	p.version++
+	return true, nil
+}
+
 // changed notes a change, and has the places written in writeAfter, if no
 // write waits yet. p.mu is held.
 func (p *Positions) changed() {

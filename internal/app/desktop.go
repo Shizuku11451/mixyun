@@ -42,6 +42,8 @@ func (a *App) Start() {
 	// process before it returns.
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { a.flush() })
 	mygo.App.OnQuit(a.flush)
+	// Then what changed goes to the repository the sync goes through.
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { a.syncOnQuit() })
 	// The listener stops hearing Spotify as MixMusic quits: on macOS, its
 	// tap and the device that reads it go.
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
@@ -78,6 +80,7 @@ func (a *App) Start() {
 	}
 	a.watchUpdates()
 	a.watchNetwork()
+	a.watchSync()
 	a.watchCast()
 	a.watchRemote()
 	a.watchRooms()

@@ -335,6 +335,7 @@ type Services struct {
 	System      *System
 	Downloads   *Downloads
 	LocalFiles  *LocalFiles
+	Sync        *Sync
 }
 
 // Services returns the app's services.
@@ -349,6 +350,7 @@ func (a *App) Services() Services {
 		System:      &System{a},
 		Downloads:   &Downloads{a},
 		LocalFiles:  &LocalFiles{a},
+		Sync:        &Sync{a},
 	}
 }
 

@@ -389,8 +389,11 @@ type shell struct {
 	// button had the focus in the last frame.
 	resetting bool
 	// importing asks before importing the backup at importPath.
-	importing        bool
-	importPath       string
+	importing  bool
+	importPath string
+	// syncBusy tells that Settings › General checks or starts the sync
+	// through GitHub.
+	syncBusy         bool
 	recording        string
 	recordingFocused bool
 	// plainKeys are the commands' keys without modifiers that a focused

@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fzn0x/mixmusic/internal/gitsync"
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/internal/store"
 )
@@ -35,7 +36,8 @@ import (
 // the queue, the add-ons with their storage, and the covers chosen for
 // playlists. Sign-ins, caches, tools, downloads and the index of local
 // files stay out.
-var backupParts = []string{"settings.json", "library.json", "plays.jsonl", "positions.json", "queue.json", "addons", "mix-covers"}
+// The sync goes through the same parts (internal/gitsync).
+var backupParts = gitsync.Parts
 
 const (
 	backupApp      = "Mixyun"

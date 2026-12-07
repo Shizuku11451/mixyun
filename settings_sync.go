@@ -1,0 +1,267 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/fzn0x/mixmusic/internal/app"
+	"github.com/fzn0x/mixmusic/internal/gitsync"
+	"github.com/fzn0x/mixmusic/locales"
+)
+
+// The sync comes below the backup, which moves the data once.
+func init() { addSettings("general", 45, (*shell).syncSettings) }
+
+// The keys of the drafts of the sync's inputs.
+const (
+	syncRepoKey  = "sync-repo"
+	syncTokenKey = "sync-token"
+)
+
+// syncDraft is the draft of an input of the sync, by its key.
+func (s *shell) syncDraft(key string) *draft {
+	d := s.drafts[key]
+	if d == nil {
+		d = &draft{}
+		s.drafts[key] = d
+	}
+	return d
+}
+
+// syncTokenPage is GitHub's page for a new fine-grained token, filled in
+// for the sync: Contents read and write, for the longest GitHub allows,
+// 366 days, rather than its 30.
+const syncTokenPage = "https://github.com/settings/personal-access-tokens/new?name=Mixyun+sync&description=Syncs+Mixyun+between+computers&expires_in=366&contents=write"
+
+// syncSettings sync the library, the settings and the history through a
+// private GitHub repository of the user's (#62): set up, while nothing
+// syncs; how it stands, and its choices, while it does.
+func (s *shell) syncSettings(c *ui.Context) {
+	st := s.svc.Sync.Status()
+	s.group(c, locales.SyncGroup(), func() {
+		if st.Repo == "" {
+			s.syncSetup(c)
+			return
+		}
+		s.syncStatus(c, st)
+	})
+}
+
+// syncSetup asks for the repository and the token.
+func (s *shell) syncSetup(c *ui.Context) {
+	s.found(c, locales.SyncSetupTitle(), locales.SyncSetupAbout(), func() {
+		ui.Text(c, locales.SyncSetupAbout()).FontSize(s.lk.bodySize()).TextColor(s.lk.muted).Padding(12, 0, 0, 0)
+		s.steps(c,
+			func() {
+				ui.Text(c, locales.SyncStep1()+" ")
+				s.linkOf(c, locales.SyncStep1Link(), "https://github.com/new?visibility=private&name=mixyun-sync")
+				ui.Text(c, " "+locales.SyncStep1Tail())
+			},
+			func() {
+				ui.Text(c, locales.SyncStep2()+" ")
+				s.linkOf(c, locales.SyncStep2Link(), syncTokenPage)
+				ui.Text(c, " "+locales.SyncStep2Tail())
+			},
+			func() { ui.Text(c, locales.SyncStep3()) },
+		)
+		repo, token := s.syncDraft(syncRepoKey), s.syncDraft(syncTokenKey)
+		s.row(c, locales.SyncRepoLabel(), "", func() {
+			ui.TextInput(c.Key(syncRepoKey), &repo.text).Placeholder("owner/mixyun-sync").Width(260).Label(locales.SyncRepoLabel())
+		})
+		s.row(c, locales.SyncTokenLabel(), "", func() {
+			ui.TextInput(c.Key(syncTokenKey), &token.text).Password().Placeholder("github_pat_…").Width(260).Label(locales.SyncTokenLabel())
+		})
+		label := locales.SyncConnect()
+		if s.syncBusy {
+			label = locales.SyncChecking()
+		}
+		ui.Row(c).Padding(12, 0).Children(func() {
+			r, tok := strings.TrimSpace(repo.text), strings.TrimSpace(token.text)
+			if s.button(c, "sync-connect", label, true).Disabled(s.syncBusy || r == "" || tok == "").Clicked() {
+				s.syncConnect(r, tok)
+			}
+		})
+		s.hint(c, locales.SyncHint())
+	})
+}
+
+// syncConnect checks the repository and the token beside the main thread,
+// and starts syncing: at once into an empty repository, once the user
+// agreed to merge with one that holds another computer's data.
+func (s *shell) syncConnect(repo, token string) {
+	s.syncBusy = true
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		p, err := s.svc.Sync.Check(ctx, repo, token)
+		s.update(func() {
+			if err != nil {
+				s.syncBusy = false
+				s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+				return
+			}
+			if p.First && len(p.FromRepo) > 0 {
+				s.syncBusy = false
+				s.ask(locales.SyncFirstTitle(), locales.SyncFirstMessage(syncPartsText(p.FromRepo), syncPartsText(p.ToRepo)), locales.SyncFirstOk(), func() {
+					s.syncBegin(repo, token)
+				})
+				return
+			}
+			s.syncBegin(repo, token)
+		})
+	}()
+}
+
+// syncBegin keeps the token and syncs, beside the main thread.
+func (s *shell) syncBegin(repo, token string) {
+	s.syncBusy = true
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		err := s.svc.Sync.Begin(ctx, repo, token)
+		s.update(func() {
+			s.syncBusy = false
+			s.syncDraft(syncTokenKey).text = ""
+			if err != nil {
+				s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+				return
+			}
+			s.notes = append(s.notes, notice(locales.SyncStarted(s.svc.Sync.Status().Repo)))
+		})
+	}()
+}
+
+// syncStatus tells how the sync stands, and holds its choices.
+func (s *shell) syncStatus(c *ui.Context, st app.SyncStatus) {
+	s.row(c, locales.SyncRepoTitle(st.Repo), syncStatusText(st), func() {
+		if s.button(c, "sync-now", locales.SyncNow(), false).Disabled(st.Running).Clicked() {
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+				defer cancel()
+				err := s.svc.Sync.Now(ctx)
+				s.update(func() {
+					if err != nil {
+						s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+						return
+					}
+					s.notes = append(s.notes, notice(locales.SyncDone()))
+				})
+			}()
+		}
+	}, "github sync repository")
+	if len(st.Conflicts) > 0 {
+		paths := make([]string, len(st.Conflicts))
+		for i, cf := range st.Conflicts {
+			paths[i] = cf.Path
+		}
+		s.found(c, "", locales.SyncConflicts(syncPartsText(paths)), func() {
+			s.hint(c, locales.SyncConflicts(syncPartsText(paths)))
+			ui.Row(c).Padding(0, 0, 12, 0).Children(func() {
+				if s.button(c, "sync-conflicts-ok", locales.SyncConflictsOk(), false).Clicked() {
+					s.svc.Sync.Seen()
+				}
+			})
+		})
+	}
+	queue := st.Queue
+	s.row(c, locales.SyncQueueTitle(), locales.SyncQueueAbout(), func() {
+		if s.switchOf(c.Key("sync-queue"), &queue).Label(locales.SyncQueueTitle()).Changed() {
+			if err := s.svc.Sync.SetQueue(queue); err != nil {
+				s.notes = append(s.notes, noticeOf(err))
+			}
+		}
+	}, "github sync queue")
+	s.row(c, locales.SyncStopTitle(), locales.SyncStopAbout(), func() {
+		if s.button(c, "sync-stop", locales.SyncStopButton(), false).Clicked() {
+			s.ask(locales.SyncStopTitle(), locales.SyncStopAsk(st.Repo), locales.SyncStopButton(), func() {
+				if err := s.svc.Sync.Stop(); err != nil {
+					s.notes = append(s.notes, noticeOf(err))
+				}
+			})
+		}
+	}, "github sync disconnect")
+}
+
+// syncStatusText tells how the last sync went.
+func syncStatusText(st app.SyncStatus) string {
+	switch {
+	case st.Running:
+		return locales.SyncRunning()
+	case st.Failure != app.SyncOK && !st.Failed.Before(st.Synced):
+		return syncFailureText(st.Failure, "")
+	case st.Synced.IsZero():
+		return locales.SyncNever()
+	}
+	return locales.SyncLast(syncTime(st.Synced, time.Now()))
+}
+
+// syncTime is when, as the status tells it: the time of a sync of today,
+// and the date too of one before.
+func syncTime(when, now time.Time) string {
+	if y, m, d := when.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+		return when.Format("15:04")
+	}
+	return when.Format("2006-01-02 15:04")
+}
+
+// syncErrorText says why a sync didn't go through.
+func syncErrorText(err error) string {
+	var se *app.SyncError
+	if errors.As(err, &se) {
+		return syncFailureText(se.Failure, se.Err.Error())
+	}
+	return syncFailureText(app.SyncOther, err.Error())
+}
+
+// syncFailureText says the failure f, whose error says detail.
+func syncFailureText(f app.SyncFailure, detail string) string {
+	switch f {
+	case app.SyncPublic:
+		return locales.SyncFailPublic()
+	case app.SyncBadToken:
+		return locales.SyncFailToken()
+	case app.SyncNoRepo:
+		return locales.SyncFailRepo()
+	case app.SyncForbidden:
+		return locales.SyncFailForbidden()
+	case app.SyncOffline:
+		return locales.SyncFailOffline()
+	case app.SyncTooBig:
+		return locales.SyncFailTooBig()
+	}
+	if detail == "" {
+		detail = string(f)
+	}
+	return locales.SyncFailOther(strings.TrimPrefix(detail, "gitsync: "))
+}
+
+// syncPartsText names the parts of the data the files at paths are, each
+// once, in the order of the parts; nothing, for none.
+func syncPartsText(paths []string) string {
+	order := []struct {
+		part, name string
+	}{
+		{gitsync.LibraryFile, locales.SyncPartLibrary()},
+		{gitsync.PlaysFile, locales.SyncPartPlays()},
+		{gitsync.SettingsFile, locales.SyncPartSettings()},
+		{gitsync.PositionsFile, locales.SyncPartPositions()},
+		{gitsync.QueueFile, locales.SyncPartQueue()},
+		{gitsync.AddonsDir, locales.SyncPartAddons()},
+		{gitsync.CoversDir, locales.SyncPartCovers()},
+	}
+	var names []string
+	for _, o := range order {
+		if slices.ContainsFunc(paths, func(p string) bool { return p == o.part || strings.HasPrefix(p, o.part+"/") }) {
+			names = append(names, o.name)
+		}
+	}
+	if len(names) == 0 {
+		return locales.SyncNothing()
+	}
+	return and(names)
+}

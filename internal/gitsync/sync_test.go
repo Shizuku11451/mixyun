@@ -372,3 +372,60 @@ func TestSyncLeavesTheQueueWhenAsked(t *testing.T) {
 		t.Errorf("the repository's queue is %s", data)
 	}
 }
+
+func TestSyncHoldsFiles(t *testing.T) {
+	gh := newFakeGitHub(t)
+	a, b := newComputer(t, gh, "laptop"), newComputer(t, gh, "desktop")
+	a.write(QueueFile, `{"tracks": ["one"]}`)
+	a.run()
+	b.run()
+	a.write(QueueFile, `{"tracks": ["two"]}`)
+	a.run()
+	// While the app runs, the desktop leaves its queue alone.
+	b.sync.Hold = func(p string) bool { return p == QueueFile }
+	b.write(LibraryFile, library("y"))
+	b.run()
+	if got := b.read(QueueFile); !strings.Contains(got, "one") {
+		t.Errorf("a held queue changed: %s", got)
+	}
+	if data, _ := gh.file(QueueFile); !strings.Contains(string(data), "two") {
+		t.Errorf("the repository's queue went: %s", data)
+	}
+	// As it starts again, it takes the laptop's: its own didn't change
+	// since the last sync that held it.
+	b.sync.Hold = nil
+	b.run()
+	if got := b.read(QueueFile); !strings.Contains(got, "two") {
+		t.Errorf("the desktop's queue is %s, want the laptop's", got)
+	}
+}
+
+// TestSyncMergesAgainWhenAFileChanged has the app like a song while a
+// sync merges the library: the sync merges again, and the like stays.
+func TestSyncMergesAgainWhenAFileChanged(t *testing.T) {
+	gh := newFakeGitHub(t)
+	a, b := newComputer(t, gh, "laptop"), newComputer(t, gh, "desktop")
+	a.write(LibraryFile, library("x"))
+	a.run()
+	b.write(LibraryFile, library("y"))
+	prepared, changed := 0, false
+	b.sync.Prepare = func() error { prepared++; return nil }
+	b.sync.Write = func(p string, was, data []byte) error {
+		if p == LibraryFile && !changed {
+			changed = true
+			b.write(LibraryFile, library("z", "y"))
+		}
+		return b.sync.WriteFile(p, was, data)
+	}
+	b.run()
+	if got := liked(t, b.read(LibraryFile)); !slices.Contains(got, "x") || !slices.Contains(got, "z") {
+		t.Errorf("the desktop likes %v, want x from the laptop and z, liked during the sync", got)
+	}
+	data, _ := gh.file(LibraryFile)
+	if got := liked(t, string(data)); !slices.Contains(got, "z") {
+		t.Errorf("the repository likes %v, want z too", got)
+	}
+	if prepared != 2 {
+		t.Errorf("Prepare ran %d times, want once a try", prepared)
+	}
+}
