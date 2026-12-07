@@ -44,11 +44,11 @@ func (msgs Messages) AboutContribute() string {
 	return Catalog.Format(msgs.locale, "aboutContribute", nil)
 }
 
-// AboutDescription says "Spotify, YouTube Music and NetEase Cloud Music in one player. This is Shizuku11451's fork of Mixyun, which fzn0x and …"
+// AboutDescription says "Spotify, YouTube Music and NetEase Cloud Music in one player. Shizuku11451 makes Mixyun from MixMusic, by fzn0x and i…"
 // in the language the app shows.
 func AboutDescription(dir string) string { return In(i18n.Locale()).AboutDescription(dir) }
 
-// AboutDescription says "Spotify, YouTube Music and NetEase Cloud Music in one player. This is Shizuku11451's fork of Mixyun, which fzn0x and …"
+// AboutDescription says "Spotify, YouTube Music and NetEase Cloud Music in one player. Shizuku11451 makes Mixyun from MixMusic, by fzn0x and i…"
 // in the language of msgs.
 func (msgs Messages) AboutDescription(dir string) string {
 	return Catalog.Format(msgs.locale, "aboutDescription", map[string]any{"dir": dir})
