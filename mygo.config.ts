@@ -104,9 +104,10 @@ export default defineConfig({
   // Android phones and tablets. MyGo declares INTERNET, the network's
   // state and notifications (POST_NOTIFICATIONS) itself.
   android: {
-    // The package Android knows MixMusic by: an APK installs over one of
-    // the same package and key alone.
-    identifier: "app.mixmusic",
+    // The package Android knows Mixyun by: an APK installs over one of
+    // the same package and key alone. Not MixMusic's app.mixmusic, so that
+    // both install side by side, and never as an update of the other.
+    identifier: "app.mixyun",
     // The launchers' icon, which they mask and move: the rings, which
     // tools/phoneicons draws from brand/icon.png, on the black of its tile;
     // and the same black while MixMusic starts (#908).

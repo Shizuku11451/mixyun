@@ -323,13 +323,13 @@ What only the maintainer can do, once:
    `yay -S mixmusic-bin`. It installs the files of the release's `.deb`,
    and MixMusic tells it by pacman's database: it offers no download, as
    pacman updates it. Pre-releases stay off the AUR.
-5. **Android.** Make MixMusic's upload key with `keytool`, which comes
+5. **Android.** Make Mixyun's upload key with `keytool`, which comes
    with any JDK, free, and give it a strong password when it asks:
 
    ```sh
-   keytool -genkeypair -keystore mixmusic-upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=MixMusic"
-   base64 -w0 mixmusic-upload.jks | gh secret set ANDROID_KEYSTORE
-   gh secret set ANDROID_KEYSTORE_PASSWORD
+   keytool -genkeypair -keystore mixyun-upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Mixyun"
+   base64 -w0 mixyun-upload.jks | gh secret set ANDROID_KEYSTORE --repo Shizuku11451/mixyun
+   gh secret set ANDROID_KEYSTORE_PASSWORD --repo Shizuku11451/mixyun
    ```
 
    A PKCS12 keystore gives the key the keystore's password, so
@@ -338,9 +338,9 @@ What only the maintainer can do, once:
    signed with this key, since Android installs one signed otherwise only
    after the user uninstalls MixMusic, and what it kept with it. Its
    certificate's SHA-256, which `keytool -list -v -keystore
-   mixmusic-upload.jks` prints, is what Google's
+   mixyun-upload.jks` prints, is what Google's
    [developer verification](https://developer.android.com/developer-verification)
-   asks for to register the package `app.mixmusic`. As of 2026, that
+   asks for to register the package `app.mixyun`. As of 2026, that
    covers apps from Google Play and the other participating stores in a
    few countries, not APKs from a release page; Google plans to widen it
    in 2027.

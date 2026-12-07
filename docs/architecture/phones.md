@@ -20,7 +20,7 @@ paragraphs below about iOS say what MixMusic does there.
   phones and tablets, `android/arm` one for 32-bit Arm, `android/amd64`
   one for the emulator, and `android` one of all three, each signed with
   the debug key, as `build/android/mixmusic-<version>.apk`. Android knows
-  the app as `app.mixmusic` (`android.identifier`).
+  the app as `app.mixyun` (`android.identifier`).
 - **iPhone and iPad**: a Mac with Xcode. `bun run build -- -platform
   ios/simulator` builds the app for the simulator, which
   `xcrun simctl install booted build/ios-simulator/MixMusic.app` installs.

@@ -360,7 +360,7 @@ jobs:
             pass="$(openssl rand -hex 16)"
             echo "::add-mask::$pass"
             "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -keystore "$ks" -storetype PKCS12 -alias upload \
-              -keyalg RSA -keysize 4096 -validity 10000 -storepass "$pass" -dname "CN=MixMusic dry run"
+              -keyalg RSA -keysize 4096 -validity 10000 -storepass "$pass" -dname "CN=Mixyun dry run"
             echo "MYGO_ANDROID_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
           else
             echo "::notice::No ANDROID_KEYSTORE secret: the release has no APK"
