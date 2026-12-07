@@ -9,8 +9,10 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -335,5 +337,94 @@ func TestSourcePutKeepsSpansApart(t *testing.T) {
 				t.Fatalf("round %d: reach(%d) = %d, want %d", round, off, r, end)
 			}
 		}
+	}
+}
+
+func TestSourceBuffersLargeTrackOnDisk(t *testing.T) {
+	var minGen atomic.Int32
+	const size = 3*chunkSize + 1234
+	srv, data := upstream(t, size, &minGen)
+	p := testProxy(srv, size)
+	p.Cache = NewCache(t.TempDir(), 1<<30)
+	s, err := p.Open(t.Context(), testID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if got, err := io.Copy(io.Discard, s); got != int64(size) || err != nil {
+		t.Fatalf("read %d of %d bytes: %v", got, size, err)
+	}
+	s.mu.Lock()
+	f := s.file
+	retained := 0
+	for _, sp := range s.spans {
+		retained += cap(sp.data)
+	}
+	s.mu.Unlock()
+	if f == nil || retained != 0 || s.Local() {
+		t.Fatalf("temporary file present: %t, retained bytes: %d, local audio: %t", f != nil, retained, s.Local())
+	}
+	srv.Close() // the temporary buffer can still serve backward seeks
+	buf := make([]byte, 256)
+	for _, off := range []int64{size - 256, 0, chunkSize - 100} {
+		if _, err := s.Seek(off, io.SeekStart); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.ReadFull(s, buf); err != nil || !bytes.Equal(buf, data[off:off+256]) {
+			t.Fatalf("read at %d: %v", off, err)
+		}
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(f.Name()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("temporary file after Close: %v", err)
+	}
+}
+
+func TestSourceKeepsBufferInMemoryWithCacheOff(t *testing.T) {
+	s := &Source{p: &Proxy{Cache: NewCache(t.TempDir(), 0)}}
+	data := make([]byte, sourceMemory+1024)
+	s.put(0, data)
+	if s.file != nil || !bytes.Equal(s.spans[0].data, data) {
+		t.Fatal("a source with the cache off did not keep its buffer in memory")
+	}
+}
+
+func TestSourceMovesExistingSpansToDisk(t *testing.T) {
+	s := &Source{size: -1, cancel: func() {}}
+	s.cond = sync.NewCond(&s.mu)
+	defer s.Close()
+	data := audioBytes(sourceMemory + 1024)
+	s.put(sourceMemory, data[sourceMemory:])
+	s.put(0, data[:sourceMemory/2])
+	s.put(sourceMemory/2, data[sourceMemory/2:sourceMemory])
+	if s.file == nil || len(s.spans) != 1 || s.reach(0) != int64(len(data)) {
+		t.Fatal("moving the buffer to disk lost a received range")
+	}
+	got := make([]byte, len(data))
+	if _, err := io.ReadFull(s, got); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("reading the ranges after moving them to disk: %v", err)
+	}
+}
+
+func TestSourceReportsPlaybackBufferFailure(t *testing.T) {
+	f, err := openSourceBuffer(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s := &Source{file: f, size: 100, spoolTried: true}
+	s.cond = sync.NewCond(&s.mu)
+	d := &download{}
+	s.dl = d
+	w := &sourceWriter{s: s, d: d, ready: make(chan struct{})}
+	if n, err := w.Write([]byte("audio")); n != 0 || err == nil {
+		t.Fatalf("writing to a failed buffer returned %d, %v", n, err)
+	}
+	if n, err := s.Read(make([]byte, 5)); n != 0 || err == nil || !s.Local() {
+		t.Errorf("reading a failed buffer returned %d, %v with Local() = %v", n, err, s.Local())
 	}
 }

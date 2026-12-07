@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"slices"
 	"sort"
 	"strconv"
@@ -16,6 +17,9 @@ import (
 // on, the download starts again there with a range request, as an audio
 // element's does when it seeks.
 const jumpAhead = 512 << 10
+
+// sourceMemory is the largest stream normally buffered in Go.
+const sourceMemory = chunkSize
 
 var (
 	// ErrInterrupted is returned by a Read that stopped waiting for bytes.
@@ -29,10 +33,10 @@ var (
 
 // Source is the audio of a video as MixMusic's own player reads it: what
 // the proxy serves at the video's path, from the cache or YouTube, which it
-// downloads from the start in the background and keeps in memory, so that
-// reading again and seeking back cost nothing. A read far beyond the
-// download has it start again there. A track it downloads whole from its
-// start goes to the cache, as one the page played to its end did.
+// downloads from the start in the background and buffers, so reading again
+// and seeking back need no network. A read far beyond the download has it
+// start again there. A track it downloads whole from its start goes to
+// the cache, as one the page played to its end did.
 type Source struct {
 	p       *Proxy
 	videoID string
@@ -45,13 +49,18 @@ type Source struct {
 
 	mu   sync.Mutex
 	cond *sync.Cond
-	// spans are the bytes that came, in order, apart from one another.
+	// spans are the ranges that came, in order, apart from one another.
 	spans  []span
 	size   int64     // from the first answer, or -1
 	dl     *download // the download under way, or nil
 	err    error     // why a download failed
 	closed bool
 	pos    int64
+	// Once file is set, spans index offsets in it and no longer own bytes.
+	file       *os.File
+	buffered   int64
+	spoolTried bool
+	bufferErr  error
 
 	// first is the download from the start, which goes on beside dl once
 	// whole is set and a read far ahead started dl (KeepWhole).
@@ -63,13 +72,14 @@ type Source struct {
 	local bool
 }
 
-// span is bytes of the audio, from off.
+// span is a received range of the audio. data holds it until it moves to disk.
 type span struct {
-	off  int64
-	data []byte
+	off   int64
+	limit int64
+	data  []byte
 }
 
-func (s span) end() int64 { return s.off + int64(len(s.data)) }
+func (s span) end() int64 { return s.limit }
 
 // download is a request of the audio from start; at is where its next
 // bytes go.
@@ -171,24 +181,85 @@ func (s *Source) finish(d *download) {
 // put keeps b, the bytes from off, with those that came: what it holds
 // already is dropped.
 func (s *Source) put(off int64, b []byte) {
-	if len(b) == 0 {
+	if len(b) == 0 || s.bufferErr != nil {
 		return
+	}
+	end := off + int64(len(b))
+	if !s.spoolTried && max(s.size, s.buffered+int64(len(b))) > sourceMemory {
+		s.spoolTried = true
+		s.spill()
 	}
 	// The first span that ends at off or after.
 	i := sort.Search(len(s.spans), func(i int) bool { return s.spans[i].end() >= off })
-	if i == len(s.spans) || s.spans[i].off > off {
-		s.spans = slices.Insert(s.spans, i, span{off: off})
+	insert := i == len(s.spans) || s.spans[i].off > off
+	sp := span{off: off, limit: off}
+	j := i
+	if !insert {
+		j++
+		sp = s.spans[i]
 	}
-	sp := &s.spans[i]
-	if end := off + int64(len(b)); end > sp.end() {
-		sp.data = append(sp.data, b[sp.end()-off:]...)
+	if end <= sp.end() {
+		return
 	}
-	// It may reach the spans after it now.
-	for i+1 < len(s.spans) && s.spans[i+1].off <= sp.end() {
-		if next := s.spans[i+1]; next.end() > sp.end() {
-			sp.data = append(sp.data, next.data[sp.end()-next.off:]...)
+	b = b[sp.end()-off:]
+	if s.file == nil {
+		sp.data = append(sp.data, b...)
+	} else if _, err := s.file.WriteAt(b, sp.end()); err != nil {
+		s.bufferErr = err
+		return
+	}
+	sp.limit = end
+	if !s.spoolTried {
+		s.buffered += int64(len(b))
+	}
+	// Merge any later spans this write reached. Their tail already lives at
+	// the right offset in the file.
+	for j < len(s.spans) && s.spans[j].off <= sp.end() {
+		if next := s.spans[j]; next.end() > sp.end() {
+			if s.file == nil {
+				sp.data = append(sp.data, next.data[sp.end()-next.off:]...)
+			}
+			sp.limit = next.end()
 		}
-		s.spans = slices.Delete(s.spans, i+1, i+2)
+		j++
+	}
+	if insert && i == j {
+		s.spans = slices.Insert(s.spans, i, sp)
+	} else {
+		s.spans[i] = sp
+		s.spans = slices.Delete(s.spans, i+1, j)
+	}
+}
+
+// spill keeps the existing in-memory buffer if temporary storage cannot
+// be opened or written. A successful spill releases those byte slices.
+func (s *Source) spill() {
+	var dir string
+	if s.p != nil && s.p.Cache != nil {
+		// Write a playback file only for streams the audio cache can hold.
+		if limit := s.p.Cache.limitBytes(); limit <= 0 || s.size > limit {
+			return
+		}
+		if os.MkdirAll(s.p.Cache.Dir, 0o755) == nil {
+			dir = s.p.Cache.Dir
+		}
+	}
+	f, err := openSourceBuffer(dir)
+	if err != nil && dir != "" {
+		f, err = openSourceBuffer("")
+	}
+	if err != nil {
+		return
+	}
+	for _, sp := range s.spans {
+		if _, err := f.WriteAt(sp.data, sp.off); err != nil {
+			f.Close()
+			return
+		}
+	}
+	s.file = f
+	for i := range s.spans {
+		s.spans[i].data = nil
 	}
 }
 
@@ -213,12 +284,24 @@ func (s *Source) Read(b []byte) (int, error) {
 		if s.size >= 0 && s.pos >= s.size {
 			return 0, io.EOF
 		}
+		if s.bufferErr != nil {
+			return 0, s.bufferErr
+		}
 		i := sort.Search(len(s.spans), func(i int) bool { return s.spans[i].end() > s.pos })
 		if i < len(s.spans) && s.spans[i].off <= s.pos {
 			sp := s.spans[i]
-			n := copy(b, sp.data[s.pos-sp.off:])
+			var n int
+			var err error
+			if s.file == nil {
+				n = copy(b, sp.data[s.pos-sp.off:])
+			} else {
+				n, err = s.file.ReadAt(b[:min(int64(len(b)), sp.end()-s.pos)], s.pos)
+				if err != nil {
+					s.bufferErr = err
+				}
+			}
 			s.pos += int64(n)
-			return n, nil
+			return n, err
 		}
 		if s.err != nil {
 			return 0, s.err
@@ -283,8 +366,13 @@ func (s *Source) Close() error {
 	s.mu.Lock()
 	s.closed = true
 	s.dl, s.first = nil, nil
+	f := s.file
+	s.file, s.spans = nil, nil
 	s.cond.Broadcast()
 	s.mu.Unlock()
+	if f != nil {
+		return f.Close()
+	}
 	return nil
 }
 
@@ -350,13 +438,12 @@ func fromHere(w http.ResponseWriter, serve func() bool) bool {
 	return served
 }
 
-// Local reports whether the audio comes from this computer, as
-// audio.Local: a download, or the cache, whose failure to read is the
-// file's, not the network's.
+// Local reports whether a read failure is local, as audio.Local: audio
+// from a download or the cache, or a temporary playback file that failed.
 func (s *Source) Local() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.local
+	return s.local || s.bufferErr != nil
 }
 
 func (w *sourceWriter) Write(b []byte) (int, error) {
@@ -372,8 +459,11 @@ func (w *sourceWriter) Write(b []byte) (int, error) {
 		return len(b), nil // the text of an error
 	}
 	s.put(d.at, b)
-	d.at += int64(len(b))
 	s.cond.Broadcast()
+	if s.bufferErr != nil {
+		return 0, s.bufferErr
+	}
+	d.at += int64(len(b))
 	if !kept && d.at < s.size && s.reach(d.at) == s.size {
 		return len(b), errDropped // the rest came already
 	}
