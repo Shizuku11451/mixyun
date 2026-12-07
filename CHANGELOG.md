@@ -6,7 +6,7 @@ All notable changes to MixMusic are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-11-19
+## [0.8.0] - 2026-12-06
 
 ### Added
 
@@ -41,6 +41,10 @@ All notable changes to MixMusic are documented here. The format follows
   and play its albums and artists in the original quality (#25).
 - On macOS, with an output device chosen, a FLAC can play at its own
   sample rate, with no resampling: Settings › Audio › Output (#26).
+- Home asks NetEase again by itself once what it shows is an hour old,
+  so Mixyun left open overnight shows today's 每日推荐 and 推荐歌单.
+  What showed stays until the answer comes, and if the answer fails
+  (#31).
 - Skip the parts SponsorBlock marks, in Settings › Playback › Skip parts
   of videos, off at first, passes over the intros, sponsor reads and
   parts without music of music videos, uploads and episodes, as
@@ -250,6 +254,10 @@ when the computer asks for less motion, as the seek bar does (#632).
   scrolls (#27).
 - A NetEase song marked pure music shows as instrumental, not as having
   no lyrics (#28).
+- The volume slider in the player bar keeps its width as the window
+  narrows or the bar fills up; the title of what plays trims first (#30).
+- Each NetEase Roam › My Likes plays a different mix, rather than
+  starting with the same songs every time (#48).
 - Saving a Spotify playlist to your library, or taking it out, works with
   a Client ID made since February 2026, which Spotify gives no route for
   it but the library's own. One made before still works (#536).
