@@ -259,8 +259,13 @@ func (a *App) showMini() {
 	a.mu.Unlock()
 }
 
-// toggleFloat opens the floating lyrics, or closes them when open.
+// toggleFloat opens the floating lyrics, or closes them when open. Phones
+// have none: their one window fills the screen, and the system glass the
+// floating lyrics stand on (mygo.VibrancyGlass) doesn't exist there.
 func (a *App) toggleFloat() {
+	if onPhone {
+		return
+	}
 	a.mu.Lock()
 	float := a.float
 	a.mu.Unlock()

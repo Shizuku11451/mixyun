@@ -49,7 +49,7 @@ adb shell am start -W -n "$pkg/dev.mygo.MyGoActivity" --es mygo.env MYGO_AUTOMAT
 adb forward tcp:9000 localabstract:mixmusic
 status=0
 bash .github/scripts/phone-check.sh tcp:localhost:9000 mixmusic-android.png \
-	adb shell run-as "$pkg" cat files/MixMusic/logs/mixmusic.log || status=$?
+	adb shell run-as "$pkg" cat files/Mixyun/logs/mixmusic.log || status=$?
 
 failed=0
 fail() {
@@ -111,9 +111,9 @@ EOF
 home=$(adb shell run-as "$pkg" pwd | tr -d '\r')/files
 adb shell run-as "$pkg" mkdir -p files/Music
 put Tone.wav files/Music/Tone.wav
-adb shell run-as "$pkg" cat files/MixMusic/settings.json >settings.json
+adb shell run-as "$pkg" cat files/Mixyun/settings.json >settings.json
 jq --arg music "$home/Music" '.musicFolders = [$music]' settings.json >settings.new.json
-put settings.new.json files/MixMusic/settings.json
+put settings.new.json files/Mixyun/settings.json
 
 # MixMusic plays it, muted, as its captures play (capture.go): the phone's
 # own output plays it all the same.
@@ -168,7 +168,7 @@ echo "MixMusic's media session:"
 session
 adb shell am force-stop "$pkg"
 echo "MixMusic's log:"
-adb shell run-as "$pkg" cat files/MixMusic/logs/mixmusic.log || true
+adb shell run-as "$pkg" cat files/Mixyun/logs/mixmusic.log || true
 [ "$failed" = 0 ] || status=1
 
 # What Android logged of MixMusic, a crash's report among it. With the

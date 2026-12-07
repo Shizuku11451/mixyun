@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Checks MixMusic as it opens on a phone: in Android's emulator
-# (android-check.sh) or an iPhone simulator (ios-check.sh), from a build
-# with MyGo's automation (e2e.go). MixMusic on a phone starts without what
+# Checks Mixyun as it opens on a phone: in Android's emulator
+# (android-check.sh), from a build with MyGo's automation (e2e.go). MixMusic on a phone starts without what
 # belongs to computers (#885), so:
 #
 #   - its main window shows the player to MyGo's automation, as a screen
-#     reader reads it, and its first start's page goes Home;
+#     reader reads it, once the welcome guide of the first start is
+#     skipped;
 #   - its log has nothing of what phones leave out: the tray, the global
 #     shortcuts and media keys, the taskbar's buttons, the keypad's +, the
 #     links' registration, yt-dlp kept current; nor that it can't play, nor
@@ -47,19 +47,21 @@ if [ "$opened" = 0 ]; then
 	exit 1
 fi
 
-# The player bar, as the main window shows it below every page.
+# The player bar, as the main window shows it below every page. The
+# welcome guide of the first start, a dialog over it, is skipped first.
 player() { grep -q -e '\[button\] "Play"' -e '\[button\] "Pause"' snapshot.txt; }
 for _ in $(seq 60); do
 	mygo-automation snapshot >snapshot.txt 2>&1
+	if grep -q 'key=welcome-skip' snapshot.txt; then
+		mygo-automation press key=welcome-skip --settle || fail "Skip in the welcome guide failed."
+		sleep 1
+		continue
+	fi
 	player && break
 	sleep 2
 done
 cat snapshot.txt
 player || fail "The main window shows no player."
-# The first start's page of the services: Continue goes Home.
-if grep -q 'key=welcome-continue' snapshot.txt; then
-	mygo-automation press key=welcome-continue --settle || fail "Continue on the first start's page failed."
-fi
 mygo-automation screenshot "$shot" || echo "::warning::No screenshot of the window."
 mygo-automation close
 

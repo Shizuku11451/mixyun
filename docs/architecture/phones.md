@@ -1,10 +1,17 @@
 # Phones and tablets
 
-MixMusic is coming to iPhone, iPad, and Android phones and tablets (#2),
-through [MyGo's support for phones](https://github.com/egoist/mygo/blob/main/docs/mobile/README.md):
+Mixyun is coming to Android phones (#63), ported from MixMusic's support
+for phones, through [MyGo's support for phones](https://github.com/egoist/mygo/blob/main/docs/mobile/README.md):
 the same Go code and the same windows, which MyGo draws with the GPU there
-too. The 0.5.13 plan (#140) lists what phones still need. This page says
-how MixMusic builds for them, and what its code does there.
+too. #63 lists the batches still to port. This page says how Mixyun builds
+for them, and what its code does there.
+
+Mixyun ships Android phones alone for now: iPhone, iPad, tablets and TV
+are decided later (#63). The code MixMusic wrote for iOS stays where it
+is part of a package phones share, as the Swift half of
+`internal/phoneaudio`, which MyGo generates with the Kotlin half, and the
+`ios` section of `mygo.config.ts`; CI builds no iOS app, and the
+paragraphs below about iOS say what MixMusic does there.
 
 ## Building
 
@@ -21,16 +28,14 @@ how MixMusic builds for them, and what its code does there.
 those it lacks.
 
 Go links for phones with their own C compilers (cgo): the NDK's clang, and
-Xcode's. So only CI's jobs **Android** and **iOS** compile MixMusic for
-them, on every pull request: Android's on Ubuntu, with the runner's SDK, and
-iOS's on macOS. Their APKs and the simulator's app are the run's
-`android` and `ios-simulator` artifacts, for testers. Each job then opens
-MixMusic, in Android's emulator and in an iPhone simulator, from a build
-that takes MyGo's automation plugin (`e2e.go`, with `-debug`):
-`.github/scripts/phone-check.sh` reads its main window as a screen reader
-does, and its log, and the run keeps a screenshot of each (the
-`android-screenshot` and `ios-screenshot` artifacts). Android's emulator
-then plays a song of the phone's own music. The runner's emulator draws
+Xcode's. So only CI's job **Android** compiles Mixyun for them, on every
+pull request, on Ubuntu, with the runner's SDK. Its APKs are the run's
+`android` artifact, for testers. The job then opens Mixyun in Android's
+emulator, from a build that takes MyGo's automation plugin (`e2e.go`, with
+`-debug`): `.github/scripts/phone-check.sh` skips the welcome guide, reads
+its main window as a screen reader does, and its log, and the run keeps a
+screenshot (the `android-screenshot` artifact). Android's emulator then
+plays a song of the phone's own music. The runner's emulator draws
 with a software GPU, which at times crashes the emulator, or Android's
 system server: `android-check.sh` tells that apart from a failure of
 MixMusic's, and the job runs the check once more on a new emulator.
@@ -38,8 +43,7 @@ MixMusic's, and the job runs the check once more on a new emulator.
 the phone's media session (#888): it shows the song, playing, from a
 service in the foreground, with its notification, whose screenshot the
 artifact keeps too, pauses and plays again as Android's media keys ask,
-and plays on with the screen off and Android idle (Doze). iOS's simulator
-has no tool that reads Now Playing. On a computer without
+and plays on with the screen off and Android idle (Doze). On a computer without
 those compilers, `CGO_ENABLED=1 GOOS=android go list -deps ./...`, and the
 same with `GOOS=ios`, check the files each build takes, without compiling
 them.
@@ -78,11 +82,13 @@ On a phone, MixMusic starts without what belongs to computers (#885):
 
 - `App.Start` adds no tray, nor asks to play on in it, attaches no
   taskbar buttons, and keeps no yt-dlp current. `hotkeys` gives no global
-  shortcuts, so neither the user's nor the media keys register, and
-  `MediaKeysAsShortcuts` says so for `ios` and `android`.
-- The mini player and the player around the notch don't open, and the
-  player bar has no mini player button: a phone shows one window, which
-  fills its screen.
+  shortcuts, and `applyMediaKeys` registers no media keys: the lock
+  screen and headphones control the player there.
+- The mini player and the player around the notch don't open, nor do
+  Mixyun's own floating lyrics, whose system glass (`mygo.VibrancyGlass`)
+  Android lacks, or the player above Windows' taskbar lyrics: a phone
+  shows one window, which fills its screen, and the player bar has no
+  floating window button.
 - Phones know `mixmusic://` links from `urlSchemes` in `mygo.config.ts`
   as the app installs (`registersScheme`), and start it with no command
   line, so `main` skips `--mcp`, `--allow-firewall` and the player's

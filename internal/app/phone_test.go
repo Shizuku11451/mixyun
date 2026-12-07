@@ -44,7 +44,8 @@ func TestOnPhone(t *testing.T) {
 // TestPhoneLeavesOutComputersParts starts none of what belongs to
 // computers on a phone (#885): no global shortcuts, from the settings
 // either, nor media keys as such, no tray, no mini player, no player
-// around the notch, and no yt-dlp kept current.
+// around the notch, no floating lyrics, no player above the taskbar, and
+// no yt-dlp kept current.
 func TestPhoneLeavesOutComputersParts(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
 	onPhone = true
@@ -62,6 +63,10 @@ func TestPhoneLeavesOutComputersParts(t *testing.T) {
 	a.opts.TrayIcon = []byte("png")
 	a.opts.Mini = func(*App) *mygo.Window { opened++; return nil }
 	a.opts.Notch = func(*App) *mygo.Window { opened++; return nil }
+	// Mixyun's own: the floating lyrics and the player above the taskbar's
+	// lyrics.
+	a.opts.Float = func(*App) *mygo.Window { opened++; return nil }
+	a.opts.TaskbarPlayer = func(*App) *mygo.Window { opened++; return nil }
 	var err error
 	if a.queue, err = store.Open(filepath.Join(a.opts.DataDir, "queue.json"), player.Saved{}); err != nil {
 		t.Fatal(err)
@@ -80,6 +85,8 @@ func TestPhoneLeavesOutComputersParts(t *testing.T) {
 	a.setupTray()
 	a.showMini()
 	a.followNotch()
+	a.toggleFloat()
+	a.toggleTaskbarPlayer()
 	if a.tray != nil || opened != 0 {
 		t.Errorf("on a phone: a tray %v, %d windows opened", a.tray != nil, opened)
 	}
