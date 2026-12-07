@@ -447,8 +447,8 @@ func TestSettingsSectionsStay(t *testing.T) {
 		t.Errorf("clicking Lyrics at the foot of Audio went to %q", got)
 	}
 
-	// A window too short for the list: it holds under the top once the
-	// page scrolls, and scrolls on its own down to About.
+	// A window too short for the list: it stays where it is as the page
+	// scrolls, and scrolls on its own down to About.
 	tt.SetSize(1800, 520)
 	show(s, tt, "/settings/audio")
 	s.pageScrolled().Y = math.MaxFloat32

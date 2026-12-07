@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fzn0x/mixmusic/internal/settings"
+	"github.com/fzn0x/mixmusic/locales"
 )
 
 // TestAddSettings keeps the parts of a place in their order, whatever the
@@ -134,5 +135,39 @@ func TestSettingsSections(t *testing.T) {
 	show(s, narrow, "/settings")
 	if _, ok := narrow.AccessByRole(ui.RoleTab, "audio"); ok || !narrow.HasText("audio") {
 		t.Errorf("a narrow window shows %q", narrow.Texts())
+	}
+}
+
+// TestSettingsSectionsStill keeps the search box over the sections list,
+// as wide, and the two where they are while the section scrolls.
+func TestSettingsSectionsStill(t *testing.T) {
+	s := newTestShell(t)
+	s.panel = ""
+	tt := testerOf(t, s, 1280, 800)
+	show(s, tt, "/settings/playback")
+	places := func() (ui.Rect, ui.Rect) {
+		t.Helper()
+		box, ok := tt.Access(locales.SettingsSearchLabel())
+		tab, found := tt.AccessByRole(ui.RoleTab, "general")
+		if !ok || !found {
+			t.Fatalf("no search box or section: %q", tt.Texts())
+		}
+		return box.Bounds, tab.Bounds
+	}
+	box, tab := places()
+	// The box's field sits inside its outline, past the search icon.
+	if box.X < tab.X || box.X+box.W > tab.X+tab.W+1 || box.Y > tab.Y {
+		t.Errorf("the search box %+v isn't over the sections %+v", box, tab)
+	}
+	for range 6 {
+		tt.Scroll(900, 500, 0, 120)
+		tt.Frame()
+	}
+	tt.Advance(time.Second)
+	if s.pageY() == 0 {
+		t.Fatal("the section didn't scroll")
+	}
+	if b, tb := places(); b != box || tb != tab {
+		t.Errorf("scrolling moved the search box %+v to %+v, the sections %+v to %+v", box, b, tab, tb)
 	}
 }
