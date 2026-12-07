@@ -26,12 +26,12 @@ const (
 	artMissingRetry = 30 * time.Minute
 )
 
-// artKey names an image of artwork at a size, tinted as Terminal's
-// phosphor when phosphor is set.
+// artKey names the artwork at a size and its theme and backdrop variants.
 type artKey struct {
 	url      string
 	px       int
 	phosphor bool
+	backdrop bool
 }
 
 type artEntry struct {
@@ -92,15 +92,19 @@ func newArtworks(update func(func()), src artSource) *artworks {
 // while it loads, or when it can't. One that couldn't load asks c for a
 // frame when it tries again.
 func (a *artworks) get(c *ui.Context, rawURL string, px int) *ui.Bitmap {
-	if rawURL == "" {
+	return a.bitmap(c, artKey{url: rawURL, px: bucket(px), phosphor: a.phosphor})
+}
+
+// bitmap looks up a rendition in the shared artwork cache, or starts loading it.
+func (a *artworks) bitmap(c *ui.Context, k artKey) *ui.Bitmap {
+	if k.url == "" {
 		return nil
 	}
-	k := artKey{rawURL, bucket(px), a.phosphor}
 	a.clock++
 	e, ok := a.m[k]
 	if !ok {
 		e = &artEntry{}
-		if u, err := url.Parse(rawURL); err == nil {
+		if u, err := url.Parse(k.url); err == nil {
 			e.host = u.Hostname()
 		}
 		a.m[k] = e
@@ -209,6 +213,9 @@ func (a *artworks) load(k artKey) (image.Image, error) {
 	img := scaleDown(src, k.px)
 	if k.phosphor {
 		img = phosphorize(img)
+	}
+	if k.backdrop {
+		img = blurBackdrop(img)
 	}
 	return img, nil
 }

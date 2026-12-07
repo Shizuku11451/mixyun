@@ -189,7 +189,7 @@ func newTestShellWith(t testing.TB, set func(o *app.Options), svc func(a *app.Ap
 
 // settle lets the player take in what the test asked, and the pages what
 // they fetched.
-func (s *shell) settle(t *testing.T, ok func(player.State) bool) {
+func (s *shell) settle(t testing.TB, ok func(player.State) bool) {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); ; {
 		s.drain()

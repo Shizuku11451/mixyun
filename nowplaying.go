@@ -101,22 +101,18 @@ func (s *shell) onBackdrop() bool {
 	return ok && s.set.CoverBackdrop && s.router.Path() == "/now-playing"
 }
 
-// coverBackdrop fills the window, on the now playing page, with the cover
-// of what plays, blurred to a wash of its colours, as Apple Music's player
-// does, under a veil of the ground that keeps the text readable. It
-// overhangs the window by three sigma, so the blur's transparent rim falls
-// outside it.
+// coverBackdrop fills the now playing page with the softened cover, under
+// a veil of the theme's ground that keeps the text readable.
 func (s *shell) coverBackdrop(c *ui.Context) {
 	cur, ok := s.st.Current()
 	if !ok || !s.onBackdrop() {
 		return
 	}
-	const sigma, size = 60, 96 // the blur hides detail: a small bitmap does
-	b := s.art.get(c, artworkURL(cur.Track.Artwork, size), size)
+	b := s.art.backdrop(c, cur.Track.Artwork)
 	if b == nil {
 		return
 	}
-	ui.Image(c, b).Absolute().Top(-3 * sigma).Right(-3 * sigma).Bottom(-3 * sigma).Left(-3 * sigma).Fit(ui.Cover).Blur(sigma).PassThrough()
+	backdropImage(c, b)
 	ui.Box(c).Absolute().Top(0).Right(0).Bottom(0).Left(0).Background(withAlpha(s.lk.bg, s.set.CoverBackdropVeil)).PassThrough()
 }
 
