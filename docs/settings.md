@@ -100,7 +100,7 @@ How MixMusic plays; [Playing music](playing-music.md) tells all of it.
 
 | Group | What's there |
 |---|---|
-| [Lyrics](lyrics.md#translate) | **Translate lyrics to**: the language the translate switch beside the lyrics shows them in. **[Lyrics sources](lyrics.md#choose-and-order-the-sources)**: Better Lyrics, Unison, LRCLIB, YouTube Music and YouTube captions, each with a switch, in the order MixMusic asks them, which dragging a row or Alt+Up and Alt+Down changes, with **reset to default**. **Prefer word-by-word lyrics**, **[Time lyrics to music videos](lyrics.md#music-videos)**, and **Caption language**: Original, or one of the languages lyrics translate to. |
+| [Lyrics](lyrics.md#translate) | **Translate lyrics to**: the language the translate switch beside the lyrics shows them in. **[Lyrics sources](lyrics.md#choose-and-order-the-sources)**: Better Lyrics, Unison, LRCLIB, YouTube Music and YouTube captions, each with a switch, in the order MixMusic asks them, which dragging a row or Alt+Up and Alt+Down changes, with **reset to default**. **Prefer word-by-word lyrics**, **[Time lyrics to music videos](lyrics.md#music-videos)**, **[Lyrics timing](lyrics.md#timing)**: every song's lyrics earlier or later, 10 s either way on its slider and up to 120 s typed, and **Caption language**: Original, or one of the languages lyrics translate to. |
 | [Lyrics style](lyrics.md#full-screen-lyrics) | The style of the full-screen lyrics: Spotlight (the default), Glow, Focus, Simple, Bold or Calm; the size of their text; the bouncing ball and how it goes from a line to the next; a small preview of them; and a button that shows the lyrics. |
 
 ### Content

@@ -102,3 +102,43 @@ func startsWithAny(s string, prefixes []string) bool {
 	}
 	return false
 }
+
+// pseudoWritten are texts that are names in every language: the themes'
+// and services'.
+var pseudoWritten = map[string]bool{"Walnut Light": true, "Material Dark": true, "YouTube Music": true, "youtube music": true,
+	"Better Lyrics": true, "CC BY-NC-SA 4.0": true}
+
+// usePseudoLocale has the app say its messages in en-XA until the test
+// ends.
+func usePseudoLocale(t *testing.T) {
+	t.Helper()
+	// MyGo's own function is unexported, and App.Locale waits for a main
+	// loop the tests don't run: the tests after say what MYGO_LOCALE says.
+	was := i18n.Locale()
+	i18n.SetLocaleFunc(func() string { return "en-XA" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return was }) })
+}
+
+// checkPseudo fails on each of the texts where shows under en-XA that no
+// catalog translates, or that is a sentence of pieces. The names of songs,
+// artists and albums are as their services tell them, in every language.
+func checkPseudo(t *testing.T, where string, texts []string, names ...string) {
+	t.Helper()
+	xa := locales.In("en-XA")
+	// Zoom's description puts whole sentences side by side: what zoom
+	// does, its keys and its bounds, each there or not.
+	pieced := []string{xa.MenuZoomDescription()}
+	for _, txt := range texts {
+		words := txt
+		for _, n := range names {
+			words = strings.ReplaceAll(words, n, "")
+		}
+		// A request's error, to the tests' closed port, is Go's.
+		if english.MatchString(words) && !strings.ContainsAny(txt, "[]") && !strings.Contains(txt, "://") && !pseudoWritten[txt] {
+			t.Errorf("%s shows %q, which no catalog translates", where, txt)
+		}
+		if groups(txt) > 1 && !startsWithAny(txt, pieced) {
+			t.Errorf("%s shows %q, a sentence of pieces: make it one message, with arguments", where, txt)
+		}
+	}
+}

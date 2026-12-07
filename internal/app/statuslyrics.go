@@ -158,9 +158,12 @@ func (a *App) statusView(t media.Track, st player.State) taskbar.LyricsView {
 			}
 		}
 	}
-	lines, cover, seen, trans := s.lines, s.cover, s.seen, s.trans
+	lines, cover, seen, trans, ly := s.lines, s.cover, s.seen, s.trans, s.ly
 	s.mu.Unlock()
-	pos := st.Position + statusLead(st.Speed)
+	// The lyrics show moved as far as the user moved them, as in the
+	// windows (lyricsShift).
+	shift := a.lyricsShift(t, ly, st.Speed)
+	pos := st.Position + statusLead(st.Speed) + shift
 	cur, next, words := linesAt(lines, pos)
 	if cur == "" {
 		return taskbar.LyricsView{}
@@ -174,7 +177,7 @@ func (a *App) statusView(t media.Track, st player.State) taskbar.LyricsView {
 		for _, w := range words {
 			v.Words = append(v.Words, taskbar.Word{Text: w.Text, Start: msTime(w.StartMs), End: msTime(w.EndMs)})
 		}
-		v.Song, v.Seen, v.Speed = st.Position, seen, st.Speed
+		v.Song, v.Seen, v.Speed = st.Position+shift, seen, st.Speed
 		if v.Speed <= 0 {
 			v.Speed = 1
 		}
