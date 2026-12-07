@@ -206,12 +206,23 @@ func (s *Source) put(off int64, b []byte) {
 	if end <= sp.end() {
 		return
 	}
-	b = b[sp.end()-off:]
+	start := sp.end()
+	b = b[start-off:]
+	if s.file != nil {
+		if _, err := s.file.WriteAt(b, start); err != nil {
+			// A full disk can refuse a write while the existing audio is
+			// still readable. Continue in memory in that case.
+			if restoreErr := s.restoreBuffer(); restoreErr != nil {
+				s.bufferErr = errors.Join(err, restoreErr)
+				return
+			}
+			if !insert {
+				sp = s.spans[i]
+			}
+		}
+	}
 	if s.file == nil {
 		sp.data = append(sp.data, b...)
-	} else if _, err := s.file.WriteAt(b, sp.end()); err != nil {
-		s.bufferErr = err
-		return
 	}
 	sp.limit = end
 	if !s.spoolTried {
@@ -268,6 +279,21 @@ func (s *Source) spill() {
 		sp.limit = sp.end()
 		sp.data = nil
 	}
+}
+
+func (s *Source) restoreBuffer() error {
+	spans := slices.Clone(s.spans)
+	for i := range spans {
+		sp := &spans[i]
+		sp.data = make([]byte, sp.limit-sp.off)
+		if _, err := s.file.ReadAt(sp.data, sp.off); err != nil {
+			return err
+		}
+	}
+	s.file.Close()
+	s.file = nil
+	s.spans = spans
+	return nil
 }
 
 // reach returns where the bytes that came from off end: off itself when

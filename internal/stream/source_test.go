@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -416,9 +417,9 @@ func TestSourceReportsPlaybackBufferFailure(t *testing.T) {
 	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
-	s := &Source{file: f, size: 100, spoolTried: true}
+	s := &Source{file: f, spans: []span{{limit: 4}}, size: 100, spoolTried: true}
 	s.cond = sync.NewCond(&s.mu)
-	d := &download{}
+	d := &download{at: 4}
 	s.dl = d
 	w := &sourceWriter{s: s, d: d, ready: make(chan struct{})}
 	if n, err := w.Write([]byte("audio")); n != 0 || err == nil {
@@ -426,5 +427,22 @@ func TestSourceReportsPlaybackBufferFailure(t *testing.T) {
 	}
 	if n, err := s.Read(make([]byte, 5)); n != 0 || err == nil || !s.Local() {
 		t.Errorf("reading a failed buffer returned %d, %v with Local() = %v", n, err, s.Local())
+	}
+}
+
+func TestSourceFallsBackAfterPlaybackBufferWriteFails(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "audio")
+	if err := os.WriteFile(p, []byte("1234"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	s := &Source{file: f, spans: []span{{limit: 4}}, spoolTried: true}
+	s.put(4, []byte("5678"))
+	if s.bufferErr != nil || s.file != nil || string(s.spans[0].data) != "12345678" {
+		t.Fatalf("could not fall back to memory: %v", s.bufferErr)
 	}
 }
