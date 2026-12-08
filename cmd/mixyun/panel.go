@@ -450,7 +450,11 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		}
 		// The line, then in Latin letters, then its translation, which
 		// screen readers read in this order too.
-		p := ui.Column(c).Padding(4, 24)
+		plain := roman == "" && meaning == ""
+		p := ui.Column(c)
+		if o.large || !plain {
+			p.Padding(4, 24)
+		}
 		// Lines fade between their colours, the line sung now grows a
 		// little, and on the now playing page the lines around it blur
 		// the farther they are, while the lyrics follow the song.
@@ -473,6 +477,10 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		}
 		drawLine := func(line ui.Element) {
 			line.Gap(2).Children(func() {
+				if plain && !o.large {
+					s.lyricsText(c, text, size, weight, ink, words, shift, 24, 4)
+					return
+				}
 				s.lyricsText(c, text, size, weight, ink, words, shift, 0, 0)
 				if roman != "" {
 					s.lyricsRoman(c, roman, sub, romanWords, shift)
