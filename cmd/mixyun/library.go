@@ -15,6 +15,18 @@ import (
 // librarySections are the library's pivots, by their paths' last part.
 var librarySections = []string{"liked", "mixes", "podcasts", "artists", "downloads", "computer", "history", "disliked", "spotify", "youtube", "netease", "navidrome"}
 
+var phoneLibraryGroups = [][]string{
+	{"liked", "mixes", "artists", "podcasts"},
+	{"downloads", "computer", "history", "disliked"},
+	{"spotify", "youtube", "netease", "navidrome"},
+}
+
+var libraryIcons = map[string]string{
+	"liked": "heart", "mixes": "queue", "artists": "user", "podcasts": "mic",
+	"downloads": "download", "computer": "folder", "history": "clock", "disliked": "dislike",
+	"spotify": "disc", "youtube": "video", "netease": "disc", "navidrome": "speaker",
+}
+
 // librarySectionLabel is the label of the pivot id of the library.
 func librarySectionLabel(id string) string {
 	switch id {
@@ -46,6 +58,13 @@ func librarySectionLabel(id string) string {
 	return id
 }
 
+func (s *shell) libraryLabel(id string) string {
+	if s.phone.on && id == "computer" {
+		return locales.SourcesFiles()
+	}
+	return librarySectionLabel(id)
+}
+
 // libraryPage shows liked songs, the user's mixes, the history, the songs
 // they dislike once there are any, and the libraries of the services the
 // user signed in to.
@@ -59,40 +78,44 @@ func (s *shell) libraryPage(c *ui.Context, tab string) {
 			continue
 		}
 		ids = append(ids, sec)
-		labels = append(labels, librarySectionLabel(sec))
+		labels = append(labels, s.libraryLabel(sec))
 	}
-	selected := 0
-	for i, id := range ids {
-		if id == tab {
-			selected = i
-		}
-	}
+	at := slices.Index(ids, tab)
+	selected := max(at, 0)
 	s.pageScroll(c, func() {
-		before := selected
-		counts := make([]int, len(ids))
-		for i, id := range ids {
-			switch id {
-			case "liked":
-				counts[i] = len(s.svc.Collection.Liked())
-			case "mixes":
-				counts[i] = len(s.svc.Collection.Playlists())
-			case "podcasts":
-				counts[i] = len(s.svc.Collection.Podcasts())
-			case "artists":
-				counts[i] = len(s.svc.Collection.FollowedArtists())
-			case "downloads":
-				counts[i] = s.kept.Status().Tracks
-			case "computer":
-				counts[i] = len(s.svc.LocalFiles.Tracks())
-			case "disliked":
-				counts[i] = len(disliked)
-			default:
-				counts[i] = -1
+		if s.phone.on {
+			if at < 0 {
+				s.phoneLibraryIndex(c, ids)
+				return
 			}
-		}
-		s.pageHeaderCounts(c, locales.RailLibrary(), labels, counts, &selected)
-		if selected != before {
-			s.router.Replace("/library/" + ids[selected])
+			s.phoneLibraryHeading(c, labels[selected])
+		} else {
+			before := selected
+			counts := make([]int, len(ids))
+			for i, id := range ids {
+				switch id {
+				case "liked":
+					counts[i] = len(s.svc.Collection.Liked())
+				case "mixes":
+					counts[i] = len(s.svc.Collection.Playlists())
+				case "podcasts":
+					counts[i] = len(s.svc.Collection.Podcasts())
+				case "artists":
+					counts[i] = len(s.svc.Collection.FollowedArtists())
+				case "downloads":
+					counts[i] = s.kept.Status().Tracks
+				case "computer":
+					counts[i] = len(s.svc.LocalFiles.Tracks())
+				case "disliked":
+					counts[i] = len(disliked)
+				default:
+					counts[i] = -1
+				}
+			}
+			s.pageHeaderCounts(c, locales.RailLibrary(), labels, counts, &selected)
+			if selected != before {
+				s.router.Replace("/library/" + ids[selected])
+			}
 		}
 		switch ids[selected] {
 		case "liked":
@@ -121,6 +144,34 @@ func (s *shell) libraryPage(c *ui.Context, tab string) {
 			s.navidromeLibrary(c)
 		}
 	})
+}
+
+func (s *shell) phoneLibraryIndex(c *ui.Context, ids []string) {
+	s.phoneLibraryHeading(c, locales.RailLibrary())
+	for _, group := range phoneLibraryGroups {
+		var visible []string
+		for _, section := range group {
+			if slices.Contains(ids, section) {
+				visible = append(visible, section)
+			}
+		}
+		if len(visible) == 0 {
+			continue
+		}
+		s.listGroup(c, func() {
+			for i, section := range visible {
+				s.listRow(c, "library-"+section, s.libraryLabel(section), icon(libraryIcons[section]), i, "/library/"+section)
+			}
+		})
+	}
+}
+
+func (s *shell) phoneLibraryHeading(c *ui.Context, title string) {
+	s.headTitle = title
+	if !systemBarNames(s, c) {
+		k := &s.lk
+		ui.Text(c, k.words(title)).Font(k.display).FontSize(k.titleSize()).FontWeight(k.titleWeight()).Margin(8, 0, 16)
+	}
 }
 
 // librarySectionOn tells whether the music source of the library's pivot

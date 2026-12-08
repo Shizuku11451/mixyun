@@ -4,6 +4,8 @@
   which opens now playing. Pages slide in under the system's bar, which
   leads back. Settings list their sections in groups, each opening its
   own page, whose settings sit in cards (#63).
+- The phone's Home shows shortcuts in a list. Search puts its filters and
+  sort in one row, and Library opens each section from a grouped list (#63).
 - Tapping the phone player bar opens the now playing sheet with the cover
   and controls, Mixyun's lyrics, and the queue (#63).
 - On phones, tapping a track plays it, holding opens its menu, and pulling

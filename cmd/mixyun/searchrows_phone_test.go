@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -8,8 +9,64 @@ import (
 
 	"github.com/fzn0x/mixmusic/internal/app"
 	"github.com/fzn0x/mixmusic/internal/media"
+	"github.com/fzn0x/mixmusic/internal/player"
+	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/locales"
 )
+
+func TestPhoneSearchFilters(t *testing.T) {
+	asDevice(t, "android", 320, 640)
+	s := searchSortShell(t)
+	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
+		t.Fatal(err)
+	}
+	s.refresh()
+	s.query = "kites"
+	tt := testerOf(t, s, 320, 640)
+	show(s, tt, searchPath("kites"))
+	find := func(label string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q: %q", label, tt.Texts())
+		}
+		return r
+	}
+	sortBy := locales.TrackToolsSortBy() + " · "
+	services := locales.SearchServices() + " · "
+	resultType := find(locales.SearchAllResults())
+	source := find(services + locales.SearchAllServices())
+	sort := find(sortBy + locales.SearchSortBestMatch())
+	first := find("Spotify Cover")
+	if resultType.Y != source.Y || source.Y != sort.Y || sort.X+sort.W > 320 || first.Y+first.H > 640/2 {
+		t.Errorf("filters should share one row above the results: %v, %v, %v, first result %v", resultType, source, sort, first)
+	}
+	if width := 2*s.lk.tileWidth() + s.lk.gap + 2*s.lk.gutter; width > 320 {
+		t.Errorf("two album cards need %v DIPs on a 320-DIP screen", width)
+	}
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-search-320")
+	}
+	choose := func(button, option string) {
+		t.Helper()
+		tapOn(t, s, tt, button)
+		if err := tt.ChooseMenuItem(option); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	choose(locales.SearchAllResults(), locales.SearchPivotSongs())
+	choose(services+locales.SearchAllServices(), "YouTube Music")
+	choose(sortBy+locales.SearchSortBestMatch(), locales.SearchSortMostPlayed())
+	if s.searchPivot != 1 || s.searchScope != youtubeMusicScope || !textOrder(tt.Texts(), "Loud Cover", "Quiet Cover", "Plain Cover") || tt.HasText("Spotify Cover") {
+		t.Fatalf("phone search did not apply its filters: %q", tt.Texts())
+	}
+	tapOn(t, s, tt, "Loud Cover")
+	s.settle(t, func(st player.State) bool {
+		current, ok := st.Current()
+		return ok && st.Playing && current.Track.Title == "Loud Cover"
+	})
+}
 
 // TestPhoneSearchRowsShowTitles keeps a song's title and artists in a
 // phone's search: the album's and the plays' columns of a computer left

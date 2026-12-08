@@ -181,17 +181,10 @@ func (s *shell) homePage(c *ui.Context) {
 }
 
 func (s *shell) phoneHomeHeader(c *ui.Context, pivots []homeFilter, pick *int) {
-	k := &s.lk
 	ui.Row(c.Key("home-toolbar")).Padding(8, 0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
 		if len(pivots) > 1 {
 			label := pivots[*pick].label()
-			choice := s.buttonBase(c.Key("home-source")).Height(44).MinWidth(0).PaddingX(12).Gap(8).
-				Radius(k.round(44)).Background(k.selected).Label(label).Cursor(ui.CursorPointer)
-			choice.Children(func() {
-				k.labelWeight(ui.Text(c, k.sentence(label)).FontSize(k.smallSize()).TextColor(k.selectedText).MinWidth(0).SingleLine())
-				ui.Icon(c, icon("chevronDown")).FontSize(16).TextColor(k.selectedText).Shrink(0)
-			})
-			choice.Menu(func(m *ui.Menu) {
+			s.phoneMenuButton(c, "home-source", label, label).Menu(func(m *ui.Menu) {
 				for i, f := range pivots {
 					if m.Item(f.label()).Checked(i == *pick).Chosen() {
 						*pick = i

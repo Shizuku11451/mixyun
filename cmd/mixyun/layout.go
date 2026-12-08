@@ -109,10 +109,7 @@ func (k *look) layoutOf(d layoutDesign) {
 		k.rail, k.player, k.gutter = scale(k.rail, 248, 224), scale(k.player, 92, 80), scale(k.gutter, 40, 28)
 	}
 	if k.phone {
-		// A phone's screen is some 360 to 430 DIPs wide: the pages keep
-		// a narrow margin, and the covers leave room for a second one
-		// beside the first.
-		k.gutter, k.gap, k.cover = phoneGutter, min(k.gap, 12), min(k.cover, 148)
+		k.gutter, k.gap = phoneGutter, min(k.gap, 12)
 	}
 }
 

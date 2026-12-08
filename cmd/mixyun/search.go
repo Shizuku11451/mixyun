@@ -134,7 +134,7 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 			s.searchScope = scopes[0]
 		}
 		var counts []int
-		if res.done && res.err == nil && s.searchScope != youtubeScope {
+		if !s.phone.on && res.done && res.err == nil && s.searchScope != youtubeScope {
 			r := s.shownResults(mergeResults(found, s.searchScope))
 			// An album counts once, however many versions it has.
 			albums := len(s.albumGroups("album", r.Albums))
@@ -153,26 +153,10 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 		if s.searchScope == youtubeScope {
 			pivots, pivotSel = nil, nil
 		}
-		s.pageHeaderCounts(c, q, pivots, counts, pivotSel)
-		// YouTube's own search lists videos, so it orders them as the Videos pivot does.
-		sortPivot := searchPivots[s.searchPivot]
-		if s.searchScope == youtubeScope {
-			sortPivot = "videos"
+		if !s.phone.on {
+			s.pageHeaderCounts(c, q, pivots, counts, pivotSel)
 		}
-		order := sortBestMatch
-		ui.Row(c).Margin(0, 0, 24).Wrap().GapX(16).GapY(12).AlignItems(ui.Center).Children(func() {
-			// With one service on, there's nothing to choose between.
-			if len(scopes) > 1 {
-				all, labels := searchScopeLabels(), make([]string, len(scopes))
-				for i, sc := range scopes {
-					labels[i] = all[sc]
-				}
-				at := slices.Index(scopes, s.searchScope)
-				s.segmented(c, "scope", locales.SearchServices(), &at, labels...)
-				s.searchScope = scopes[at]
-			}
-			order = s.sortSelect(c, q, sortPivot, s.searchScope)
-		})
+		order := s.searchFilters(c, q, scopes, pivots)
 		if s.searchScope == youtubeScope {
 			s.youtubeResults(c, q, order)
 			return
@@ -208,13 +192,17 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 			}
 		}
 		pivot := searchPivots[s.searchPivot]
+		sectionGap := float32(48)
+		if s.phone.on {
+			sectionGap = 24
+		}
 		if pivot == "all" || pivot == "songs" {
 			tracks := r.Tracks
 			if pivot == "all" {
 				s.sectionTitle(c, locales.SearchSongs())
 				tracks = tracks[:min(len(tracks), 10)]
 			}
-			ui.Column(c).Margin(0, 0, 48).Children(func() {
+			ui.Column(c).Margin(0, 0, sectionGap).Children(func() {
 				s.trackList(c, "results", tracks, trackListOptions{art: true, album: true, plays: true, empty: locales.SearchNoSongs()})
 			})
 		}
@@ -231,7 +219,7 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 			if s.searchScope == spotifyScope {
 				empty = locales.SearchOnlyYouTubeVideos()
 			}
-			ui.Column(c).Margin(0, 0, 48).Children(func() {
+			ui.Column(c).Margin(0, 0, sectionGap).Children(func() {
 				s.trackList(c, "video-results", videos, trackListOptions{art: true, plays: true, empty: empty})
 			})
 		}
@@ -286,6 +274,62 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 	})
 }
 
+func (s *shell) searchFilters(c *ui.Context, q string, scopes []int, pivots []string) string {
+	order := sortBestMatch
+	row := ui.Row(c.Key("search-filters")).AlignItems(ui.Center)
+	if s.phone.on {
+		row.Gap(6).Margin(0, 0, 14)
+	} else {
+		row.Margin(0, 0, 24).Wrap().GapX(16).GapY(12)
+	}
+	row.Children(func() {
+		if s.phone.on && len(pivots) > 0 {
+			label := pivots[s.searchPivot]
+			if s.searchPivot == 0 {
+				label = locales.SearchAllResults()
+			}
+			s.phoneMenuButton(c, "search-type", label, label).Menu(func(m *ui.Menu) {
+				for i, name := range pivots {
+					if i == 0 {
+						name = locales.SearchAllResults()
+					}
+					if m.Item(name).Checked(i == s.searchPivot).Chosen() {
+						s.searchPivot = i
+					}
+				}
+			})
+		}
+		if len(scopes) > 1 {
+			all := searchScopeLabels()
+			if s.phone.on {
+				all[allScope] = locales.SearchAllServices()
+				label := all[s.searchScope]
+				s.phoneMenuButton(c, "search-source", label, locales.SearchServices()+" · "+label).Menu(func(m *ui.Menu) {
+					for _, scope := range scopes {
+						if m.Item(all[scope]).Checked(scope == s.searchScope).Chosen() {
+							s.searchScope = scope
+						}
+					}
+				})
+			} else {
+				labels := make([]string, len(scopes))
+				for i, scope := range scopes {
+					labels[i] = all[scope]
+				}
+				at := slices.Index(scopes, s.searchScope)
+				s.segmented(c, "scope", locales.SearchServices(), &at, labels...)
+				s.searchScope = scopes[at]
+			}
+		}
+		pivot := searchPivots[s.searchPivot]
+		if s.searchScope == youtubeScope {
+			pivot = "videos"
+		}
+		order = s.sortSelect(c, q, pivot, s.searchScope)
+	})
+	return order
+}
+
 // youtubeResults shows what YouTube's own search found: videos only, in
 // the order it ranks them. It is asked apart from the music catalog's
 // search, so that a slow or blocked youtube.com never holds that one up.
@@ -318,16 +362,19 @@ func (s *shell) tileWrap(c *ui.Context, tiles func()) {
 // recentSearches invites a search, and lists the recent ones.
 func (s *shell) recentSearches(c *ui.Context) {
 	k := &s.lk
-	s.pageHeader(c, locales.SearchTitle(), nil, nil)
-	ui.Column(c).Gap(16).Margin(0, 0, 48).Children(func() {
-		ui.Text(c, k.words(locales.SearchFindAnything())).FontSize(k.bigSize()).FontWeight(k.displayWeight()).Font(k.display).TextColor(k.accent)
-		ui.Text(c, locales.SearchIntro()).
-			FontSize(k.subtitleSize()).FontWeight(k.leadWeight()).MaxWidth(640)
-		if s.button(c, "start-typing", locales.SearchStartTyping(), true).Clicked() {
-			s.searchBox.Focus()
-		}
-	})
 	searches := s.svc.Collection.Searches()
+	if !s.phone.on {
+		s.pageHeader(c, locales.SearchTitle(), nil, nil)
+		ui.Column(c).Gap(16).Margin(0, 0, 48).Children(func() {
+			ui.Text(c, k.words(locales.SearchFindAnything())).FontSize(k.bigSize()).FontWeight(k.displayWeight()).Font(k.display).TextColor(k.accent)
+			ui.Text(c, locales.SearchIntro()).FontSize(k.subtitleSize()).FontWeight(k.leadWeight()).MaxWidth(640)
+			if s.button(c, "start-typing", locales.SearchStartTyping(), true).Clicked() {
+				s.searchBox.Focus()
+			}
+		})
+	} else if len(searches) == 0 {
+		s.emptyLine(c, locales.SearchIntro())
+	}
 	if len(searches) == 0 {
 		return
 	}

@@ -58,6 +58,9 @@ func (s *shell) trackList(c *ui.Context, key string, tracks []media.Track, o tra
 func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks []media.Track, current bool, o trackListOptions) {
 	k := &s.lk
 	row := ui.Row(c.Key(key+"-"+count(i)+"-"+t.ID)).Height(k.row).Padding(0, 8).Gap(16).Radius(k.radiusSm)
+	if s.phone.on {
+		row.Gap(8).Padding(0, 4)
+	}
 	ink, sub := k.text, k.muted
 	disliked := s.a.IsDisliked(t.ID)
 	missing := s.missingFile(t)
@@ -208,13 +211,23 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 		if t.DurationMs > 0 {
 			duration = clockLength(ms(t.DurationMs))
 		}
-		ui.Text(c, duration).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").Width(48).TextAlign(ui.End)
+		if !s.phone.on || duration != "" {
+			time := ui.Text(c, duration).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").TextAlign(ui.End)
+			if s.phone.on {
+				time.Shrink(0)
+			} else {
+				time.Width(48)
+			}
+		}
 		// The menu, without a right click: shown on the row the pointer is
 		// on, or while its focus shows a ring, as Tab's does, and kept in
 		// its place on the others. The focus a click leaves on it shows
 		// none, and it goes with the pointer.
 		// A finger has no pointer to show it: on a phone it always shows.
 		more := s.iconButton(c, key+"-more-"+count(i), "more", locales.TracksMoreFor(t.Title), false, 18).Menu(menu)
+		if s.phone.on {
+			more.Size(44, min(44, k.row)).Shrink(0)
+		}
 		if !hovered && !more.FocusVisible() && !onPhone {
 			more.Opacity(0)
 		}

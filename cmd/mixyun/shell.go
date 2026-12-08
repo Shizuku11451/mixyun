@@ -151,8 +151,8 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		r.Title(locales.RailLibrary())
 		s.libraryPage(c, "")
 	case r.Match("/library/{tab}"):
-		r.Title(locales.RailLibrary())
 		s.libraryPage(c, r.Param("tab"))
+		s.titleByHead(r)
 	case r.Match("/now-playing"):
 		r.Title(locales.NowPlayingTitle())
 		s.nowPlayingPage(c)

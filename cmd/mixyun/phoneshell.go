@@ -99,7 +99,13 @@ func (s *shell) usePhone(c *ui.Context) {
 	s.phone.on = on
 	s.router.SystemStack = on && !s.stage.open
 	s.phoneLook(on)
-	if !on {
+	if on {
+		// Fit two cover cards across even on the narrowest phones, including
+		// their theme's padding and the gap between them.
+		k := &s.lk
+		available := (w-2*k.gutter-k.gap)/2 - 2*k.cardPad()
+		k.cover = min(designOf(s.set.Layout).cover, 148, max(1, available))
+	} else {
 		// A window that widens shows the computer's now playing.
 		s.phone.sheet = false
 	}
@@ -295,6 +301,18 @@ func (s *shell) morePage(c *ui.Context) {
 			}
 		})
 	})
+}
+
+// phoneMenuButton shows the current choice and opens a labeled menu.
+func (s *shell) phoneMenuButton(c *ui.Context, key, text, label string) ui.Element {
+	k := &s.lk
+	button := s.buttonBase(c.Key(key)).Height(44).MinWidth(0).PaddingX(12).Gap(8).
+		Radius(k.round(44)).Background(k.selected).Label(label).Cursor(ui.CursorPointer)
+	button.Children(func() {
+		k.labelWeight(ui.Text(c, k.sentence(text)).FontSize(k.smallSize()).TextColor(k.selectedText).MinWidth(0).SingleLine())
+		ui.Icon(c, icon("chevronDown")).FontSize(16).TextColor(k.selectedText).Shrink(0)
+	})
+	return button
 }
 
 // listGroup sets rows of a phone's list together in a card, a line

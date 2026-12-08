@@ -76,6 +76,18 @@ func (s *shell) sortSelect(c *ui.Context, q, pivot string, scope int) string {
 	if !slices.Contains(options, *chosen) {
 		*chosen = sortBestMatch
 	}
+	if s.phone.on {
+		ui.Box(c).Grow(1)
+		label := locales.TrackToolsSortBy() + " · " + sortLabel(*chosen)
+		s.iconButton(c, "sort", "sort", label, *chosen != sortBestMatch, 20).Size(44, 44).Shrink(0).Menu(func(m *ui.Menu) {
+			for _, option := range options {
+				if m.Item(sortLabel(option)).Checked(option == *chosen).Chosen() {
+					*chosen = option
+				}
+			}
+		})
+		return *chosen
+	}
 	labels := make([]string, len(options))
 	for i, o := range options {
 		labels[i] = sortLabel(o)

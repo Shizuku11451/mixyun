@@ -18854,6 +18854,26 @@ func (msgs Messages) SearchAlbums() string {
 	return Catalog.Format(msgs.locale, "searchAlbums", nil)
 }
 
+// SearchAllResults says "All results"
+// in the language the app shows.
+func SearchAllResults() string { return In(i18n.Locale()).SearchAllResults() }
+
+// SearchAllResults says "All results"
+// in the language of msgs.
+func (msgs Messages) SearchAllResults() string {
+	return Catalog.Format(msgs.locale, "searchAllResults", nil)
+}
+
+// SearchAllServices says "All services"
+// in the language the app shows.
+func SearchAllServices() string { return In(i18n.Locale()).SearchAllServices() }
+
+// SearchAllServices says "All services"
+// in the language of msgs.
+func (msgs Messages) SearchAllServices() string {
+	return Catalog.Format(msgs.locale, "searchAllServices", nil)
+}
+
 // SearchArtists says "Artists"
 // in the language the app shows.
 func SearchArtists() string { return In(i18n.Locale()).SearchArtists() }

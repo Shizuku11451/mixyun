@@ -62,6 +62,9 @@ func (s *shell) searchField(c *ui.Context) {
 	k := &s.lk
 	box := ui.Row(c).Height(36).MaxWidth(520).Grow(1).Shrink(1).MinWidth(160).Gap(8).PaddingX(12).
 		Radius(k.round(36)).Background(k.bg).Cursor(ui.CursorText)
+	if s.phone.on {
+		box.Height(44).Radius(k.round(44))
+	}
 	if k.pill {
 		box.PaddingX(16)
 	}
