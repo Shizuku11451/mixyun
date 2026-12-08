@@ -4378,7 +4378,7 @@
   "@playbackSaverOnMobile": {
     "description": "On a phone or a tablet, the switch of Settings › Playback that streams at data saver's quality over mobile data, beside the Quality setting."
   },
-  "playbackSaverOnMobileDesc": "On mobile data, or a metered Wi-Fi, songs and music videos play at data saver's quality, whatever Quality says; NetEase Cloud Music's drop one step, to 320 kbit/s.",
+  "playbackSaverOnMobileDesc": "On mobile data, or a metered Wi-Fi, songs and music videos play at data saver's quality, whatever Quality says; NetEase Cloud Music's drop one step, from lossless to very high.",
   "@playbackSaverOnMobileDesc": {
     "description": "Under the switch that streams at data saver's quality over mobile data."
   },

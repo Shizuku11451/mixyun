@@ -51,7 +51,13 @@ func TestPhoneSpotifyPlaybackChoices(t *testing.T) {
 			defer func(was bool) { onPhone = was }(onPhone)
 			onPhone = phone
 			s := newTestShell(t)
-			tt := testerOf(t, s, 392, 1800)
+			// A phone's narrow window, a computer's wide one: a narrow one
+			// takes a phone's layout, which leaves out the reasons.
+			w := 1280
+			if phone {
+				w = 392
+			}
+			tt := testerOf(t, s, w, 1800)
 			show(s, tt, "/settings/content")
 			here := tt.HasText(s.lk.words(locales.PlaybackFromSpotify()))
 			why := tt.HasText(locales.PlaybackSpotifyNoWebKit()) || tt.HasText(locales.PlaybackSpotifyHere())
