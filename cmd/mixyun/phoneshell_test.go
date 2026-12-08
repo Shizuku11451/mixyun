@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"slices"
 	"testing"
 	"time"
@@ -14,6 +15,64 @@ import (
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/locales"
 )
+
+func TestPhoneGlassShowsContentUnderBars(t *testing.T) {
+	const w, h = 360, 440
+	asDevice(t, "android", w, h)
+	s := newTestShell(t)
+	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
+		t.Fatal(err)
+	}
+	s.refresh()
+	tt := testerOf(t, s, w, h)
+	tapTab(s, tt, w, h, 0, 2)
+	barTop := float32(h - phoneFoot)
+	row := func(label string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q in the library: %q", label, tt.Texts())
+		}
+		return r
+	}
+	s.set.LiquidGlass = true
+	tt.Frame()
+	before := tt.Image()
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-glass-on")
+	}
+	s.set.LiquidGlass = false
+	tt.Frame()
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-glass-off")
+	}
+	s.set.LiquidGlass = true
+	tt.Frame()
+	if r := row(locales.RailDownloads()); r.Y+r.H <= barTop {
+		t.Fatalf("Downloads at %v should extend behind the bars starting at %v", r, barTop)
+	}
+	tt.Scroll(w/2, 160, 0, 10_000)
+	tt.Advance(time.Second)
+	if r := row(locales.LibraryHistory()); r.Y+r.H > barTop {
+		t.Fatalf("History at %v did not scroll clear of the bars at %v", r, barTop)
+	}
+	after := tt.Image()
+	changed := 0
+	for y := int(barTop) + 4; y < int(barTop)+int(phoneBar)-4; y++ {
+		for x := 40; x < 70; x++ {
+			if before.RGBAAt(x, y) != after.RGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed == 0 {
+		t.Error("scrolling the library did not change any pixels inside the glass player bar")
+	}
+	tapTab(s, tt, w, h, 0, 0)
+	if s.router.Path() != "/" {
+		t.Fatalf("the floating glass tabs did not take the tap: %q", s.router.Path())
+	}
+}
 
 // The phones the tests hold the window as: an iPhone's 390 by 844 DIPs, and
 // an Android phone's 360 by 800.

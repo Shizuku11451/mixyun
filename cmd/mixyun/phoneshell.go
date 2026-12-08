@@ -33,6 +33,7 @@ const (
 	phoneTabH   = 56
 	phoneFloat  = 8
 	phoneArt    = 40
+	phoneFoot   = phoneBar + phoneTabH + 2*phoneFloat
 )
 
 // phoneState is what the main window keeps of the phone's layout.
@@ -134,12 +135,22 @@ func (s *shell) phoneShell(c *ui.Context) {
 		ui.Row(c.Key("phone-search")).Shrink(0).Padding(8, phoneGutter).Children(func() { s.searchField(c) })
 	}
 	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { s.mainPane(c) })
-	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat).Children(func() {
+	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat)
+	if s.phoneGlassOverContent(c) {
+		foot.Absolute().Left(0).Right(0).Bottom(0)
+	}
+	foot.Children(func() {
 		s.phonePlayerBar(c)
 		s.phoneTabBar(c)
 	})
 	s.phone.foot = foot.Bounds().H
 	s.nowSheet(c)
+}
+
+// phoneGlassOverContent lets the bottom bars sample the page under them.
+func (s *shell) phoneGlassOverContent(c *ui.Context) bool {
+	_, _, bottom, _ := c.SafeArea()
+	return s.phone.on && s.set.LiquidGlass && !c.Preferences().ReduceTransparency && bottom <= 120
 }
 
 // phoneTopBar is the bar over a page that the user went to from another,

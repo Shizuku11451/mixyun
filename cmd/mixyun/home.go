@@ -236,7 +236,12 @@ func (s *shell) pageScroll(c *ui.Context, content func()) {
 		if track != nil && !onPhone {
 			s.pullStrip(c)
 		}
-		col := ui.Column(c.Key("page-content")).Padding(0, s.lk.gutter, 64)
+		bottom := float32(64)
+		if s.phoneGlassOverContent(c) {
+			// Let the last item scroll clear of the floating controls.
+			bottom = phoneFoot + phoneFloat
+		}
+		col := ui.Column(c.Key("page-content")).Padding(0, s.lk.gutter, bottom)
 		if track != nil {
 			s.takeContent(page, col)
 		}
