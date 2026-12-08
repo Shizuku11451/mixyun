@@ -594,9 +594,6 @@ func TestStageUpright(t *testing.T) {
 	if closer.H == 0 || closer.Y < 24 || closer.Y+closer.H < head.Y {
 		t.Errorf("the close button lies at %v, the title at %v", closer, head)
 	}
-	if s.router.SystemStack {
-		t.Error("the system's bar stays over the stage")
-	}
 	r, ok := tt.Find("Lifts me, sets me down again")
 	if !ok {
 		t.Fatalf("the next line doesn't show: %q", tt.Texts())
@@ -613,8 +610,8 @@ func TestStageUpright(t *testing.T) {
 		t.Fatalf("closing: %v", err)
 	}
 	tt.Frame()
-	if s.stage.open || !s.router.SystemStack {
-		t.Errorf("closed, the stage shows %v, the system's bar %v", s.stage.open, s.router.SystemStack)
+	if s.stage.open {
+		t.Error("closed, the stage still shows")
 	}
 }
 

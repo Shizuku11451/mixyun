@@ -168,7 +168,7 @@ func (s *shell) phoneLibraryIndex(c *ui.Context, ids []string) {
 
 func (s *shell) phoneLibraryHeading(c *ui.Context, title string) {
 	s.headTitle = title
-	if !systemBarNames(s, c) {
+	if !tabBarNames(s, c) {
 		k := &s.lk
 		ui.Text(c, k.words(title)).Font(k.display).FontSize(k.titleSize()).FontWeight(k.titleWeight()).Margin(8, 0, 16)
 	}

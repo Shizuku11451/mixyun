@@ -17,7 +17,8 @@ import (
 )
 
 func TestPhoneGlassShowsContentUnderBars(t *testing.T) {
-	const w, h = 360, 440
+	// Short enough for the library's rows to reach behind the bars.
+	const w, h = 360, 400
 	asDevice(t, "android", w, h)
 	s := newTestShell(t)
 	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
@@ -128,8 +129,6 @@ func TestPhoneLayoutFollowsWidth(t *testing.T) {
 		switch {
 		case s.phone.on != c.phone:
 			t.Errorf("%dx%d: the phone's layout %v, want %v", c.w, c.h, s.phone.on, c.phone)
-		case s.router.SystemStack != c.phone:
-			t.Errorf("%dx%d: the pages as the system's stack %v, want %v", c.w, c.h, s.router.SystemStack, c.phone)
 		case palette == c.phone:
 			t.Errorf("%dx%d: the top bar shows %v, want %v", c.w, c.h, palette, !c.phone)
 		case c.phone && s.lk.gutter != phoneGutter, !c.phone && s.lk.gutter != wide:
@@ -218,11 +217,10 @@ func TestPhoneMorePages(t *testing.T) {
 	}
 }
 
-// TestPhoneHeadsUnderTheSystemBar names a phone's page once, in the
-// system's bar, and not again as the page's heading under it (#1032). Its
-// pivots stay, and a page without pivots shows no head at all. A narrow
-// window without the system's bar keeps its heading.
-func TestPhoneHeadsUnderTheSystemBar(t *testing.T) {
+// TestPhoneHeadsUnderTheTabs shows no heading on a page the tabs name
+// (#1032). Its pivots stay, and a page without pivots shows no head at
+// all. A page the tabs don't name keeps its heading.
+func TestPhoneHeadsUnderTheTabs(t *testing.T) {
 	asDevice(t, "android", 360, 800)
 	s := newTestShell(t)
 	tt := testerOf(t, s, 360, 800)
@@ -236,10 +234,10 @@ func TestPhoneHeadsUnderTheSystemBar(t *testing.T) {
 		return n
 	}
 	bar := func(on bool) {
-		systemBarNames = func(*shell, *ui.Context) bool { return on }
+		tabBarNames = func(*shell, *ui.Context) bool { return on }
 		tt.Frame()
 	}
-	defer func(was func(*shell, *ui.Context) bool) { systemBarNames = was }(systemBarNames)
+	defer func(was func(*shell, *ui.Context) bool) { tabBarNames = was }(tabBarNames)
 	for _, page := range []struct{ path, title string }{
 		{"/settings", locales.SettingsTitle()},
 		{"/more", locales.PhoneTabMore()},
@@ -249,16 +247,16 @@ func TestPhoneHeadsUnderTheSystemBar(t *testing.T) {
 		head := s.lk.words(page.title)
 		before := texts()
 		if before[head] == 0 {
-			t.Fatalf("without the system's bar, %s has no heading %q: %q", page.path, head, tt.Texts())
+			t.Fatalf("unnamed by the tabs, %s has no heading %q: %q", page.path, head, tt.Texts())
 		}
 		bar(true)
 		after := texts()
 		if after[head] != before[head]-1 {
-			t.Errorf("under the system's bar, %s shows %q %d times, %d without it", page.path, head, after[head], before[head])
+			t.Errorf("named by the tabs, %s shows %q %d times, %d without them", page.path, head, after[head], before[head])
 		}
 		for text, n := range before {
 			if text != head && after[text] < n {
-				t.Errorf("under the system's bar, %q went with %s's heading", text, page.path)
+				t.Errorf("named by the tabs, %q went with %s's heading", text, page.path)
 			}
 		}
 	}
@@ -376,6 +374,41 @@ func TestPhoneBarsFollowTheTheme(t *testing.T) {
 			case phone && (len(got) == 0 || got[len(got)-1] != want):
 				t.Errorf("%s: the status bar %v, want %v", theme, got, want)
 			}
+		}
+	}
+}
+
+// TestPhoneTabPageHasNoTopBar shows a tab's first page with no bar over it,
+// nor a heading, as the tabs name it; a page reached from it has the way
+// back, and its heading.
+func TestPhoneTabPageHasNoTopBar(t *testing.T) {
+	asDevice(t, "android", 360, 800)
+	s := newTestShell(t)
+	tt := testerOf(t, s, 360, 800)
+	s.toTab(morePath)
+	tt.Frame()
+	if _, back := tt.Find(locales.TopbarBack()); back || !tabBarNames(s, nil) {
+		t.Errorf("More's tab shows the way back %v, its heading %v", back, !tabBarNames(s, nil))
+	}
+	show(s, tt, "/settings")
+	if _, back := tt.Find(locales.TopbarBack()); !back || tabBarNames(s, nil) {
+		t.Errorf("Settings, reached from More, shows the way back %v, its heading %v", back, !tabBarNames(s, nil))
+	}
+}
+
+// TestPhoneNote keeps of a description the value its first sentence states.
+func TestPhoneNote(t *testing.T) {
+	for in, want := range map[string]string{
+		"12 首歌曲 占用 34 MB。你播放过的歌曲无需网络即可再次播放。":                "12 首歌曲 占用 34 MB",
+		"紧凑模式可在屏幕上容纳更多行。":                                   "",
+		"12 songs take 34 MB. Songs you played play again.": "12 songs take 34 MB",
+		"0.8.0":                                 "0.8.0",
+		"100%":                                  "100%",
+		"Compact fits more rows on the screen.": "",
+		"":                                      "",
+	} {
+		if got := phoneNote(in); got != want {
+			t.Errorf("phoneNote(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

@@ -89,16 +89,15 @@ func tabOf(path string) int {
 }
 
 // usePhone lays the window out as a phone's while it is narrower than
-// phoneWidth: the phone's measures in the look, and the router's pages as
-// the system's stack of screens, under its navigation bar. A window that
-// widens takes the computer's layout again, as an iPad does from Slide
-// Over. A phone's screen stays upright (`turnScreen`). The full-screen
-// lyrics take the system's bar away while they show, to fill the screen.
+// phoneWidth, with the phone's measures in the look. The pages aren't the
+// system's stack of screens (Router.SystemStack): its navigation bar would
+// take a row over every page, a tab's too, which the tabs already name. A
+// window that widens takes the computer's layout again, as an iPad does
+// from Slide Over. A phone's screen stays upright (`turnScreen`).
 func (s *shell) usePhone(c *ui.Context) {
 	w, h := c.Size()
 	on := w < phoneWidth
 	s.phone.on = on
-	s.router.SystemStack = on && !s.stage.open
 	s.phoneLook(on)
 	if on {
 		// Fit two cover cards across even on the narrowest phones, including
@@ -125,10 +124,10 @@ func (s *shell) phoneLook(on bool) {
 }
 
 // phoneShell is the phone's layout of the main window: the page, under
-// a bar with the way back where the system shows none, the player bar,
-// and the tabs. The search box shows over the search's page.
+// a bar with the way back past a tab's first page, the player bar, and
+// the tabs. The search box shows over the search's page.
 func (s *shell) phoneShell(c *ui.Context) {
-	if !s.router.InSystemStack(c) && s.router.CanGoBack() {
+	if s.router.CanGoBack() {
 		s.phoneTopBar(c)
 	}
 	if section(s.router.Path()) == "search" {
@@ -153,9 +152,8 @@ func (s *shell) phoneGlassOverContent(c *ui.Context) bool {
 	return s.phone.on && s.set.LiquidGlass && !c.Preferences().ReduceTransparency && bottom <= 120
 }
 
-// phoneTopBar is the bar over a page that the user went to from another,
-// where the system shows no bar of its own: the way back, and once the
-// page scrolled its head away, the head, small.
+// phoneTopBar is the bar over a page that the user went to from another:
+// the way back, and once the page scrolled its head away, the head, small.
 func (s *shell) phoneTopBar(c *ui.Context) {
 	ui.Row(c.Key("phone-top")).Height(48).Shrink(0).PaddingX(8).Gap(4).AlignItems(ui.Center).Children(func() {
 		if s.iconButton(c, "back", "back", locales.TopbarBack(), false, 18).Clicked() {

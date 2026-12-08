@@ -195,8 +195,11 @@ func (s *shell) densityRow(c *ui.Context) {
 
 func init() { addSettings(colorTypeRows, 60, (*shell).sidebarRow) }
 
-// sidebarRow shows the sidebar as icons only.
+// sidebarRow shows the sidebar as icons only. A phone has no sidebar.
 func (s *shell) sidebarRow(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	s.row(c, locales.AppearanceIconsOnlySidebar(), locales.AppearanceIconsOnlySidebarDescription(), func() {
 		if s.switchOf(c.Key("collapsed"), &s.set.SidebarCollapsed).Label(locales.AppearanceIconsOnlySidebar()).Changed() {
 			s.save()
