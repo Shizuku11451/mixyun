@@ -12,3 +12,5 @@
   a page refreshes it (#63).
 - On phones, Mixyun drops off-screen artwork, GIF frames and cached calls
   when memory runs short, and turns off blur and phosphor glow (#63).
+- Settings › About can record slow frames and copy recent timing logs,
+  including whether the floating bars were using Liquid Glass (#63).

@@ -152,8 +152,9 @@ type App struct {
 	firstRun bool
 	// memory records how MixMusic uses its memory while the user asks, in
 	// the logs folder (memory.go): made at its first use.
-	memory     *diag.MemoryRecorder
-	memoryOnce sync.Once
+	memory      *diag.MemoryRecorder
+	memoryOnce  sync.Once
+	performance *diag.Performance
 
 	settings  *store.File[settings.Settings]
 	library   *library.Library

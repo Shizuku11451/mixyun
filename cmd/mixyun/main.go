@@ -94,6 +94,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if stop, err := a.StartPerformance(); err != nil {
+		log.Printf("mixyun: starting performance log: %v", err)
+	} else {
+		defer stop()
+	}
 	a.Bind()
 	mygo.App.OnSecondInstance(a.SecondInstance)
 	mygo.App.OnActivate(a.Activate)

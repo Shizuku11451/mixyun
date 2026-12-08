@@ -4257,6 +4257,15 @@
   },
   "panelUnlike": "Remove from liked songs",
   "panelUpNext": "Up next",
+  "performanceAbout": "Records frames that take at least 8 ms, with the page, the glass setting and time spent on rendering. The log stays on this device.",
+  "performanceCopied": "Recent performance log copied",
+  "performanceCopy": "Copy recent log",
+  "performanceEmpty": "No performance log yet",
+  "performanceLog": "Performance log",
+  "performanceRecord": "Record slow frames",
+  "performanceRecording": "Recording in this session.",
+  "performanceRestart": "Applies next time you open Mixyun.",
+  "performanceTitle": "Performance diagnostics",
   "phoneTabMore": "More",
   "@phoneTabMore": {
     "description": "On a phone, the last tab of the bar at the foot of the window, and the title of its page, which lists the pages the bar has no room for: Explore, Podcasts, Stats, Marketplace and Settings."

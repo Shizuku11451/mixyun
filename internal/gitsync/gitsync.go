@@ -51,7 +51,7 @@ var Parts = []string{SettingsFile, LibraryFile, PlaysFile, PositionsFile, QueueF
 var LocalSettings = []string{
 	"musicFolders", "downloadsFolder", "outputDevice", "spotifyDevice", "volume",
 	"ytdlpPath", "jsRuntime", "colorFile", "cacheSizeMb", "movingCoversMb",
-	"roomPort", "roomAddress", "overlayPort", "firstRunDone",
+	"roomPort", "roomAddress", "overlayPort", "firstRunDone", "performanceLog",
 }
 
 // MaxFileSize is the largest file that syncs: GitHub refuses files of

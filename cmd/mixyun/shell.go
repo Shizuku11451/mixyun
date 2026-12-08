@@ -21,6 +21,10 @@ func (s *shell) view(c *ui.Context) {
 	s.kept = s.svc.Downloads.Snapshot()
 	s.applyZoom(c)
 	s.usePhone(c)
+	if s.svc.System.RecordingPerformance() {
+		w, h := c.Size()
+		s.svc.System.PerformanceFrame(performancePage(s.router.Path(), s.phone.sheet), s.phoneGlassOverContent(c), w, h, s.pixelsOf())
+	}
 	// A window that turns narrow or wide drops the fold the user gave
 	// its rail.
 	if w, _ := c.Size(); (w <= narrowWidth) != s.narrow {

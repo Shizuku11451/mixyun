@@ -114,6 +114,8 @@ type Appearance struct {
 	// player bar and the now playing sheet's cover buttons (#63). Off until
 	// frame times are measured on real hardware.
 	LiquidGlass bool `json:"liquidGlass"`
+	// PerformanceLog records slow frames after the next launch.
+	PerformanceLog bool `json:"performanceLog"`
 	// Panel is the side panel beside the pages: "queue", "lyrics" or
 	// "none". Settings from before it show the queue.
 	Panel string `json:"panel"`

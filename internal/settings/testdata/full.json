@@ -21,6 +21,7 @@
   "coverBackdrop": false,
   "coverBackdropVeil": 0.7,
   "liquidGlass": true,
+  "performanceLog": true,
   "panel": "lyrics",
   "lyricsPlain": true,
   "lyricsSources": [

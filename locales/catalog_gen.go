@@ -15000,6 +15000,96 @@ func (msgs Messages) PanelUpNext() string {
 	return Catalog.Format(msgs.locale, "panelUpNext", nil)
 }
 
+// PerformanceAbout says "Records frames that take at least 8 ms, with the page, the glass setting and time spent on rendering. The log stays o…"
+// in the language the app shows.
+func PerformanceAbout() string { return In(i18n.Locale()).PerformanceAbout() }
+
+// PerformanceAbout says "Records frames that take at least 8 ms, with the page, the glass setting and time spent on rendering. The log stays o…"
+// in the language of msgs.
+func (msgs Messages) PerformanceAbout() string {
+	return Catalog.Format(msgs.locale, "performanceAbout", nil)
+}
+
+// PerformanceCopied says "Recent performance log copied"
+// in the language the app shows.
+func PerformanceCopied() string { return In(i18n.Locale()).PerformanceCopied() }
+
+// PerformanceCopied says "Recent performance log copied"
+// in the language of msgs.
+func (msgs Messages) PerformanceCopied() string {
+	return Catalog.Format(msgs.locale, "performanceCopied", nil)
+}
+
+// PerformanceCopy says "Copy recent log"
+// in the language the app shows.
+func PerformanceCopy() string { return In(i18n.Locale()).PerformanceCopy() }
+
+// PerformanceCopy says "Copy recent log"
+// in the language of msgs.
+func (msgs Messages) PerformanceCopy() string {
+	return Catalog.Format(msgs.locale, "performanceCopy", nil)
+}
+
+// PerformanceEmpty says "No performance log yet"
+// in the language the app shows.
+func PerformanceEmpty() string { return In(i18n.Locale()).PerformanceEmpty() }
+
+// PerformanceEmpty says "No performance log yet"
+// in the language of msgs.
+func (msgs Messages) PerformanceEmpty() string {
+	return Catalog.Format(msgs.locale, "performanceEmpty", nil)
+}
+
+// PerformanceLog says "Performance log"
+// in the language the app shows.
+func PerformanceLog() string { return In(i18n.Locale()).PerformanceLog() }
+
+// PerformanceLog says "Performance log"
+// in the language of msgs.
+func (msgs Messages) PerformanceLog() string {
+	return Catalog.Format(msgs.locale, "performanceLog", nil)
+}
+
+// PerformanceRecord says "Record slow frames"
+// in the language the app shows.
+func PerformanceRecord() string { return In(i18n.Locale()).PerformanceRecord() }
+
+// PerformanceRecord says "Record slow frames"
+// in the language of msgs.
+func (msgs Messages) PerformanceRecord() string {
+	return Catalog.Format(msgs.locale, "performanceRecord", nil)
+}
+
+// PerformanceRecording says "Recording in this session."
+// in the language the app shows.
+func PerformanceRecording() string { return In(i18n.Locale()).PerformanceRecording() }
+
+// PerformanceRecording says "Recording in this session."
+// in the language of msgs.
+func (msgs Messages) PerformanceRecording() string {
+	return Catalog.Format(msgs.locale, "performanceRecording", nil)
+}
+
+// PerformanceRestart says "Applies next time you open Mixyun."
+// in the language the app shows.
+func PerformanceRestart() string { return In(i18n.Locale()).PerformanceRestart() }
+
+// PerformanceRestart says "Applies next time you open Mixyun."
+// in the language of msgs.
+func (msgs Messages) PerformanceRestart() string {
+	return Catalog.Format(msgs.locale, "performanceRestart", nil)
+}
+
+// PerformanceTitle says "Performance diagnostics"
+// in the language the app shows.
+func PerformanceTitle() string { return In(i18n.Locale()).PerformanceTitle() }
+
+// PerformanceTitle says "Performance diagnostics"
+// in the language of msgs.
+func (msgs Messages) PerformanceTitle() string {
+	return Catalog.Format(msgs.locale, "performanceTitle", nil)
+}
+
 // PhoneTabMore says "More"
 // in the language the app shows.
 //
