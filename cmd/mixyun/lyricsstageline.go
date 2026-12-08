@@ -139,7 +139,7 @@ func (s *shell) stageLineView(c *ui.Context, v stageLineView) ui.Element {
 	if v.key != nil {
 		cc = c.Key(v.key)
 	}
-	col := ui.Column(cc).Padding(top, 28*v.scale, pad).Gap(0.1 * size)
+	col := ui.Column(cc).Padding(top, 28*v.scale, pad)
 	if v.ball && v.active && v.rig != nil {
 		// The line gives the ball's rig where its words lie, and the box of its
 		// column tells where the next line begins.
@@ -151,25 +151,36 @@ func (s *shell) stageLineView(c *ui.Context, v stageLineView) ui.Element {
 	}
 	opacity := col.Animate("opacity", v.opacity, stageFade)
 	blur := col.Animate("blur", v.blur*v.scale, stageFade)
-	col.Opacity(opacity)
-	if blur > 0.05 {
-		col.Blur(blur)
-		if !v.active {
-			// A line that waits holds the layer it blurred, and is not drawn
-			// again until its look changes.
-			col.Cache()
-		}
-	}
 	col.Children(func() {
-		s.stageLineText(c, v, size)
-		if v.roman != "" {
-			ui.Text(c, v.roman).Font(st.family).FontSize(0.55 * size).FontWeight(400).TextColor(stageDim)
-		}
-		if v.meaning != "" {
-			ui.Text(c, v.meaning).Font(st.family).FontSize(0.5 * size).FontWeight(400).TextColor(stageDim)
-		}
+		line := ui.Column(c).AlignSelf(ui.Start).Opacity(opacity)
+		lyricLineBlur(c, line, blur, v.active, func(text ui.Element) {
+			text.Gap(0.1 * size).Children(func() {
+				s.stageLineText(c, v, size)
+				if v.roman != "" {
+					ui.Text(c, v.roman).Font(st.family).FontSize(0.55 * size).FontWeight(400).TextColor(stageDim)
+				}
+				if v.meaning != "" {
+					ui.Text(c, v.meaning).Font(st.family).FontSize(0.5 * size).FontWeight(400).TextColor(stageDim)
+				}
+			})
+		})
 	})
 	return col
+}
+
+// lyricLineBlur keeps the source and the blurred result in separate layers.
+// MyGo applies Blur when it composites the source, so the outer Cache keeps
+// that result while opacity, scroll position or the words on another line change.
+func lyricLineBlur(c *ui.Context, line ui.Element, blur float32, active bool, draw func(ui.Element)) {
+	if blur <= 0.05 {
+		draw(line)
+		return
+	}
+	if active {
+		draw(line.Blur(blur))
+		return
+	}
+	line.Cache().Children(func() { draw(ui.Column(c).Blur(blur).Cache()) })
 }
 
 // stageLineText is the words of a line, size big. The line sung now lights

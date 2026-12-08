@@ -119,18 +119,26 @@ func (s *shell) fadeMotion() ui.ElementTransition {
 }
 
 // enterStage brings the full-screen lyrics in, rising a few DIPs as they
-// grow to their size, and fades them out quicker as they close.
-func (s *shell) enterStage(c *ui.Context, back, panel ui.Element) {
+// grow to their size. It reports while the view underneath can still show.
+func (s *shell) enterStage(c *ui.Context, back, panel ui.Element) bool {
 	k := &s.lk
 	if !k.moves() {
-		return
+		return false
 	}
 	back.Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Exit: &ui.Motion{}})
-	entered := ui.Local(panel, "entered", func() bool { return false })
+	builds := ui.Local(panel, "entry-builds", func() int { return 0 })
 	p := ui.Pose{}
-	if !*entered {
-		p, *entered = ui.Pose{Y: 8, Scale: 0.98, Fade: 1}, true
+	if *builds == 0 {
+		p = ui.Pose{Y: 8, Scale: 0.98, Fade: 1}
 		c.Invalidate()
 	}
 	panel.AnimatePose(p, k.spring(true))
+	// The pose is sampled after the build, then advances in paint-only frames.
+	// Check it again after those frames so a paused song stops drawing below.
+	entering := *builds < 2 || panel.Transitioning()
+	if entering {
+		*builds = min(*builds+1, 2)
+		c.After(100 * time.Millisecond)
+	}
+	return entering
 }
