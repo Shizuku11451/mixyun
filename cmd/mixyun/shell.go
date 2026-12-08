@@ -169,8 +169,9 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		r.Title(locales.SettingsTitle())
 		s.settingsPage(c, "", r.Query("q"))
 	case r.Match("/settings/{tab}"):
-		r.Title(locales.SettingsTitle())
+		// Named by its header: on a phone, the section's.
 		s.settingsPage(c, r.Param("tab"), r.Query("q"))
+		s.titleByHead(r)
 	case r.Match("/explore"):
 		r.Title(locales.ExploreTitle())
 		s.explorePage(c, "")

@@ -49,6 +49,10 @@ func TestPhoneSettingsList(t *testing.T) {
 	if s.router.Path() != settingsPath("playback", "") || !s.router.CanGoBack() {
 		t.Errorf("Playback's row went to %q, back %v", s.router.Path(), s.router.CanGoBack())
 	}
+	// The system's bar names the section, not the settings.
+	if got, want := s.router.Title(), s.lk.sentence(settingsTabName("playback")); got != want {
+		t.Errorf("Playback's page is named %q, want %q", got, want)
+	}
 }
 
 // TestPhoneSettingsFind finds none of On the desktop's rows, nor the global
