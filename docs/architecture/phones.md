@@ -263,7 +263,11 @@ page, a tab's too, which the tabs already name. A tab's first page shows
 no bar and no heading of its own (`tabBarNames`); a page reached from
 another has a bar of its own, in the page's colours, with the way back
 and, once a playlist's or an album's head scrolled away, the head.
-Android's back gesture takes the router back. MyGo
+Android's back gesture takes the router back. A page pulled past its
+ends bounces on Android too, as on iOS (`overscroll.go`): MyGo's Android
+stretch scales the whole page each frame, which took a phone's GPU 150 to
+480 ms a frame where scrolling takes 3, and MyGo has no setting for it,
+so `overscroll.go` sets MyGo's own variable. MyGo
 keeps the window's content inside the phone's bars and cutout, and the
 tabs reach under the home bar. The status bar's icons follow the theme:
 light over a dark one, dark over a light one (`setBarStyle`).
