@@ -174,7 +174,7 @@ Download the file for your system from the
 | Any Linux, one file | [`mixmusic-<version>-linux-<arch>.AppImage`](https://github.com/fzn0x/mixmusic/releases/latest) |
 | Any Linux, sandboxed (Flatpak) | [`mixmusic-<version>-linux-<arch>.flatpak`](https://github.com/fzn0x/mixmusic/releases/latest) |
 | Any Linux, in your home folder | [`mixmusic-<version>-linux-<arch>.tar.gz`](https://github.com/fzn0x/mixmusic/releases/latest), with `install.sh` |
-| Android 8 and later, phones | [`mixmusic-<version>-android.apk`](https://github.com/Shizuku11451/mixyun/releases/latest), or the smaller APK of your phone's chip: `-arm64-v8a.apk` or `-armeabi-v7a.apk`. The phone layout is still to come |
+| Android 8 and later, phones | [`mixyun-<version>-android.apk`](https://github.com/Shizuku11451/mixyun/releases/latest), or the smaller APK for your phone's chip (`-arm64-v8a.apk` or `-armeabi-v7a.apk`). Tap the player bar to open Now Playing, lyrics and the queue. |
 
 `<arch>` is `amd64` for x64 and `arm64` for Arm. Each release lists
 `SHA256SUMS` to check the downloads with. You don't need the files named
