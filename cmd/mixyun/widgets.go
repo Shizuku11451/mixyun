@@ -263,22 +263,20 @@ func (s *shell) pageHeader(c *ui.Context, title string, pivots []string, selecte
 	s.pageHeaderCounts(c, title, pivots, nil, selected)
 }
 
-// systemBarNames tells whether the system's bar over the page names it,
-// as on a phone, whose pages are the system's stack of screens under its
-// bar with their titles (SystemStack). Tests set it: a Tester has no
-// system's bar.
-var systemBarNames = func(s *shell, c *ui.Context) bool { return s.router.InSystemStack(c) }
+// tabBarNames tells whether the phone's tabs name the page: a tab's first
+// page, which shows no heading of its own, to keep the room for what it
+// shows. Tests set it.
+var tabBarNames = func(s *shell, c *ui.Context) bool { return s.phone.on && !s.router.CanGoBack() }
 
 // pageHeaderCounts is a page's header whose pivots count what they show:
-// counts[i], or nothing where it's below 0. Under the system's bar, which
-// names the page, it shows only the pivots: a heading of its own would say
-// the title again just under the bar (#1032).
+// counts[i], or nothing where it's below 0. On a tab's first page, which
+// the tabs name, it shows only the pivots (#1032).
 func (s *shell) pageHeaderCounts(c *ui.Context, title string, pivots []string, counts []int, selected *int) {
 	if s.headTitle == "" {
 		s.headTitle = title
 	}
 	k := &s.lk
-	if systemBarNames(s, c) {
+	if tabBarNames(s, c) {
 		if len(pivots) == 0 || selected == nil {
 			return
 		}
@@ -762,7 +760,9 @@ func (s *shell) choicesOf(c *ui.Context, key, label string, selected *int, optio
 				})
 				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 					ui.Text(c, o.title).FontSize(k.bodySize())
-					ui.Text(c, o.description).FontSize(k.smallSize()).TextColor(k.muted)
+					if !k.phone {
+						ui.Text(c, o.description).FontSize(k.smallSize()).TextColor(k.muted)
+					}
 				})
 			})
 		}

@@ -17,7 +17,8 @@ func TestPhoneSaverOnMobile(t *testing.T) {
 	s := newTestShell(t)
 	tt := testerOf(t, s, 390, 4000)
 	show(s, tt, settingsPath("playback", ""))
-	if !tt.HasText(locales.PlaybackSaverOnMobile()) || !tt.HasText(locales.PlaybackSaverOnMobileDesc()) {
+	// A phone shows the row's title, not its explanation (phoneNote).
+	if !tt.HasText(locales.PlaybackSaverOnMobile()) || tt.HasText(locales.PlaybackSaverOnMobileDesc()) {
 		t.Fatalf("a phone's Playback shows %q", tt.Texts())
 	}
 	if s.set.SaverOnMetered {
@@ -25,7 +26,8 @@ func TestPhoneSaverOnMobile(t *testing.T) {
 	}
 	// The keyboard reaches the switch, which carries the row's title.
 	label := locales.PlaybackSaverOnMobile()
-	focused := func() bool { return tt.Focused(label) && !tt.Focused(locales.PlaybackSaverOnMobileDesc()) }
+	// The next row's title tells the switch from a container of both.
+	focused := func() bool { return tt.Focused(label) && !tt.Focused(locales.CrossfadeTitle()) }
 	for i := 0; i < 200 && !focused(); i++ {
 		tt.Key(0, ui.KeyTab)
 	}

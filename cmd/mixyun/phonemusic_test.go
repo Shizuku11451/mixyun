@@ -110,7 +110,7 @@ func TestPhoneMusicFilesApp(t *testing.T) {
 	untilText(t, s, tt, "Slow Tide")
 	show(s, tt, "/settings/storage")
 	reveal(tt, s.lk.words(locales.PhoneMusicSettingsGroup()))
-	for _, want := range []string{s.lk.words(locales.PhoneMusicSettingsGroup()), locales.PhoneMusicFilesText(), dir, locales.PhoneMusicAddSongs()} {
+	for _, want := range []string{s.lk.words(locales.PhoneMusicSettingsGroup()), dir, locales.PhoneMusicAddSongs()} {
 		if _, ok := tt.Find(want); !ok {
 			t.Errorf("Settings › Storage shows no %q", want)
 		}

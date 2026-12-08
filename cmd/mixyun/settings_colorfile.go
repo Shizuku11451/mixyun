@@ -40,6 +40,10 @@ func init() { addSettings(colorTypeRows, 10, (*shell).colorFileSettings) }
 // colorFileSettings chooses where the colours come from, and tells what
 // MixMusic read of the file.
 func (s *shell) colorFileSettings(c *ui.Context) {
+	// pywal, matugen and a file of colours are a computer's (#63).
+	if onPhone {
+		return
+	}
 	sources := colorSources()
 	labels := make([]string, len(sources))
 	chosen := labels[0]

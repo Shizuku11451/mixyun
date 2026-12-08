@@ -20,18 +20,24 @@ func (s *shell) performanceSettings(c *ui.Context) {
 		return
 	}
 	s.group(c, locales.PerformanceTitle(), func() {
-		description := locales.PerformanceAbout()
+		about, status := locales.PerformanceAbout(), ""
 		switch {
 		case sys.RecordingPerformance() != s.set.PerformanceLog:
-			description += " " + locales.PerformanceRestart()
+			status = locales.PerformanceRestart()
 		case sys.RecordingPerformance():
-			description += " " + locales.PerformanceRecording()
+			status = locales.PerformanceRecording()
 		}
-		s.row(c, locales.PerformanceRecord(), description, func() {
+		// A phone, which shows no row's explanation, still says to reopen.
+		s.rowWith(c, locales.PerformanceRecord(), func() {
+			if !s.lk.phone {
+				ui.Text(c, about+" ")
+			}
+			ui.Text(c, status)
+		}, func() {
 			if s.switchOf(c.Key("performance-log"), &s.set.PerformanceLog).Label(locales.PerformanceRecord()).Changed() {
 				s.save()
 			}
-		}, "log diagnostics slow frames stutter jank 日志 卡顿 帧率")
+		}, "log diagnostics slow frames stutter jank 日志 卡顿 帧率", about)
 		s.row(c, locales.PerformanceLog(), "", func() {
 			if s.button(c, "copy-performance", locales.PerformanceCopy(), false).Clicked() {
 				go s.copyPerformance(dir)

@@ -16,12 +16,13 @@ import (
 var settingsTabs = []string{"general", "sources", "appearance", "playback", "audio", "lyrics", "content", "accounts", "storage", "desktop", "plugins", "shortcuts", "about"}
 
 // shownSettingsTabs are the sections of settingsTabs the settings show: on a
-// phone, all but On the desktop, whose rows belong to computers (#893).
+// phone, all but On the desktop, whose rows belong to computers (#893), and
+// the keyboard's shortcuts.
 func shownSettingsTabs() []string {
 	if !onPhone {
 		return settingsTabs
 	}
-	return slices.DeleteFunc(slices.Clone(settingsTabs), func(t string) bool { return t == "desktop" })
+	return slices.DeleteFunc(slices.Clone(settingsTabs), func(t string) bool { return t == "desktop" || t == "shortcuts" })
 }
 
 // settingsTabName names a section of settingsTabs, in the language shown.
@@ -386,9 +387,13 @@ func (s *shell) row(c *ui.Context, title, description string, control func(), wo
 	}
 }
 
-// rowOf builds a setting's row.
+// rowOf builds a setting's row. A phone shows only the value its
+// description states (phoneNote), not what the setting does.
 func (s *shell) rowOf(c *ui.Context, title, description string, control func()) {
 	k := &s.lk
+	if k.phone {
+		description = phoneNote(description)
+	}
 	s.settingRow(c, func(text ui.Element) {
 		text.Children(func() {
 			ui.Text(c, title).FontSize(k.bodySize())
@@ -397,6 +402,20 @@ func (s *shell) rowOf(c *ui.Context, title, description string, control func()) 
 			}
 		})
 	}, control)
+}
+
+// phoneNote is what a phone shows of a row's description: its first
+// sentence where a figure in it states a value, as the songs the cache
+// keeps and their size, or the version, and nothing of an explanation.
+// shortcut: a sentence with a figure counts as a value, whatever it says;
+// give rows a value of their own if an explanation with a figure shows.
+func phoneNote(description string) string {
+	first, _, _ := strings.Cut(description, "。")
+	first, _, _ = strings.Cut(first, ". ")
+	if !strings.ContainsAny(first, "0123456789") {
+		return ""
+	}
+	return strings.TrimSuffix(first, ".")
 }
 
 // settingRow lays a row of the settings out: its text, which text builds
@@ -469,8 +488,12 @@ func (s *shell) rowWith(c *ui.Context, title string, describe, control func(), w
 	})
 }
 
-// hint is a muted paragraph among a group's rows.
+// hint is a muted paragraph among a group's rows, which a phone leaves
+// out, to keep its settings short.
 func (s *shell) hint(c *ui.Context, text string) {
+	if s.lk.phone {
+		return
+	}
 	s.found(c, "", text, func() {
 		ui.Text(c, text).FontSize(s.lk.smallSize()).TextColor(s.lk.muted).Padding(12, 0).MaxWidth(720)
 	})
