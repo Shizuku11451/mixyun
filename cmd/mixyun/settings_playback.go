@@ -31,12 +31,19 @@ func (s *shell) spotifyTrackSettings(c *ui.Context) {
 			here = locales.PlaybackSpotifyNoWebKit()
 		}
 		modes := []settings.SpotifyPlayback{settings.SpotifyPlaybackHere, settings.SpotifyPlaybackConnect, settings.SpotifyPlaybackMatch}
-		mode := slices.Index(modes, s.set.SpotifyPlayback)
-		if s.choices(c, "spotify-mode", locales.PlaybackHowSpotifyPlays(), &mode, []choice{
+		choices := []choice{
 			{k.words(locales.PlaybackFromSpotify()), here, !spotifyPlaysHere},
 			{k.words(locales.PlaybackOnConnect()), locales.PlaybackOnConnectDesc(), false},
 			{k.words(locales.PlaybackFromYouTube()), locales.PlaybackFromYouTubeDesc(), false},
-		}) {
+		}
+		if onPhone {
+			// A phone plays Spotify in the Spotify app or on a Spotify Connect
+			// device (#899), never itself: a computer's reason, its webview,
+			// isn't a phone's, and named WebKitGTK on Android (#1048).
+			modes, choices = modes[1:], choices[1:]
+		}
+		mode := slices.Index(modes, s.set.SpotifyPlayback)
+		if s.choices(c, "spotify-mode", locales.PlaybackHowSpotifyPlays(), &mode, choices) {
 			s.set.SpotifyPlayback = modes[mode]
 			s.save()
 		}
@@ -135,6 +142,22 @@ func (s *shell) qualityRow(c *ui.Context) {
 			s.save()
 		}
 	}, "best bitrate")
+}
+
+func init() { addSettings(soundRows, 12, (*shell).saverOnMobileRow) }
+
+// saverOnMobileRow, on a phone or a tablet, streams at data saver's
+// quality over mobile data (#914), as the user asks: a computer's Quality
+// alone says.
+func (s *shell) saverOnMobileRow(c *ui.Context) {
+	if !onPhone {
+		return
+	}
+	s.row(c, locales.PlaybackSaverOnMobile(), locales.PlaybackSaverOnMobileDesc(), func() {
+		if s.switchOf(c.Key("saver-on-mobile"), &s.set.SaverOnMetered).Label(locales.PlaybackSaverOnMobile()).Changed() {
+			s.save()
+		}
+	}, "cellular metered")
 }
 
 func init() { addSettings(soundRows, 60, (*shell).autoplayRow) }

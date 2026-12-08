@@ -41,7 +41,7 @@ func librarySectionLabel(id string) string {
 	case "downloads":
 		return locales.RailDownloads()
 	case "computer":
-		return locales.LibraryOnThisComputer()
+		return onThisDevice()
 	case "history":
 		return locales.LibraryHistory()
 	case "disliked":

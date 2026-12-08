@@ -218,6 +218,7 @@ Music videos can show their picture on the now playing page, in place of the cov
 - It's fetched as it plays, about 3 MB a minute at 360p, and under 1 MB with data saver. Nothing is fetched while it's paused or not shown: on another page, with the window hidden or minimized, or with the mini player open.
 - While your system asks for less motion, a button on the cover plays the picture.
 - A web view runs beside MixMusic while pictures show, which takes memory until a minute after the last one.
+- On a phone, the picture shows in the now playing sheet, in place of its cover; on a tablet in two panes or wider, on the now playing page, as on a computer.
 
 ## Moving covers
 
@@ -229,7 +230,7 @@ A cover that's a GIF can move. Turn on "Show moving covers" in Settings › Cont
 - **What it costs:** a GIF is read once, and its frames are drawn as they come due, with no web view. A GIF of 60 frames of 600 pixels square, the largest a mix keeps, takes about 22 MB while its page shows, and about half a millisecond of the processor a frame. A GIF no page showed for half a minute is let go.
 - **The picture of music videos** shows in place of the cover, moving or not, while it plays.
 
-Albums' own moving covers, the short clips that loop in place of their cover, wait for a source of them to be chosen. Once one is, they loop muted in the sleeve, in a loop mode of the picture of music videos, and keep in **Moving covers kept**, in Settings › Storage › Offline cache.
+Albums' own moving covers, the short clips that loop in place of their cover, wait for a source of them to be chosen. Once one is, they loop muted in the sleeve, or in a phone's now playing sheet, in a loop mode of the picture of music videos, and keep in **Moving covers kept**, in Settings › Storage › Offline cache.
 
 ## The output device
 
@@ -273,6 +274,7 @@ Quality, in Settings › Playback › Sound, chooses between best and data saver
 - **Data saver** plays the smallest audio YouTube offers for each track, and a live stream's 22 kHz stream. For the few videos that also come in YouTube's stable-volume version, which is no smaller and squeezes the sound, it plays the original.
 - The picture of music videos takes its lowest quality.
 - [Downloads](library.md#how-they-download) take the quality chosen here.
+- **Data saver on mobile data**, on a phone or a tablet, plays at data saver's quality over mobile data, or a metered Wi-Fi, whatever Quality says, and at Quality's again on Wi-Fi. It is off at first.
 
 ## Play audio as your account
 

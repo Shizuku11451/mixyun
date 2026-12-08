@@ -1056,6 +1056,40 @@ func (msgs Messages) AccountSettingsSpotifyUsers() string {
 	return Catalog.Format(msgs.locale, "accountSettingsSpotifyUsers", nil)
 }
 
+// AccountSettingsSpotifyWindowClosed says "The Spotify sign-in window closed before signing in."
+// in the language the app shows.
+//
+// Why signing in to Spotify in Mixyun's window failed when the user closed
+// the window early, in Settings › Accounts.
+func AccountSettingsSpotifyWindowClosed() string {
+	return In(i18n.Locale()).AccountSettingsSpotifyWindowClosed()
+}
+
+// AccountSettingsSpotifyWindowClosed says "The Spotify sign-in window closed before signing in."
+// in the language of msgs.
+//
+// Why signing in to Spotify in Mixyun's window failed when the user closed
+// the window early, in Settings › Accounts.
+func (msgs Messages) AccountSettingsSpotifyWindowClosed() string {
+	return Catalog.Format(msgs.locale, "accountSettingsSpotifyWindowClosed", nil)
+}
+
+// AccountSettingsSpotifyWindowTitle says "Sign in to Spotify"
+// in the language the app shows.
+//
+// The title of the window in which the user signs in to Spotify.
+func AccountSettingsSpotifyWindowTitle() string {
+	return In(i18n.Locale()).AccountSettingsSpotifyWindowTitle()
+}
+
+// AccountSettingsSpotifyWindowTitle says "Sign in to Spotify"
+// in the language of msgs.
+//
+// The title of the window in which the user signs in to Spotify.
+func (msgs Messages) AccountSettingsSpotifyWindowTitle() string {
+	return Catalog.Format(msgs.locale, "accountSettingsSpotifyWindowTitle", nil)
+}
+
 // AccountSettingsWaitingBrowser says "waiting for the browser…"
 // in the language the app shows.
 func AccountSettingsWaitingBrowser() string { return In(i18n.Locale()).AccountSettingsWaitingBrowser() }
@@ -6088,6 +6122,42 @@ func (msgs Messages) DownloadSettingsMeteredDesc() string {
 	return Catalog.Format(msgs.locale, "downloadSettingsMeteredDesc", nil)
 }
 
+// DownloadSettingsMobileData says "Download on mobile data"
+// in the language the app shows.
+//
+// On a phone or a tablet, the switch of Settings › Storage › Downloads
+// that lets downloads go on over mobile data, as downloadSettingsMetered on
+// a computer.
+func DownloadSettingsMobileData() string { return In(i18n.Locale()).DownloadSettingsMobileData() }
+
+// DownloadSettingsMobileData says "Download on mobile data"
+// in the language of msgs.
+//
+// On a phone or a tablet, the switch of Settings › Storage › Downloads
+// that lets downloads go on over mobile data, as downloadSettingsMetered on
+// a computer.
+func (msgs Messages) DownloadSettingsMobileData() string {
+	return Catalog.Format(msgs.locale, "downloadSettingsMobileData", nil)
+}
+
+// DownloadSettingsMobileDataDesc says "Off: downloads wait for Wi-Fi, and use none of your mobile data, nor a metered Wi-Fi's."
+// in the language the app shows.
+//
+// On a phone or a tablet, under the switch that lets downloads go on over
+// mobile data.
+func DownloadSettingsMobileDataDesc() string {
+	return In(i18n.Locale()).DownloadSettingsMobileDataDesc()
+}
+
+// DownloadSettingsMobileDataDesc says "Off: downloads wait for Wi-Fi, and use none of your mobile data, nor a metered Wi-Fi's."
+// in the language of msgs.
+//
+// On a phone or a tablet, under the switch that lets downloads go on over
+// mobile data.
+func (msgs Messages) DownloadSettingsMobileDataDesc() string {
+	return Catalog.Format(msgs.locale, "downloadSettingsMobileDataDesc", nil)
+}
+
 // DownloadSettingsMoving says "Moving the downloads"
 // in the language the app shows.
 func DownloadSettingsMoving() string { return In(i18n.Locale()).DownloadSettingsMoving() }
@@ -9960,6 +10030,22 @@ func (msgs Messages) LibraryOnThisComputer() string {
 	return Catalog.Format(msgs.locale, "libraryOnThisComputer", nil)
 }
 
+// LibraryOnThisDevice says "On this device"
+// in the language the app shows.
+//
+// Pivot and shelf title, on a phone or a tablet, for the music in the
+// device's own folder, as libraryOnThisComputer says on a computer.
+func LibraryOnThisDevice() string { return In(i18n.Locale()).LibraryOnThisDevice() }
+
+// LibraryOnThisDevice says "On this device"
+// in the language of msgs.
+//
+// Pivot and shelf title, on a phone or a tablet, for the music in the
+// device's own folder, as libraryOnThisComputer says on a computer.
+func (msgs Messages) LibraryOnThisDevice() string {
+	return Catalog.Format(msgs.locale, "libraryOnThisDevice", nil)
+}
+
 // LibraryOpenOn says "Open on {source}"
 // in the language the app shows.
 //
@@ -12386,6 +12472,22 @@ func (msgs Messages) LyricsShareHint() string {
 	return Catalog.Format(msgs.locale, "lyricsShareHint", nil)
 }
 
+// LyricsShareHintTap says "Tap the lines to share."
+// in the language the app shows.
+//
+// On a phone or a tablet, above the lyrics while the user chooses the lines
+// to share, as lyricsShareHint says on a computer.
+func LyricsShareHintTap() string { return In(i18n.Locale()).LyricsShareHintTap() }
+
+// LyricsShareHintTap says "Tap the lines to share."
+// in the language of msgs.
+//
+// On a phone or a tablet, above the lyrics while the user chooses the lines
+// to share, as lyricsShareHint says on a computer.
+func (msgs Messages) LyricsShareHintTap() string {
+	return Catalog.Format(msgs.locale, "lyricsShareHintTap", nil)
+}
+
 // LyricsShareLines says "share lines"
 // in the language the app shows.
 func LyricsShareLines() string { return In(i18n.Locale()).LyricsShareLines() }
@@ -12404,6 +12506,44 @@ func LyricsShareSave() string { return In(i18n.Locale()).LyricsShareSave() }
 // in the language of msgs.
 func (msgs Messages) LyricsShareSave() string {
 	return Catalog.Format(msgs.locale, "lyricsShareSave", nil)
+}
+
+// LyricsShareSend says "share image"
+// in the language the app shows.
+//
+// On a phone or a tablet, the button that opens the system's share sheet
+// with a square image of the lyrics' lines chosen, or of a recap of what
+// the user listened to, as lyricsShareSave and recapSaveImage save it on a
+// computer.
+func LyricsShareSend() string { return In(i18n.Locale()).LyricsShareSend() }
+
+// LyricsShareSend says "share image"
+// in the language of msgs.
+//
+// On a phone or a tablet, the button that opens the system's share sheet
+// with a square image of the lyrics' lines chosen, or of a recap of what
+// the user listened to, as lyricsShareSave and recapSaveImage save it on a
+// computer.
+func (msgs Messages) LyricsShareSend() string {
+	return Catalog.Format(msgs.locale, "lyricsShareSend", nil)
+}
+
+// LyricsShareSendStory says "share for a story"
+// in the language the app shows.
+//
+// On a phone or a tablet, the button that opens the system's share sheet
+// with a tall image for a story, of the lyrics' lines chosen or of a recap,
+// as lyricsShareStory and recapSaveStory save it on a computer.
+func LyricsShareSendStory() string { return In(i18n.Locale()).LyricsShareSendStory() }
+
+// LyricsShareSendStory says "share for a story"
+// in the language of msgs.
+//
+// On a phone or a tablet, the button that opens the system's share sheet
+// with a tall image for a story, of the lyrics' lines chosen or of a recap,
+// as lyricsShareStory and recapSaveStory save it on a computer.
+func (msgs Messages) LyricsShareSendStory() string {
+	return Catalog.Format(msgs.locale, "lyricsShareSendStory", nil)
 }
 
 // LyricsShareStory says "save for a story"
@@ -15090,6 +15230,160 @@ func (msgs Messages) PerformanceTitle() string {
 	return Catalog.Format(msgs.locale, "performanceTitle", nil)
 }
 
+// PhoneMusicAddSongs says "add songs"
+// in the language the app shows.
+//
+// Button, lowercase as the other buttons, on iPhone and iPad: picks songs
+// with the system's picker and copies them into Mixyun's folder.
+func PhoneMusicAddSongs() string { return In(i18n.Locale()).PhoneMusicAddSongs() }
+
+// PhoneMusicAddSongs says "add songs"
+// in the language of msgs.
+//
+// Button, lowercase as the other buttons, on iPhone and iPad: picks songs
+// with the system's picker and copies them into Mixyun's folder.
+func (msgs Messages) PhoneMusicAddSongs() string {
+	return Catalog.Format(msgs.locale, "phoneMusicAddSongs", nil)
+}
+
+// PhoneMusicAdded says "{count, plural, one {Added # song} other {Added # songs}}"
+// in the language the app shows.
+//
+// Notice once songs were copied into Mixyun's folder on an iPhone or iPad.
+func PhoneMusicAdded(count int) string { return In(i18n.Locale()).PhoneMusicAdded(count) }
+
+// PhoneMusicAdded says "{count, plural, one {Added # song} other {Added # songs}}"
+// in the language of msgs.
+//
+// Notice once songs were copied into Mixyun's folder on an iPhone or iPad.
+func (msgs Messages) PhoneMusicAdded(count int) string {
+	return Catalog.Format(msgs.locale, "phoneMusicAdded", map[string]any{"count": count})
+}
+
+// PhoneMusicAllow says "allow"
+// in the language the app shows.
+//
+// Button, lowercase as the other buttons, on Android: shows Android's
+// prompt to let Mixyun read the songs on the device.
+func PhoneMusicAllow() string { return In(i18n.Locale()).PhoneMusicAllow() }
+
+// PhoneMusicAllow says "allow"
+// in the language of msgs.
+//
+// Button, lowercase as the other buttons, on Android: shows Android's
+// prompt to let Mixyun read the songs on the device.
+func (msgs Messages) PhoneMusicAllow() string {
+	return Catalog.Format(msgs.locale, "phoneMusicAllow", nil)
+}
+
+// PhoneMusicAllowText says "Let Mixyun read the songs in the Music folder of this device, and they play here, beside Spotify, YouTube Music and N…"
+// in the language the app shows.
+//
+// On Android, before the user let Mixyun read the songs on the device:
+// under the title of Library › On this device, and in Settings ›
+// Storage.
+func PhoneMusicAllowText() string { return In(i18n.Locale()).PhoneMusicAllowText() }
+
+// PhoneMusicAllowText says "Let Mixyun read the songs in the Music folder of this device, and they play here, beside Spotify, YouTube Music and N…"
+// in the language of msgs.
+//
+// On Android, before the user let Mixyun read the songs on the device:
+// under the title of Library › On this device, and in Settings ›
+// Storage.
+func (msgs Messages) PhoneMusicAllowText() string {
+	return Catalog.Format(msgs.locale, "phoneMusicAllowText", nil)
+}
+
+// PhoneMusicAndroidText says "The songs in the Music folder of this device play here: copy some there from a computer, or with another app. MP3, FL…"
+// in the language the app shows.
+//
+// On Android, once Mixyun may read the songs: where they come from, under
+// the title of an empty Library › On this device, and in Settings ›
+// Storage.
+func PhoneMusicAndroidText() string { return In(i18n.Locale()).PhoneMusicAndroidText() }
+
+// PhoneMusicAndroidText says "The songs in the Music folder of this device play here: copy some there from a computer, or with another app. MP3, FL…"
+// in the language of msgs.
+//
+// On Android, once Mixyun may read the songs: where they come from, under
+// the title of an empty Library › On this device, and in Settings ›
+// Storage.
+func (msgs Messages) PhoneMusicAndroidText() string {
+	return Catalog.Format(msgs.locale, "phoneMusicAndroidText", nil)
+}
+
+// PhoneMusicDenied says "Android doesn't let Mixyun read the songs. Allow it in Android's Settings › Apps › Mixyun › Permissions."
+// in the language the app shows.
+//
+// Notice on Android when the user turned down the permission to read the
+// songs. The path is Android's own Settings app: use the names Android
+// shows in the language.
+func PhoneMusicDenied() string { return In(i18n.Locale()).PhoneMusicDenied() }
+
+// PhoneMusicDenied says "Android doesn't let Mixyun read the songs. Allow it in Android's Settings › Apps › Mixyun › Permissions."
+// in the language of msgs.
+//
+// Notice on Android when the user turned down the permission to read the
+// songs. The path is Android's own Settings app: use the names Android
+// shows in the language.
+func (msgs Messages) PhoneMusicDenied() string {
+	return Catalog.Format(msgs.locale, "phoneMusicDenied", nil)
+}
+
+// PhoneMusicEmptyTitle says "Nothing on this device yet"
+// in the language the app shows.
+//
+// Title of Library › On this device on a phone or a tablet while it holds
+// no song.
+func PhoneMusicEmptyTitle() string { return In(i18n.Locale()).PhoneMusicEmptyTitle() }
+
+// PhoneMusicEmptyTitle says "Nothing on this device yet"
+// in the language of msgs.
+//
+// Title of Library › On this device on a phone or a tablet while it holds
+// no song.
+func (msgs Messages) PhoneMusicEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "phoneMusicEmptyTitle", nil)
+}
+
+// PhoneMusicFilesText says "The songs in Mixyun's folder in the Files app play here: add some there, under On My iPhone or On My iPad, or here. M…"
+// in the language the app shows.
+//
+// On iPhone and iPad: where the songs come from, under the title of an
+// empty Library › On this device, and in Settings › Storage. "Files",
+// "On My iPhone" and "On My iPad" are the names Apple's Files app shows:
+// use those it shows in the language.
+func PhoneMusicFilesText() string { return In(i18n.Locale()).PhoneMusicFilesText() }
+
+// PhoneMusicFilesText says "The songs in Mixyun's folder in the Files app play here: add some there, under On My iPhone or On My iPad, or here. M…"
+// in the language of msgs.
+//
+// On iPhone and iPad: where the songs come from, under the title of an
+// empty Library › On this device, and in Settings › Storage. "Files",
+// "On My iPhone" and "On My iPad" are the names Apple's Files app shows:
+// use those it shows in the language.
+func (msgs Messages) PhoneMusicFilesText() string {
+	return Catalog.Format(msgs.locale, "phoneMusicFilesText", nil)
+}
+
+// PhoneMusicSettingsGroup says "Music on this device"
+// in the language the app shows.
+//
+// Title of the group of Settings › Storage, on a phone or a tablet, for
+// the songs in the device's own folder, as computerSettingsGroup is on a
+// computer.
+func PhoneMusicSettingsGroup() string { return In(i18n.Locale()).PhoneMusicSettingsGroup() }
+
+// PhoneMusicSettingsGroup says "Music on this device"
+// in the language of msgs.
+//
+// Title of the group of Settings › Storage, on a phone or a tablet, for
+// the songs in the device's own folder, as computerSettingsGroup is on a
+// computer.
+func (msgs Messages) PhoneMusicSettingsGroup() string {
+	return Catalog.Format(msgs.locale, "phoneMusicSettingsGroup", nil)
+}
+
 // PhoneTabMore says "More"
 // in the language the app shows.
 //
@@ -15348,6 +15642,36 @@ func PlaybackQualitySaver() string { return In(i18n.Locale()).PlaybackQualitySav
 // in the language of msgs.
 func (msgs Messages) PlaybackQualitySaver() string {
 	return Catalog.Format(msgs.locale, "playbackQualitySaver", nil)
+}
+
+// PlaybackSaverOnMobile says "Data saver on mobile data"
+// in the language the app shows.
+//
+// On a phone or a tablet, the switch of Settings › Playback that streams
+// at data saver's quality over mobile data, beside the Quality setting.
+func PlaybackSaverOnMobile() string { return In(i18n.Locale()).PlaybackSaverOnMobile() }
+
+// PlaybackSaverOnMobile says "Data saver on mobile data"
+// in the language of msgs.
+//
+// On a phone or a tablet, the switch of Settings › Playback that streams
+// at data saver's quality over mobile data, beside the Quality setting.
+func (msgs Messages) PlaybackSaverOnMobile() string {
+	return Catalog.Format(msgs.locale, "playbackSaverOnMobile", nil)
+}
+
+// PlaybackSaverOnMobileDesc says "On mobile data, or a metered Wi-Fi, songs and music videos play at data saver's quality, whatever Quality says; NetEa…"
+// in the language the app shows.
+//
+// Under the switch that streams at data saver's quality over mobile data.
+func PlaybackSaverOnMobileDesc() string { return In(i18n.Locale()).PlaybackSaverOnMobileDesc() }
+
+// PlaybackSaverOnMobileDesc says "On mobile data, or a metered Wi-Fi, songs and music videos play at data saver's quality, whatever Quality says; NetEa…"
+// in the language of msgs.
+//
+// Under the switch that streams at data saver's quality over mobile data.
+func (msgs Messages) PlaybackSaverOnMobileDesc() string {
+	return Catalog.Format(msgs.locale, "playbackSaverOnMobileDesc", nil)
 }
 
 // PlaybackSignInAgain says "sign in again"
@@ -19870,6 +20194,78 @@ func (msgs Messages) ShareSaved(file string) string {
 	return Catalog.Format(msgs.locale, "shareSaved", map[string]any{"file": file})
 }
 
+// ShareSendImage says "Share image…"
+// in the language the app shows.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with a square image of a song, an album or a
+// playlist, as shareSaveImage saves it on a computer.
+func ShareSendImage() string { return In(i18n.Locale()).ShareSendImage() }
+
+// ShareSendImage says "Share image…"
+// in the language of msgs.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with a square image of a song, an album or a
+// playlist, as shareSaveImage saves it on a computer.
+func (msgs Messages) ShareSendImage() string {
+	return Catalog.Format(msgs.locale, "shareSendImage", nil)
+}
+
+// ShareSendLink says "Share link…"
+// in the language the app shows.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with the link of a song, an album or a playlist, as
+// shareCopyLink copies it on a computer.
+func ShareSendLink() string { return In(i18n.Locale()).ShareSendLink() }
+
+// ShareSendLink says "Share link…"
+// in the language of msgs.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with the link of a song, an album or a playlist, as
+// shareCopyLink copies it on a computer.
+func (msgs Messages) ShareSendLink() string {
+	return Catalog.Format(msgs.locale, "shareSendLink", nil)
+}
+
+// ShareSendOn says "Share the link on {service}…"
+// in the language the app shows.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with the link to its page on the service named
+// {service}, as shareCopyOn copies it on a computer.
+func ShareSendOn(service string) string { return In(i18n.Locale()).ShareSendOn(service) }
+
+// ShareSendOn says "Share the link on {service}…"
+// in the language of msgs.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with the link to its page on the service named
+// {service}, as shareCopyOn copies it on a computer.
+func (msgs Messages) ShareSendOn(service string) string {
+	return Catalog.Format(msgs.locale, "shareSendOn", map[string]any{"service": service})
+}
+
+// ShareSendStory says "Share image for a story…"
+// in the language the app shows.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with a tall image for a story, as shareSaveStory
+// saves it on a computer.
+func ShareSendStory() string { return In(i18n.Locale()).ShareSendStory() }
+
+// ShareSendStory says "Share image for a story…"
+// in the language of msgs.
+//
+// On a phone or a tablet, the item of the Share menu that opens the
+// system's share sheet with a tall image for a story, as shareSaveStory
+// saves it on a computer.
+func (msgs Messages) ShareSendStory() string {
+	return Catalog.Format(msgs.locale, "shareSendStory", nil)
+}
+
 // ShellGoHome says "go home"
 // in the language the app shows.
 func ShellGoHome() string { return In(i18n.Locale()).ShellGoHome() }
@@ -21240,6 +21636,26 @@ func SurroundTitle() string { return In(i18n.Locale()).SurroundTitle() }
 // in the language of msgs.
 func (msgs Messages) SurroundTitle() string {
 	return Catalog.Format(msgs.locale, "surroundTitle", nil)
+}
+
+// SwipeUnlike says "Unlike"
+// in the language the app shows.
+//
+// On a phone or a tablet, the short button a finger reveals by swiping a
+// liked song's row to the right, which takes the song out of the liked
+// songs, as playerLike likes one. It is 80 points wide: keep it to a word
+// or two.
+func SwipeUnlike() string { return In(i18n.Locale()).SwipeUnlike() }
+
+// SwipeUnlike says "Unlike"
+// in the language of msgs.
+//
+// On a phone or a tablet, the short button a finger reveals by swiping a
+// liked song's row to the right, which takes the song out of the liked
+// songs, as playerLike likes one. It is 80 points wide: keep it to a word
+// or two.
+func (msgs Messages) SwipeUnlike() string {
+	return Catalog.Format(msgs.locale, "swipeUnlike", nil)
 }
 
 // SyncChecking says "checking…"

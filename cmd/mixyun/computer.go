@@ -47,6 +47,10 @@ func (s *shell) computerLibrary(c *ui.Context) {
 	lf := s.svc.LocalFiles
 	st := lf.Status()
 	tracks := lf.Tracks()
+	if len(tracks) == 0 && onPhone {
+		s.phoneMusicEmpty(c, st)
+		return
+	}
 	if len(tracks) == 0 {
 		title, text := locales.ComputerEmptyTitle(), locales.ComputerEmptyText()
 		switch {
@@ -143,13 +147,13 @@ func (s *shell) computerResults(c *ui.Context, q, pivot string) {
 		if pivot == "all" {
 			tracks = tracks[:min(len(tracks), 5)]
 		}
-		s.sectionTitle(c, locales.LibraryOnThisComputer())
+		s.sectionTitle(c, onThisDevice())
 		ui.Column(c).Margin(0, 0, 48).Children(func() {
 			s.trackList(c, "computer-results", tracks, trackListOptions{art: true, album: true})
 		})
 	case "albums":
 		if len(found.Albums) > 0 {
-			s.shelf(c, "computer-albums", locales.LibraryOnThisComputer(), func() {
+			s.shelf(c, "computer-albums", onThisDevice(), func() {
 				for i, a := range found.Albums {
 					s.albumTile(c, "computer-album-"+count(i), a)
 				}
@@ -157,7 +161,7 @@ func (s *shell) computerResults(c *ui.Context, q, pivot string) {
 		}
 	case "artists":
 		if len(found.Artists) > 0 {
-			s.shelf(c, "computer-artists", locales.LibraryOnThisComputer(), func() {
+			s.shelf(c, "computer-artists", onThisDevice(), func() {
 				for i, a := range found.Artists {
 					s.artistTile(c, "computer-artist-"+count(i), a)
 				}
@@ -192,6 +196,11 @@ func init() { addSettings("storage", 30, (*shell).computerSettings) }
 // many files MixMusic skipped and how many of the folders in it can't be
 // read, a way to add one, to remove one, and to read them again.
 func (s *shell) computerSettings(c *ui.Context) {
+	if onPhone {
+		// A phone's one folder, which the user doesn't choose (#902).
+		s.phoneMusicSettings(c)
+		return
+	}
 	k := &s.lk
 	st := s.svc.LocalFiles.Status()
 	s.group(c, locales.ComputerSettingsGroup(), func() {

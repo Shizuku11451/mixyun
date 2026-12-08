@@ -12,6 +12,7 @@ import (
 
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/internal/netease"
+	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/internal/stream"
 	"github.com/fzn0x/mixmusic/internal/youtube"
 )
@@ -29,6 +30,16 @@ func neteaseLevel(q stream.Quality) string {
 		return "standard"
 	}
 	return "lossless"
+}
+
+// neteaseLevelNow is neteaseLevel, but when data saver comes only of the
+// metered connection (SaverOnMetered), as a phone's mobile data, NetEase
+// drops one step from lossless: 320 kbit/s, not 128.
+func (a *App) neteaseLevelNow(q stream.Quality) string {
+	if q == stream.QualitySaver && a.settings.Get().Quality != settings.QualitySaver {
+		return "exhigh"
+	}
+	return neteaseLevel(q)
 }
 
 // NetEaseAccount is the state of the NetEase Cloud Music account.
@@ -212,7 +223,7 @@ func (s *Accounts) NetEaseQRCheck(ctx context.Context, key string) (netease.QRSt
 // neteaseStream finds the audio of a song in quality, as the resolver
 // asks.
 func (a *App) neteaseStream(ctx context.Context, songID string, quality stream.Quality) (stream.Stream, error) {
-	level := neteaseLevel(quality)
+	level := a.neteaseLevelNow(quality)
 	au, err := a.netease.SongAudio(ctx, songID, level)
 	if errors.Is(err, netease.ErrUnavailable) && level == "lossless" {
 		// Unchecked that NetEase gives less to an account that may not

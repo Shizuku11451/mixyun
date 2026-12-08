@@ -127,7 +127,10 @@ On a phone, MixMusic starts without what belongs to computers (#885):
   macOS's menu bar and the keypad's + leave phones out by themselves.
 - The downloads go in the app's own data folder (`defaultDownloadsDir`):
   Application Support on iOS, the app's files on Android, never the cache,
-  which the system clears.
+  which the system clears. They wait for Wi-Fi at first (upstream #905):
+  a phone's mobile data is a metered connection to MyGo (`mygo.Network`),
+  which the downloads wait out unless `DownloadOnMetered` lets them, and
+  the setting says mobile data there.
 
 MyGo's single instance lock takes a Unix socket in the temporary folder,
 with a lock file beside it. Android's is the app's cache, where it works as
@@ -163,12 +166,40 @@ yt-dlp, so phones turn them off, whatever the settings say, and hide
 their rows, the tools' group of Settings › Playback, and Home's word of
 a yt-dlp to install.
 
+Data saver on mobile data (#914, `SaverOnMetered`), a switch of a phone's
+Settings › Playback, off at first, has the streams and the picture of
+music videos take data saver's quality while the connection is metered,
+as MyGo's `Network` tells it, whatever Quality says (`streamQuality`): the
+resolver's quality follows the settings (`apply`) and the network
+(`setMetered`). The moving covers' clips wait out a metered connection
+already.
+
+Spotify's sign-in through the developer API (#899) opens Spotify's page in
+a window of MixMusic on a phone (`internal/app/spotifyphone.go`), not in the
+browser, which would take the user out of MixMusic, and would land
+Spotify's way back, its redirect to `http://127.0.0.1:47823/callback`, in
+the browser. The window's `OnWillNavigate` catches that redirect as it
+starts, cancels it, and hands it to the listener of `spotify.Auth.Login`
+over the loopback, with no proxy: the window never loads the page, whose
+plain HTTP a phone's web view may refuse. Closing the window first ends
+the sign-in at once. Spotify tracks play on Spotify Connect there, as on
+Linux: only Windows and macOS decrypt them in MixMusic.
+
 Phones don't relaunch an app. `mygo.App.Relaunch` and `Quit` stop MyGo's
 loop there, and MixMusic shows nothing until the system ends it. Relaunch
 then starts the process's executable again, which iOS refuses, and which
 on Android is the system's `app_process`, not MixMusic. So nothing on a
 phone may offer a restart: Backups are in Settings › On the desktop, which
 phones leave out (#893), and updates install nothing there (#906).
+
+Share sends through the system's share sheet on a phone or a tablet
+(#911, `mygo.Share`): in the menu of a song, an album or a playlist, Share
+link… opens it with the link, where a computer copies it, and Share
+image… with the card's PNG, which MixMusic draws into the temporary folder
+(`sendCard`), where a computer asks where to save it (`keepCard`). The
+sheet saves the image, or sends it on. The lyrics' lines and the recap
+share their images the same way, and a phone's user taps the lines to
+share.
 
 Phones leave out the settings and commands of what belongs to computers
 (#893). Settings has no On the desktop section (`shownSettingsTabs`), so
@@ -202,6 +233,13 @@ shows, and so does the play circle of each tile that plays: the queue's
 buttons of a song's tile stay in its menu. A page pulls to refresh with
 MyGo's `PullToRefresh` (`touchPull`), the system's own indicator, in place
 of the strip a wheel or a touchpad pulls on computers.
+
+A tick plays under the finger (#910, `haptics.go`), through MyGo's
+`Haptics`: UIKit's feedback generators on iOS and Android's haptic
+constants, as the user's settings allow. A track liked plays a light
+impact, and one no longer liked, or a row of the queue that drops in its
+new place, a selection's tick. iPads have no haptics, and computers play
+nothing (`tick`).
 
 A phone never quits an app either: the user leaves it, and the system may
 end it in the background without a word, so that the handlers of a quit
@@ -240,12 +278,23 @@ bar or side panel:
   the queue (`queueEntries`, the queue panel's list). A swipe down, a tap
   above it, back and its button close it, and so does a link in it that
   shows another page, as an artist's, or a window that widens past a
-  phone's.
+  phone's. It shows the picture of the music video that plays, or the
+  clip of the album that loops, in place of the cover, as the now playing
+  page does (`sheetSleeve`, #904), under the box that keeps the finger
+  from the page and opens the track's menu. The picture's page may play
+  what Mixyun starts (`AutoplayAllow`): phones' web views play nothing a
+  page starts by itself otherwise. Android's WebView serves the app's
+  schemes at `https://<scheme>.localhost`, where the streams' addresses go
+  there (`schemeURLOn`): the engine reads an address by its path alone.
 - Along the foot, MyGo's `mobile.BottomBar` with Home, Search, Library and
   More. More lists the rail's other pages, with Podcasts. A tab starts the
   history afresh at its page, as phones' tabs do. A page any tab reaches,
   as an album's, keeps lit the tab it was reached from.
 - Search shows the search box over its page.
+- A finger swipes a track's row aside (#912, `trackSwipes`, MyGo's
+  `mobile.SwipeRow`): to the right, Like, or Unlike for a song liked; to
+  the left, Play next and Add to queue. The row closes after its action.
+  While tracks are picked, rows don't swipe, as a tap picks them.
 - Each text field brings the keyboard of the text it takes (#903,
   `keyboards.go`): the search box the Search key and no corrections;
   keys, tokens, IDs and paths no corrections and no capitals; addresses the
@@ -277,7 +326,12 @@ iPhones alike, as its size first shows and again as it changes, so a
 foldable opened turns, and closed stays upright again. A tablet's screen is
 left to the system. iPhones' Info.plist keeps both ways (`ios.orientations`),
 as iOS never turns to a way it leaves out, for the lyrics stage on its side
-(#916). Android 16 may turn a large screen whatever an app asks, which
+(#916): while the stage shows, a phone may turn every way, for its lines
+to run across the screen held on its side, and the window asks again as
+it opens and closes (`orientationState.stage`). The stage shows over
+either layout, so the phone on its side lays out two panes beneath it;
+closed, the phone is held upright again, which turns its screen back.
+Android 16 may turn a large screen whatever an app asks, which
 tablets need not mind: their window is laid out by its width.
 `orientation_test.go` stands in for the screen and the system.
 
@@ -321,6 +375,23 @@ focus, has a name. A page is one such element, as the router names it
 with its route's title: a page named by what it shows, as an album's, an
 artist's or a playlist's, takes the title its header shows, or its kind
 while it loads (`titleByHead`).
+A phone's music on the device (#902, `internal/app/phonemusic.go`) is one
+folder, which the user doesn't choose, in place of the settings'
+`MusicFolders`: Android's shared Music folder (`$EXTERNAL_STORAGE/Music`:
+MyGo's `PathMusic` is the app's own there, as its HOME is the app's
+files), and on iPhone and iPad MixMusic's Documents (`mygo.PathDocuments`),
+which the Files app shows, as `UIFileSharingEnabled` and
+`LSSupportsOpeningDocumentsInPlace` in `mygo.config.ts` let it. Android
+reads it only once the user allows it: `internal/phonemedia`, a native
+module in Kotlin, asks for `READ_MEDIA_AUDIO` from Android 13 and
+`READ_EXTERNAL_STORAGE` before, both in the manifest, through MyGo's
+`PluginHost.requestPermissions`, and the module loads at its first use,
+never as Go starts. Library › On this device and Settings › Playback show
+Allow until then, and on iPhone and iPad Add songs, which copies what the
+system's picker gives into the folder. The index scans the folder as a
+computer's, and inotify watches it on Android. Tests stand in for a phone
+with `Options.PhoneMusic`.
+
 ## Configuration
 
 The `ios` and `android` sections of `mygo.config.ts` hold what phones need
