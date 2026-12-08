@@ -42,7 +42,7 @@ func (s *shell) view(c *ui.Context) {
 		s.coverBackdrop(c)
 		ui.Column(c.Key("window")).Absolute().Top(0).Right(0).Bottom(0).Left(0).Children(func() { s.windowContent(c) })
 	})
-	s.lyricStage(c)
+	s.lyricStage(c, root)
 	s.dialogs(c)
 }
 
