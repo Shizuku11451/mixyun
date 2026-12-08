@@ -59,19 +59,22 @@ func (s *shell) homePage(c *ui.Context) {
 		// source turned off since shows Everything, until it's on again.
 		pivots := s.homePivots()
 		pick := max(slices.IndexFunc(pivots, func(f homeFilter) bool { return string(f.source) == s.set.HomePivot }), 0)
-		if len(pivots) > 1 {
+		before := pick
+		switch {
+		case s.phone.on:
+			s.phoneHomeHeader(c, pivots, &pick)
+		case len(pivots) > 1:
 			labels := make([]string, len(pivots))
 			for i, f := range pivots {
 				labels[i] = f.label()
 			}
-			before := pick
 			s.pageHeader(c, locales.HomeTitle(), labels, &pick)
-			if pick != before {
-				s.set.HomePivot = string(pivots[pick].source)
-				s.save()
-			}
-		} else {
+		default:
 			s.pageHeader(c, locales.HomeTitle(), nil, nil)
+		}
+		if pick != before {
+			s.set.HomePivot = string(pivots[pick].source)
+			s.save()
 		}
 		s.toolProblems(c)
 		accounts := fetch(s, "accounts", func(ctx context.Context) (app.AccountsStatus, error) { return s.svc.Accounts.Status(ctx), nil })
@@ -86,20 +89,26 @@ func (s *shell) homePage(c *ui.Context) {
 		if last != nil && s.hides(*last) {
 			last = nil // the settings hide it (explicit.go)
 		}
-		ui.Row(c).Justify(ui.End).Margin(0, 0, 16).Children(func() {
-			if s.button(c, "home-edit", locales.HomeEditButton(), false).Clicked() {
-				s.home.editing = true
-			}
-		})
+		if !s.phone.on {
+			ui.Row(c).Justify(ui.End).Margin(0, 0, 16).Children(func() {
+				if s.button(c, "home-edit", locales.HomeEditButton(), false).Clicked() {
+					s.home.editing = true
+				}
+			})
+		}
 		// shortcut: the top tiles are fixed; hide and move them as Edit home does shelves once users ask (#6).
 		s.tileGrid(c, func(columns int) {
 			title, caption, label := locales.HomeStartHere(), k.words(locales.HomeStartCaption()), locales.HomeSearchMusic()
+			glyph := icon("search")
 			var art []media.Image
 			if last != nil {
 				title, caption, label = locales.HomeJumpBack(), trackLine(*last), locales.HomePlayAgain(last.Title)
 				art = last.Artwork
+				if s.phone.on {
+					glyph = icon("play")
+				}
 			}
-			if s.flatTile(c, "tile-last", 0, tileLarge, columns, title, caption, label, icon("search"), art) {
+			if s.flatTile(c, "tile-last", 0, tileLarge, columns, title, caption, label, glyph, art) {
 				if last != nil {
 					s.p.PlayTracks([]media.Track{*last}, 0)
 				} else {
@@ -167,6 +176,32 @@ func (s *shell) homePage(c *ui.Context) {
 			default:
 				s.emptyLine(c, locales.HomeNothingYet())
 			}
+		}
+	})
+}
+
+func (s *shell) phoneHomeHeader(c *ui.Context, pivots []homeFilter, pick *int) {
+	k := &s.lk
+	ui.Row(c.Key("home-toolbar")).Padding(8, 0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+		if len(pivots) > 1 {
+			label := pivots[*pick].label()
+			choice := s.buttonBase(c.Key("home-source")).Height(44).MinWidth(0).PaddingX(12).Gap(8).
+				Radius(k.round(44)).Background(k.selected).Label(label).Cursor(ui.CursorPointer)
+			choice.Children(func() {
+				k.labelWeight(ui.Text(c, k.sentence(label)).FontSize(k.smallSize()).TextColor(k.selectedText).MinWidth(0).SingleLine())
+				ui.Icon(c, icon("chevronDown")).FontSize(16).TextColor(k.selectedText).Shrink(0)
+			})
+			choice.Menu(func(m *ui.Menu) {
+				for i, f := range pivots {
+					if m.Item(f.label()).Checked(i == *pick).Chosen() {
+						*pick = i
+					}
+				}
+			})
+		}
+		ui.Box(c).Grow(1)
+		if s.iconButton(c, "home-edit", "edit", locales.HomeEditButton(), false, 20).Size(44, 44).Shrink(0).Clicked() {
+			s.home.editing = true
 		}
 	})
 }
