@@ -530,14 +530,16 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		// The line, then in Latin letters, then its translation, which
 		// screen readers read in this order too.
 		plain := roman == "" && meaning == ""
-		p := ui.Column(c).Gap(2)
-		if !plain {
+		largePage := o.large && !o.sheet
+		p := ui.Column(c)
+		if largePage || !plain {
 			p.Padding(4, 24)
 		}
 		// Lines fade between their colours, the line sung now grows a
 		// little, and on the now playing page the lines around it blur
 		// the farther they are, while the lyrics follow the song.
 		ink = p.AnimateColor("ink", ink, lyricsFade)
+		blur := float32(0)
 		if o.sheet {
 			// In the phone's now playing sheet, the line sung stands out by its
 			// size too (#1057).
@@ -549,30 +551,37 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 			}
 			scale = p.AnimateTo("scale", scale, lyricsSpring)
 			p.Scale(scale, scale).TransformOrigin(origin, 0.5)
-			blur := float32(0)
-			if o.large && following && i != active {
+			if largePage && following && i != active {
 				blur = lyricsBlur * float32(min(max(i-active, active-i), 4))
 			}
-			if blur = p.AnimateTo("blur", blur, lyricsFade); blur > 0.05 {
-				p.Blur(blur)
-			}
+			blur = p.AnimateTo("blur", blur, lyricsFade)
 		}
 		if i == glideTo {
 			p.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter, Animation: &lyricsSpring})
 		}
-		p.Children(func() {
-			if plain {
-				s.lyricsText(c, text, size, weight, ink, words, shift, 24, 4)
-				return
-			}
-			s.lyricsText(c, text, size, weight, ink, words, shift, 0, 0)
-			if roman != "" {
-				s.lyricsRoman(c, roman, sub, romanWords, shift)
-			}
-			if meaning != "" {
-				ui.Text(c, meaning).FontSize(sub).TextColor(k.muted)
-			}
-		})
+		drawLine := func(line ui.Element) {
+			line.Gap(2).Children(func() {
+				if plain && !largePage {
+					s.lyricsText(c, text, size, weight, ink, words, shift, 24, 4)
+					return
+				}
+				s.lyricsText(c, text, size, weight, ink, words, shift, 0, 0)
+				if roman != "" {
+					s.lyricsRoman(c, roman, sub, romanWords, shift)
+				}
+				if meaning != "" {
+					ui.Text(c, meaning).FontSize(sub).TextColor(k.muted)
+				}
+			})
+		}
+		if largePage {
+			p.Children(func() {
+				line := ui.Column(c).AlignSelf(ui.Start)
+				lyricLineBlur(c, line, blur, i == active, drawLine)
+			})
+		} else {
+			drawLine(p)
+		}
 		// A line plays the song from there, once it plays: a song that
 		// loads isn't moved. While lines are chosen to share, it is chosen.
 		if s.lyricPick.picking(t.ID) {

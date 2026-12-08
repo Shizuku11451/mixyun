@@ -116,7 +116,7 @@ func (s *shell) toggleStage() {
 func (s *shell) stageKeys(c *ui.Context) { s.runShortcuts(c) }
 
 // lyricStage shows the stage over the window, while it's open.
-func (s *shell) lyricStage(c *ui.Context) {
+func (s *shell) lyricStage(c *ui.Context, window ui.Element) {
 	if !s.stage.open {
 		// Shown again, it centers the line sung at once.
 		s.stage.look = stageLook{}
@@ -147,7 +147,11 @@ func (s *shell) lyricStage(c *ui.Context) {
 		// The panel fills the window, so that no click falls on the backdrop,
 		// which would close the stage.
 		panel.Size(w, h).Label(locales.LyricsFullScreen()).Clip()
-		s.enterStage(c, back, panel)
+		if !s.enterStage(c, back, panel) {
+			// The stage covers the window once its entrance finishes. Keep the
+			// page laid out so it returns in place when the stage closes.
+			window.Invisible()
+		}
 		// The focus starts on a point that is nothing to press, without a
 		// ring, so that Enter, pressed by a user who opened the stage with
 		// its keys, doesn't press the close button, which would have the
@@ -254,8 +258,10 @@ func paintStageGround(p *ui.Painter, r ui.Rect, b *ui.Bitmap, accent ui.Color, s
 
 // paintStageVeil darkens r by the scrim's strength, and its foot more.
 func paintStageVeil(p *ui.Painter, r ui.Rect, scrim float32) {
-	p.Fill(r, ui.Color{A: uint8(255 * scrim)}, 0)
-	p.FillGradient(r, ui.LinearGradient{From: ui.Color{}, To: ui.Color{A: 120}, Angle: 180}, 0)
+	top := uint8(255 * scrim)
+	// Composite the extra black at the foot into the scrim's alpha.
+	bottom := top + uint8((120*uint16(255-top)+127)/255)
+	p.FillGradient(r, ui.LinearGradient{From: ui.Color{A: top}, To: ui.Color{A: bottom}, Angle: 180}, 0)
 }
 
 // stageCover shows the track's cover, size across, in the style's corners.

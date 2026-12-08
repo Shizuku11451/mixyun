@@ -103,6 +103,10 @@ func TestPageRisesAndSettles(t *testing.T) {
 // moves, and closes them: nothing asks for frames once they're still.
 func TestStageOpensAndCloses(t *testing.T) {
 	s, tt := themed(t, "mix", settings.LayoutExpressive)
+	show(s, tt, "/stats")
+	if !tt.HasText(empty) {
+		t.Fatal("the page beneath the stage did not open")
+	}
 	s.stage.open = true
 	tt.Frame()
 	tt.Advance(16 * time.Millisecond)
@@ -112,8 +116,14 @@ func TestStageOpensAndCloses(t *testing.T) {
 	if !ok || mid.Bounds.Y <= end.Bounds.Y {
 		t.Errorf("the stage is at %v as it opens, and at %v (%v) once open", mid.Bounds, end.Bounds, ok)
 	}
+	if tt.HasText(empty) {
+		t.Error("the page is still visible beneath the open stage")
+	}
 	s.stage.open = false
 	tt.Frame()
 	tt.Advance(time.Second)
+	if !tt.HasText(empty) {
+		t.Error("the page did not return after closing the stage")
+	}
 	settled(t, tt)
 }
