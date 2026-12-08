@@ -86,23 +86,7 @@ func (s *shell) nowPlayingInfo(c *ui.Context) {
 		}
 		ui.Row(c).Gap(6).MinWidth(0).Children(func() {
 			s.sourceMark(c, t.Source, false)
-			line := names(t.Artists)
-			if src := s.st.Source; src != nil {
-				switch {
-				case src.Mode == player.ModeStream && src.Track.ID != t.ID:
-					line = locales.PlayerViaYouTube(line, sourceName(src.Track.Source))
-				case src.Mode == player.ModeConnect:
-					line = locales.PlayerOnSpotify(line)
-				}
-			}
-			// While MixMusic plays it at another speed than its own.
-			if sp := s.st.Speed; sp > 0 && sp != 1 && s.st.Source != nil {
-				line = locales.PlayerSpeed(line, speedLabel(sp))
-			}
-			if s.st.Waiting {
-				line = locales.PlayerWaiting(line)
-			}
-			ui.Text(c, line).FontSize(k.smallSize()).TextColor(k.muted).SingleLine().MinWidth(0)
+			ui.Text(c, s.artistsLine(t)).FontSize(k.smallSize()).TextColor(k.muted).SingleLine().MinWidth(0)
 		})
 		if next, ok := s.st.UpNext(); ok && next.Track.ID != t.ID && s.panel != "queue" {
 			if w, _ := c.Size(); w >= 1100 {
@@ -115,6 +99,29 @@ func (s *shell) nowPlayingInfo(c *ui.Context) {
 		s.likeButton(c, "player-like", t, 18)
 		s.dislikeButton(c, "player-dislike", t, 18)
 	})
+}
+
+// artistsLine is the line under the title of t, which plays: its
+// artists, and how it plays, where it plays from elsewhere, at another
+// speed, or waits.
+func (s *shell) artistsLine(t media.Track) string {
+	line := names(t.Artists)
+	if src := s.st.Source; src != nil {
+		switch {
+		case src.Mode == player.ModeStream && src.Track.ID != t.ID:
+			line = locales.PlayerViaYouTube(line, sourceName(src.Track.Source))
+		case src.Mode == player.ModeConnect:
+			line = locales.PlayerOnSpotify(line)
+		}
+	}
+	// While MixMusic plays it at another speed than its own.
+	if sp := s.st.Speed; sp > 0 && sp != 1 && s.st.Source != nil {
+		line = locales.PlayerSpeed(line, speedLabel(sp))
+	}
+	if s.st.Waiting {
+		line = locales.PlayerWaiting(line)
+	}
+	return line
 }
 
 // likeButton likes a track, or no longer.
@@ -312,6 +319,7 @@ func (s *shell) progress(c *ui.Context) {
 			FontFeatures("tnum").Width(44).TextAlign(ui.End)
 		seek := s.seekSlider(c, &s.seekTo, max(dur.Seconds(), 1)).Grow(1).MinWidth(0).KeepFocus().
 			Label(locales.PlayerSeek()).Disabled(!ok || s.st.Loading)
+		pinAcross(seek, &s.seekPin)
 		_, _, held := seek.Dragged()
 		if ok && !held && (s.seeking || seek.Changed()) {
 			s.p.Seek(time.Duration(s.seekTo * float64(time.Second)))
@@ -319,6 +327,21 @@ func (s *shell) progress(c *ui.Context) {
 		s.seeking = held
 		ui.Text(c, clockLength(dur)).FontSize(k.captionSize()).TextColor(k.muted).FontFeatures("tnum").Width(44)
 	})
+}
+
+// pinAcross keeps a finger dragging slider sl across on it, on a phone or
+// a tablet, rather than on the pages around it: the now playing sheet's
+// pages slide across too (#1038). Past the slop, a finger drags the
+// innermost Draggable along its way, and a slider is none, so the sheet's
+// pages took the finger from the seek bar and slid to the lyrics. As a
+// Draggable across that never moves, at pin, the slider is that
+// innermost one, and follows the finger as it does.
+func pinAcross(sl ui.Element, pin *ui.Point) {
+	if !onPhone {
+		return
+	}
+	*pin = ui.Point{}
+	sl.Draggable(pin, ui.DraggableOptions{Axis: ui.Horizontal, Bounds: &ui.Rect{}, Rigid: true})
 }
 
 func (s *shell) playerSide(c *ui.Context) {

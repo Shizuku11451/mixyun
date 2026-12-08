@@ -152,8 +152,9 @@ type App struct {
 	firstRun bool
 	// memory records how MixMusic uses its memory while the user asks, in
 	// the logs folder (memory.go): made at its first use.
-	memory     *diag.MemoryRecorder
-	memoryOnce sync.Once
+	memory      *diag.MemoryRecorder
+	memoryOnce  sync.Once
+	performance *diag.Performance
 
 	settings  *store.File[settings.Settings]
 	library   *library.Library
@@ -563,6 +564,14 @@ func (m *memo[T]) get(key string) (T, bool) {
 	defer m.mu.Unlock()
 	v, ok := m.items[key]
 	return v, ok
+}
+
+// clear forgets every result.
+func (m *memo[T]) clear() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	clear(m.items)
+	m.order = nil
 }
 
 func (m *memo[T]) put(key string, v T) {

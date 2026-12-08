@@ -20,6 +20,9 @@ var restartApp = func(sys *app.System) { sys.Restart() }
 // backupSettings export a backup of what the user made in Mixyun, and
 // import one (#7).
 func (s *shell) backupSettings(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	s.group(c, locales.BackupGroup(), func() {
 		s.row(c, locales.BackupExportTitle(), locales.BackupExportAbout(), func() {
 			if s.button(c, "backup-export", locales.BackupExportButton(), false).Clicked() {

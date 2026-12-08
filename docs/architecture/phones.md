@@ -136,6 +136,21 @@ takes `/tmp`, which the sandbox refuses: MixMusic then runs as the only
 instance, as an iPhone app always is. The simulator's `/tmp` is the Mac's,
 which every simulator shares.
 
+Phones end an app that keeps too much memory, and their users watch the
+battery (#907). As the system runs short of memory (`mygo.App.OnMemoryWarning`),
+the windows let go of the artwork the last frame didn't show and of the
+GIFs of covers it didn't build (`freeMemory`, `memory.go`), and the app of
+the results it keeps of what it asked for (`internal/app/memory.go`); MyGo
+then drops its own caches, as of laid-out text, and the garbage collector
+returns what it can. What shows stays, and what showed before loads again
+from the disk as it shows again. Phones draw no blur of what shows under the
+dialogs and panels, nor the glow of Terminal's titles (`phoneEffects`): a
+blur costs the GPU about three times a frame, and a large one 130 MB
+(#764). The visualizer pauses with the screen off by itself: it asks the
+engine for its bars as a frame paints, and no frame paints then.
+`MYGO_FRAME_STATS=1`, in the environment of an e2e build's launch, has MyGo
+log what each frame costs on a phone.
+
 Phones run no yt-dlp: iOS runs no other program, and Android none an app
 downloaded (#887). There `tools.Manager.Phone` is set: `YTDLP` returns
 `tools.ErrPhone`, which is `ErrNoYTDLP` too, `JSRuntime` finds none, and
@@ -155,6 +170,39 @@ on Android is the system's `app_process`, not MixMusic. So nothing on a
 phone may offer a restart: Backups are in Settings › On the desktop, which
 phones leave out (#893), and updates install nothing there (#906).
 
+Phones leave out the settings and commands of what belongs to computers
+(#893). Settings has no On the desktop section (`shownSettingsTabs`), so
+neither shows nor finds the tray, the notch, a window kept on top,
+Discord's status, the overlay, the remote control, Listen with friends,
+the firewall, the AI assistants, the backups or settings.json; About
+resets the settings instead. Shortcuts lists no global ones, and the
+command palette no mini player, window on top, settings.json or backups
+(`computerCommands`). The player bar has no cast button, whose menu holds
+the rooms, and a link to a room says rooms aren't on phones yet. A phone
+shows no app's folders, so no row opens the downloads', the offline
+cache's, the themes', the plugins' or the logs' folder, nor picks another
+(`opensFolders`). Where a computer shows a file in its file manager, a
+phone shares it: `Shell.ShowItemInFolder` opens the share sheet there, and
+the item says Share.
+
+A row of the settings in a window narrower than 600 DIPs puts its control
+under its title and description, at its start, and they take the row's
+width (#978, `settingRow`): beside them, a select or a few buttons left
+a column a few words wide, as the language's description over twelve
+lines at 390. The row wraps, its text growing from no width to at least
+three quarters of it, so a control that fits beside those three quarters,
+as one switch does, stays beside the title, as phones' settings keep
+their switches. A wider window lays the rows out as before.
+
+A finger has no double click and no pointer to hover (#891). On a phone
+or a tablet, a tap on a track's row plays it, and a long press opens its
+menu, as MyGo opens context menus, with Select, which starts picking
+tracks; while tracks are picked a tap picks. Each row's menu button always
+shows, and so does the play circle of each tile that plays: the queue's
+buttons of a song's tile stay in its menu. A page pulls to refresh with
+MyGo's `PullToRefresh` (`touchPull`), the system's own indicator, in place
+of the strip a wheel or a touchpad pulls on computers.
+
 A phone never quits an app either: the user leaves it, and the system may
 end it in the background without a word, so that the handlers of a quit
 never run (#886). MyGo tells the app's going to the background as the
@@ -172,6 +220,66 @@ when the user meant to leave, which gives nothing back; iOS can't tell,
 so an app the user swiped away from the background comes back too. The
 page shows, and scrolls as far once it loaded as far, unless the user
 scrolled first. Desktops never ask.
+
+A window narrower than 600 DIPs, a phone's or an iPad's in Slide Over,
+takes the phone's layout (#889, `phoneshell.go`). The width decides, as
+MyGo tells no phone from a tablet, and a window that widens takes the
+computer's layout again, on the same page. The phone's has no rail, top
+bar or side panel:
+
+- The pages take the whole width, with margins of 16 DIPs (`look.phone`
+  in `layoutOf`).
+- Under them, a player bar of one row: the artwork, the title and the
+  artists, which open the now playing sheet, then like, play or pause and
+  next, over a line that fills as the track plays.
+- The now playing sheet (#890, `nowsheet.go`) is MyGo's `mobile.Sheet`,
+  as tall as the window under its status bar, over the page. Its pages,
+  in a `mobile.PageView` that a finger swipes and its chips choose, hold
+  the cover with the transport and the seek bar, the lyrics (their own
+  `lyricsView.sheet`, with the full-screen lyrics and their search), and
+  the queue (`queueEntries`, the queue panel's list). A swipe down, a tap
+  above it, back and its button close it, and so does a link in it that
+  shows another page, as an artist's, or a window that widens past a
+  phone's.
+- Along the foot, MyGo's `mobile.BottomBar` with Home, Search, Library and
+  More. More lists the rail's other pages, with Podcasts. A tab starts the
+  history afresh at its page, as phones' tabs do. A page any tab reaches,
+  as an album's, keeps lit the tab it was reached from.
+- Search shows the search box over its page.
+- Each text field brings the keyboard of the text it takes (#903,
+  `keyboards.go`): the search box the Search key and no corrections;
+  keys, tokens, IDs and paths no corrections and no capitals; addresses the
+  keyboard of addresses; codes of digits the digits'; rooms' codes
+  capitals; and the names the user gives a capital to start. Fields of
+  free text, as tags and lyrics, keep the default keyboard.
+  `TestEveryFieldHasItsKeyboard` reads the sources for a field without
+  one, as no test can read what a phone's keyboard shows; Android's
+  `dumpsys input_method` shows a focused field's `inputType` and
+  `imeOptions` on a device.
+
+The router shows its pages as the system's stack (`Router.SystemStack`):
+under UIKit's navigation bar on iOS, with its swipe back from the left
+edge, and under Material's toolbar on Android, each with the page's title
+(`Route.Title`) and a way back. Where the system shows no bar, as in the
+tests, a page reached from another has a bar of its own, with the way back
+and, once a playlist's or an album's head scrolled away, the head. MyGo
+keeps the window's content inside the phone's bars and cutout, and the
+tabs reach under the home bar. The status bar's icons follow the theme:
+light over a dark one, dark over a light one (`setBarStyle`).
+`phoneshell_test.go` holds the window at 390 by 844 and 360 by 800 DIPs,
+with the bars' insets, and taps it with a finger.
+
+A phone's screen stays upright, and a tablet's turns every way (#895,
+`orientation.go`): a screen whose smaller side is under 600 DIPs is a
+phone's, as every iPhone and Android phone, and a foldable closed. The main
+window asks MyGo's `SetOrientations` for portrait there, on Android and on
+iPhones alike, as its size first shows and again as it changes, so a
+foldable opened turns, and closed stays upright again. A tablet's screen is
+left to the system. iPhones' Info.plist keeps both ways (`ios.orientations`),
+as iOS never turns to a way it leaves out, for the lyrics stage on its side
+(#916). Android 16 may turn a large screen whatever an app asks, which
+tablets need not mind: their window is laid out by its width.
+`orientation_test.go` stands in for the screen and the system.
 
 `internal/audio/output` plays on phones through `internal/phoneaudio`, a
 native module of MixMusic's own, in Swift and Kotlin, which only phones'
@@ -205,13 +313,21 @@ The phone shows the track only as what it shows changes: it moves the
 position on by itself. MixMusic's own notification of each track stays
 off on phones, as the media notification shows it.
 
+VoiceOver and TalkBack (#915) read the accessibility tree MyGo gives
+them, which `ui.Tester.AccessAll` reads in tests as they get it.
+`TestPhoneControlsHaveNames` reads a phone's and a tablet's pages, and the
+now playing sheet's: every control, and every element that takes the
+focus, has a name. A page is one such element, as the router names it
+with its route's title: a page named by what it shows, as an album's, an
+artist's or a playlist's, takes the title its header shows, or its kind
+while it loads (`titleByHead`).
 ## Configuration
 
 The `ios` and `android` sections of `mygo.config.ts` hold what phones need
 from the start, so that each phone's task keeps out of that file:
 
 - **iOS**: audio in the background (`backgroundModes`), both orientations
-  on iPhones, local network access with its reason and Bonjour services, as
+  on iPhones, which MixMusic holds upright itself (#895), local network access with its reason and Bonjour services, as
   on a Mac, and MixMusic's folder in the Files app.
 - **Android**: the media playback service in the background
   (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`),

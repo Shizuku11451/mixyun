@@ -70,21 +70,37 @@ func (s *shell) panelHead(c *ui.Context, title string, actions func()) {
 
 // queuePanel lists the track playing, and what plays next.
 func (s *shell) queuePanel(c *ui.Context) {
+	s.panelHead(c, locales.PanelUpNext(), func() { s.clearQueueButton(c) })
+	s.queueEntries(c)
+}
+
+// upcoming is how many entries of the queue come after the one playing.
+func (s *shell) upcoming() int {
+	if q, at := s.st.Queue, s.st.Index; at+1 < len(q) {
+		return len(q) - at - 1
+	}
+	return 0
+}
+
+// clearQueueButton clears what plays next, while something does.
+func (s *shell) clearQueueButton(c *ui.Context) {
+	k := &s.lk
+	if s.upcoming() == 0 {
+		return
+	}
+	clear := s.buttonBase(c.Key("clear-queue")).Label(locales.PanelClearQueue()).Cursor(ui.CursorPointer)
+	if clear.Clicked() {
+		s.p.ClearUpcoming()
+	}
+	clear.Children(func() { ui.Text(c, k.words(locales.PanelClear())).FontSize(k.smallSize()).TextColor(k.accent) })
+}
+
+// queueEntries is the track playing and what plays next, as the queue panel
+// and the phone's now playing sheet list them.
+func (s *shell) queueEntries(c *ui.Context) {
 	k := &s.lk
 	q, at := s.st.Queue, s.st.Index
-	upcoming := 0
-	if at+1 < len(q) {
-		upcoming = len(q) - at - 1
-	}
-	s.panelHead(c, locales.PanelUpNext(), func() {
-		if upcoming > 0 {
-			clear := s.buttonBase(c.Key("clear-queue")).Label(locales.PanelClearQueue()).Cursor(ui.CursorPointer)
-			if clear.Clicked() {
-				s.p.ClearUpcoming()
-			}
-			clear.Children(func() { ui.Text(c, k.words(locales.PanelClear())).FontSize(k.smallSize()).TextColor(k.accent) })
-		}
-	})
+	upcoming := s.upcoming()
 	ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, 12, 24).Children(func() {
 		if cur, ok := s.st.Current(); ok {
 			ui.Text(c, k.words(locales.NowPlayingTitle())).FontSize(k.smallSize()).TextColor(k.accent).Padding(0, 8, 6)
@@ -135,7 +151,7 @@ func (s *shell) queueRow(c *ui.Context, i int, it player.Item, current bool) {
 	case current:
 		row.Background(k.selected)
 		ink, sub = k.selectedText, k.selectedSub
-	case row.Hovered():
+	case hovers(c, row):
 		row.Background(k.hover)
 	}
 	row.ContextMenu(func(m *ui.Menu) { s.trackMenuAt(m, t, i) })
@@ -145,7 +161,7 @@ func (s *shell) queueRow(c *ui.Context, i int, it player.Item, current bool) {
 	if !current {
 		s.reorderable(row, it.UID, i)
 	}
-	hovered := row.Hovered()
+	hovered := hovers(c, row)
 	row.Children(func() {
 		art := s.buttonBase(c.Key("q-art-"+it.UID)).Size(40, 40).Shrink(0).Label(locales.PanelPlayTrack(t.Title)).Cursor(ui.CursorPointer)
 		if art.Clicked() {
@@ -243,6 +259,8 @@ func (s *shell) lyricsPanel(c *ui.Context) {
 type lyricsState struct {
 	track       string
 	panel, page lyricsScroll
+	// sheet is the phone's now playing sheet's (nowsheet.go).
+	sheet lyricsScroll
 	// stage is the full-screen lyrics' (lyricsstage.go).
 	stage lyricsScroll
 	// previewAt is when the preview's made-up song started, in Settings
@@ -263,15 +281,70 @@ type lyricsState struct {
 }
 
 // lyricsScroll is where a lyrics view scrolled, the line it last scrolled
-// to, and when the user last scrolled it.
+// to, and when the user last scrolled it (lyricsNow).
 type lyricsScroll struct {
 	list     ui.ListState
 	scrolled int
 	userAt   time.Time
 }
 
-// lyricsPause is how long lyrics the user scrolled don't follow the song.
-const lyricsPause = 4 * time.Second
+// lyricsNow is the clock of the user's scrolling of lyrics; tests set the
+// Tester's.
+var lyricsNow = time.Now
+
+// lyricsPause is how long lyrics the user scrolled don't follow the song:
+// longer on a phone or a tablet, whose finger scrolls ahead to read the
+// lines to come, then rests as its user reads them, which tells nothing.
+// Four seconds there pulled the lyrics back to the line sung while they
+// were still read (#1053).
+func lyricsPause() time.Duration {
+	if onPhone {
+		return 10 * time.Second
+	}
+	return 4 * time.Second
+}
+
+// readingLyrics tells whether the user scrolled view to read in it, and
+// it doesn't follow the song yet.
+func readingLyrics(view *lyricsScroll) bool {
+	return lyricsNow().Sub(view.userAt) <= lyricsPause()
+}
+
+// The lines of synced lyrics other than the line sung are drawn at
+// restScale of their size, and those still to come at restOpacity too,
+// each moving there over rankMotion as the song goes from line to line.
+const (
+	restScale   = 0.9
+	restOpacity = 0.75
+	rankMotion  = 300 * time.Millisecond
+)
+
+// lineRank sets line i of synced lyrics apart from the line sung, active,
+// while on: smaller, and fainter when it's still to come, as the line sung
+// grows back to its size. The line is scaled as it's drawn, not laid out
+// again, so the lines keep their places as the song moves on: about the
+// start of its words, padX in from its edge, halfway down.
+func lineRank(c *ui.Context, line ui.Element, on bool, i, active int, padX float32) {
+	scale, opacity := float32(1), float32(1)
+	if on && i != active {
+		scale = restScale
+		if i > active {
+			opacity = restOpacity
+		}
+	}
+	scale = line.Animate("rank-scale", scale, rankMotion)
+	opacity = line.Animate("rank-opacity", opacity, rankMotion)
+	if scale != 1 {
+		x, dx := float32(0), padX*(1-scale)
+		if c.Direction() == ui.RightToLeft {
+			x, dx = 1, -dx
+		}
+		line.TransformOrigin(x, 0.5).Scale(scale, scale).Translate(dx, 0)
+	}
+	if opacity != 1 {
+		line.Opacity(opacity)
+	}
+}
 
 // lyrics follows the track playing: synchronized lines light up as they
 // are sung. large sets them at the size of the now playing page.
@@ -282,6 +355,9 @@ func (s *shell) lyrics(c *ui.Context, large bool) { s.lyricsWith(c, lyricsOption
 type lyricsOptions struct {
 	// large sets them at the size of the now playing page.
 	large bool
+	// sheet shows them in the phone's now playing sheet, which keeps
+	// where they scrolled apart from the page's (nowsheet.go).
+	sheet bool
 	// stage, when set, shows them as the full-screen lyrics do
 	// (lyricsstage.go), each line drawn in the style: with no switches,
 	// share bar or note above them, and no way to choose lines to share.
@@ -296,6 +372,8 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	switch {
 	case o.stage != nil:
 		view, where = &ls.stage, "stage"
+	case o.sheet:
+		view, where = &ls.sheet, "sheet"
 	case o.large:
 		view, where = &ls.page, "page"
 	}
@@ -369,7 +447,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// Followed lyrics glide to the line sung now, as Apple Music's do: a
 	// row the list has built glides there, one far off shows at once, as
 	// do a new track's. The full-screen lyrics glide their own way, below.
-	following := synced && active >= 0 && time.Since(view.userAt) > lyricsPause
+	following := synced && active >= 0 && !readingLyrics(view)
 	glideTo := -1
 	if o.stage == nil && following && active != view.scrolled {
 		first, last := view.list.Visible()
@@ -387,7 +465,8 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// The full-screen lyrics glide to the line sung when the song goes on to
 	// it from a line near; from afar, or at first, they jump (lyricsstage.go).
 	glide := false
-	if d := active - view.scrolled; o.stage != nil && active >= 0 && view.scrolled >= 0 && d != 0 && d >= -4 && d <= 4 && time.Since(view.userAt) > lyricsPause {
+	reading := readingLyrics(view)
+	if d := active - view.scrolled; o.stage != nil && active >= 0 && view.scrolled >= 0 && d != 0 && d >= -4 && d <= 4 && !reading {
 		glide = true
 	}
 	// The ball, and the room each line keeps for it, are for synced lyrics with
@@ -445,14 +524,15 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 				}
 			}
 			s.stageLine(c, stageLine{style: *o.stage, index: i, active: active, line: line, text: text, roman: roman, meaning: meaning,
-				words: words, synced: synced, reading: time.Since(view.userAt) <= lyricsPause, glide: glide, ball: ball, next: next, shift: shift})
+				words: words, synced: synced, reading: reading, glide: glide, ball: ball, next: next, shift: shift})
 			return
 		}
 		// The line, then in Latin letters, then its translation, which
 		// screen readers read in this order too.
 		plain := roman == "" && meaning == ""
+		largePage := o.large && !o.sheet
 		p := ui.Column(c)
-		if o.large || !plain {
+		if largePage || !plain {
 			p.Padding(4, 24)
 		}
 		// Lines fade between their colours, the line sung now grows a
@@ -460,14 +540,18 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		// the farther they are, while the lyrics follow the song.
 		ink = p.AnimateColor("ink", ink, lyricsFade)
 		blur := float32(0)
-		if synced {
+		if o.sheet {
+			// In the phone's now playing sheet, the line sung stands out by its
+			// size too (#1057).
+			lineRank(c, p, synced && active >= 0 && !s.lyricPick.picking(t.ID), i, active, 24)
+		} else if synced {
 			scale := float32(lyricsAside)
 			if i == active {
 				scale = 1
 			}
 			scale = p.AnimateTo("scale", scale, lyricsSpring)
 			p.Scale(scale, scale).TransformOrigin(origin, 0.5)
-			if o.large && following && i != active {
+			if largePage && following && i != active {
 				blur = lyricsBlur * float32(min(max(i-active, active-i), 4))
 			}
 			blur = p.AnimateTo("blur", blur, lyricsFade)
@@ -477,7 +561,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		}
 		drawLine := func(line ui.Element) {
 			line.Gap(2).Children(func() {
-				if plain && !o.large {
+				if plain && !largePage {
 					s.lyricsText(c, text, size, weight, ink, words, shift, 24, 4)
 					return
 				}
@@ -490,7 +574,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 				}
 			})
 		}
-		if o.large {
+		if largePage {
 			p.Children(func() {
 				line := ui.Column(c).AlignSelf(ui.Start)
 				lyricLineBlur(c, line, blur, i == active, drawLine)
@@ -524,11 +608,11 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// for a while, and never pull the page they're on.
 	list.HandleInput(func(ev ui.InputEvent) bool {
 		if ev.Kind == ui.InputScroll || ev.Kind == ui.InputPointerMove && ev.Button >= 0 {
-			view.userAt = time.Now()
+			view.userAt = lyricsNow()
 		}
 		return s.scrollsInside(ev)
 	})
-	if o.stage != nil && synced && active >= 0 && active != view.scrolled && time.Since(view.userAt) > lyricsPause {
+	if o.stage != nil && synced && active >= 0 && active != view.scrolled && !readingLyrics(view) {
 		view.scrolled = active
 		// The line sung asked the full-screen lyrics to glide to it: they
 		// don't jump there too.

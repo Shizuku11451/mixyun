@@ -62,12 +62,17 @@ func (s *shell) welcomeDialog(c *ui.Context) {
 	if !g.open {
 		return
 	}
-	last := g.step == len(welcomeSteps)-1
+	steps := welcomeSteps
+	if onPhone {
+		// The last step is startSettings (tray/login), which phones leave out.
+		steps = steps[:len(steps)-1]
+	}
+	last := g.step == len(steps)-1
 	// A key of each step's own starts its body at the top.
 	key := "welcome-" + strconv.Itoa(g.step)
 	s.dialog(c, &g.open, dialogOptions{key: key, title: locales.WelcomeTitle(), width: 640}, func() {
-		ui.Text(c, locales.WelcomeStep(g.step+1, len(welcomeSteps))).FontSize(s.lk.smallSize()).TextColor(s.lk.muted)
-		welcomeSteps[g.step](s, c)
+		ui.Text(c, locales.WelcomeStep(g.step+1, len(steps))).FontSize(s.lk.smallSize()).TextColor(s.lk.muted)
+		steps[g.step](s, c)
 	}, func() {
 		if s.dialogButton(c, "welcome-skip", locales.WelcomeSkip(), false).Clicked() {
 			g.open = false

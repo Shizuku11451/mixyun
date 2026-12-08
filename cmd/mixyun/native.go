@@ -56,6 +56,7 @@ func Open(a *app.App, hidden bool) *mygo.Window {
 	// start's page, which a new install shows instead.
 	s.keepPlace()
 	s.useMenuBar()
+	s.watchMemory()
 	s.useKeypad()
 	s.usePlugins()
 	s.offerCrashReport()
@@ -111,6 +112,10 @@ type shell struct {
 	win *mygo.Window
 
 	router *ui.Router
+	// phone is the phone's layout, while the window is narrow (#889).
+	phone phoneState
+	// orient is how a phone's screen may turn (#895).
+	orient orientationState
 	// set is the settings, as the window's controls change them, and base
 	// what refresh read last, which save tells the changes from.
 	set, base settings.Settings
@@ -187,9 +192,11 @@ type shell struct {
 	showSuggestions *bool
 	searchBox       ui.Handle
 	queueList       ui.ListState
-	// seeking and seekTo are the seek bar while the user drags it.
+	// seeking and seekTo are the seek bar while the user drags it, and
+	// seekPin its offset as a Draggable, which never moves (pinAcross).
 	seeking bool
 	seekTo  float64
+	seekPin ui.Point
 	volume  float64
 	// fl is the floating window's lock, in its shell.
 	fl floatLock
@@ -244,7 +251,9 @@ type shell struct {
 	statsRange  int
 	// statsDay is the day the stats' chart tells of, and statsTable
 	// whether its days show as a table too, whose rows keep their place.
-	statsDay   dayTip
+	statsDay dayTip
+	// neteaseQR is the QR sign-in dialog shown on phones (#63).
+	neteaseQR  neteaseQRState
 	statsTable bool
 	statsRows  ui.ListState
 	// recapPick is the year of the recap on the stats, by its place in
@@ -263,6 +272,9 @@ type shell struct {
 	stage stageState
 	// pagePath is the path of the page being built.
 	pagePath string
+	// headTitle is the title the header of the page being built shows,
+	// which names a page that shows what it is named by (titleByHead).
+	headTitle string
 	// shown are the keys of what the page shown and the side panel fetched
 	// in the frame before, which a refresh asks again for; showing those
 	// of the frame being built, while collecting is set. refreshAt is the
@@ -635,6 +647,12 @@ func (s *shell) restyle() {
 	}
 	s.art.phosphor = s.lk.fx.phosphor
 	s.plugins.SetTheme(pluginTheme(&s.lk))
+	// The look made again keeps the phone's measures, and a phone's
+	// status bar draws its icons to read on the theme's ground.
+	s.phoneLook(s.phone.on)
+	if onPhone {
+		setBarStyle(barStyleOf(s.lk.dark))
+	}
 }
 
 // artColorRetry is how long the accent waits to ask for the colour of
@@ -742,7 +760,7 @@ func (s *shell) promptDialog(c *ui.Context) {
 	open := true
 	var in ui.Element
 	s.dialog(c, &open, dialogOptions{key: "prompt", title: s.lk.words(p.title)}, func() {
-		in = ui.TextInput(c.Key("prompt"), &p.value).AutoFocus().Label(p.label).Width(360)
+		in = keyboard(ui.TextInput(c.Key("prompt"), &p.value), fieldName).AutoFocus().Label(p.label).Width(360)
 	}, func() {
 		name := strings.TrimSpace(p.value)
 		if s.dialogButton(c, "prompt-cancel", locales.ShortcutsCancel(), false).Clicked() {

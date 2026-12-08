@@ -36,6 +36,7 @@ const (
 // Log is the log file. It is safe for concurrent use.
 type Log struct {
 	dir  string
+	name string
 	mu   sync.Mutex
 	f    *os.File
 	size int64
@@ -60,10 +61,14 @@ func Start(dir, version string) (*Log, string, error) {
 
 // Open opens the log file in dir, starting a new one when it is large.
 func Open(dir string) (*Log, error) {
+	return openLog(dir, logName)
+}
+
+func openLog(dir, name string) (*Log, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	l := &Log{dir: dir}
+	l := &Log{dir: dir, name: name}
 	if info, err := os.Stat(l.path(0)); err == nil && info.Size() >= maxLogSize {
 		l.rotate()
 	}
@@ -78,10 +83,10 @@ func (l *Log) Dir() string { return l.dir }
 
 func (l *Log) path(n int) string {
 	if n == 0 {
-		return filepath.Join(l.dir, logName)
+		return filepath.Join(l.dir, l.name)
 	}
-	ext := filepath.Ext(logName)
-	return filepath.Join(l.dir, fmt.Sprintf("%s.%d%s", strings.TrimSuffix(logName, ext), n, ext))
+	ext := filepath.Ext(l.name)
+	return filepath.Join(l.dir, fmt.Sprintf("%s.%d%s", strings.TrimSuffix(l.name, ext), n, ext))
 }
 
 func (l *Log) open() error {

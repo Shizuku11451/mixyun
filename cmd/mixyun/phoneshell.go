@@ -1,0 +1,371 @@
+package main
+
+// The main window as a phone shows it, or any window narrower than
+// phoneWidth, as an iPad's Slide Over (#889): the pages across the whole
+// width, a player bar of one row under them, and tabs along the foot. The
+// window's width decides, not the device: MyGo tells no phone from a
+// tablet.
+
+import (
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/glass"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/mobile"
+
+	"github.com/fzn0x/mixmusic/internal/settings"
+	"github.com/fzn0x/mixmusic/locales"
+)
+
+// phoneWidth is the width of a window below which it takes the phone's
+// layout: where Material's compact windows end, and the narrowest iPad
+// windows begin.
+const phoneWidth = 600
+
+// The phone's measures: the room on each side of the pages, the heights
+// of the player bar and of the tabs, which float as pills over the
+// window's foot, the room around them, and the side of the artwork in the
+// player bar.
+const (
+	phoneGutter = 16
+	phoneBar    = 56
+	phoneTabH   = 56
+	phoneFloat  = 8
+	phoneArt    = 40
+	phoneFoot   = phoneBar + phoneTabH + 2*phoneFloat
+)
+
+// phoneState is what the main window keeps of the phone's layout.
+type phoneState struct {
+	// on is set while the frame lays the window out as a phone's.
+	on bool
+	// tab is the tab of the bar shown, which a page reached from any tab,
+	// as an album's, keeps.
+	tab int
+	// foot is how tall the bars at the foot were as laid out last: the
+	// player bar and the tabs, which what floats over the pages, as the
+	// bar of the tracks picked, keeps above.
+	foot float32
+	// sheet is set while the now playing sheet shows (nowsheet.go),
+	// opened over the page at sheetAt, and pages is its page.
+	sheet   bool
+	sheetAt string
+	pages   mobile.PageState
+}
+
+// morePath is the page of the More tab.
+const morePath = "/more"
+
+// phoneTab is a tab of the phone's bar.
+type phoneTab struct {
+	label func() string
+	icon  string
+	path  string
+}
+
+// phoneTabs are the tabs of the phone's bar, in their order.
+var phoneTabs = []phoneTab{
+	{locales.RailHome, "home", "/"},
+	{locales.RailSearch, "search", "/search"},
+	{locales.RailLibrary, "library", "/library"},
+	{locales.PhoneTabMore, "more", morePath},
+}
+
+// tabOf is the tab of the phone's bar the page at path belongs to, or -1
+// for one that any tab reaches, as an album's.
+func tabOf(path string) int {
+	switch section(path) {
+	case "home":
+		return 0
+	case "search":
+		return 1
+	case "library":
+		return 2
+	case "more", "settings", "stats", "explore", "roam", "marketplace", "plugin":
+		return 3
+	}
+	return -1
+}
+
+// usePhone lays the window out as a phone's while it is narrower than
+// phoneWidth: the phone's measures in the look, and the router's pages as
+// the system's stack of screens, under its navigation bar. A window that
+// widens takes the computer's layout again, as an iPad does from Slide
+// Over. A phone's screen stays upright (`turnScreen`). The full-screen
+// lyrics take the system's bar away while they show, to fill the screen.
+func (s *shell) usePhone(c *ui.Context) {
+	w, h := c.Size()
+	on := w < phoneWidth
+	s.phone.on = on
+	s.router.SystemStack = on && !s.stage.open
+	s.phoneLook(on)
+	if on {
+		// Fit two cover cards across even on the narrowest phones, including
+		// their theme's padding and the gap between them.
+		k := &s.lk
+		available := (w-2*k.gutter-k.gap)/2 - 2*k.cardPad()
+		k.cover = min(designOf(s.set.Layout).cover, 148, max(1, available))
+	} else {
+		// A window that widens shows the computer's now playing.
+		s.phone.sheet = false
+	}
+	s.turnScreen(w, h)
+	if t := tabOf(s.router.Path()); t >= 0 {
+		s.phone.tab = t
+	}
+}
+
+// phoneLook gives the look the phone's measures, on, or the computer's.
+func (s *shell) phoneLook(on bool) {
+	if s.lk.phone != on {
+		s.lk.phone = on
+		s.lk.layoutOf(designOf(s.set.Layout))
+	}
+}
+
+// phoneShell is the phone's layout of the main window: the page, under
+// a bar with the way back where the system shows none, the player bar,
+// and the tabs. The search box shows over the search's page.
+func (s *shell) phoneShell(c *ui.Context) {
+	if !s.router.InSystemStack(c) && s.router.CanGoBack() {
+		s.phoneTopBar(c)
+	}
+	if section(s.router.Path()) == "search" {
+		ui.Row(c.Key("phone-search")).Shrink(0).Padding(8, phoneGutter).Children(func() { s.searchField(c) })
+	}
+	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { s.mainPane(c) })
+	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat)
+	if s.phoneGlassOverContent(c) {
+		foot.Absolute().Left(0).Right(0).Bottom(0)
+	}
+	foot.Children(func() {
+		s.phonePlayerBar(c)
+		s.phoneTabBar(c)
+	})
+	s.phone.foot = foot.Bounds().H
+	s.nowSheet(c)
+}
+
+// phoneGlassOverContent lets the bottom bars sample the page under them.
+func (s *shell) phoneGlassOverContent(c *ui.Context) bool {
+	_, _, bottom, _ := c.SafeArea()
+	return s.phone.on && s.set.LiquidGlass && !c.Preferences().ReduceTransparency && bottom <= 120
+}
+
+// phoneTopBar is the bar over a page that the user went to from another,
+// where the system shows no bar of its own: the way back, and once the
+// page scrolled its head away, the head, small.
+func (s *shell) phoneTopBar(c *ui.Context) {
+	ui.Row(c.Key("phone-top")).Height(48).Shrink(0).PaddingX(8).Gap(4).AlignItems(ui.Center).Children(func() {
+		if s.iconButton(c, "back", "back", locales.TopbarBack(), false, 18).Clicked() {
+			s.router.Back()
+		}
+		s.topBarHead(c)
+	})
+}
+
+// phoneTabBar is the bar of the tabs along the window's foot, a pill that
+// floats over it: Home, Search, Library and More. A tab shows its page
+// afresh, as the first of the history, as a phone's tabs do: there is no
+// way back to another tab. The tab shown, tapped again, goes back to its
+// first page. The keyboard covers it, as it does the system's bars.
+func (s *shell) phoneTabBar(c *ui.Context) {
+	k := &s.lk
+	bar := s.floatingPill(ui.Row(c.Key("phone-tabs")), phoneTabH).Padding(4).Role(ui.RoleTabList)
+	if _, _, bottom, _ := c.SafeArea(); bottom > 120 {
+		bar.Hidden(true)
+		return
+	}
+	bar.Children(func() {
+		for i, t := range phoneTabs {
+			on := i == s.phone.tab
+			ink := k.muted
+			item := s.buttonBase(c.Key("tab-" + t.path)).Grow(1).Basis(0).FillHeight().Column().Gap(2).
+				Radius(k.round(phoneTabH - 8)).Role(ui.RoleTab).Label(k.words(t.label())).Checked(on)
+			if on {
+				ink = k.accent
+				item.Background(k.accent.Alpha(0.16))
+			}
+			if item.Clicked() && (!on || s.router.Path() != t.path) {
+				s.phone.tab = i
+				s.toTab(t.path)
+			}
+			item.Children(func() {
+				ui.Icon(c, icon(t.icon)).FontSize(22).TextColor(ink)
+				ui.Text(c, k.words(t.label())).FontSize(11).TextColor(ink).SingleLine()
+			})
+		}
+	})
+}
+
+// floatingPill gives e, a bar of height h over the window's foot, the look
+// of what floats: the raised surface, rounded as the layout design rounds
+// a control so tall, a pill in most, its shadow, and the Liquid Glass
+// where it's on.
+func (s *shell) floatingPill(e ui.Element, h float32) ui.Element {
+	k := &s.lk
+	shade := 0.16
+	if k.dark {
+		shade = 0.4
+	}
+	e.Height(h).Shrink(0).Clip().Radius(k.round(h)).Background(col(over(nrgba(k.surface2), nrgba(k.bg)))).
+		Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, float32(shade)))
+	if s.set.LiquidGlass {
+		e.Material(glass.Glass{})
+	}
+	return e
+}
+
+// toTab shows the page at path as the first of the history: back to its
+// start, which the router keeps 100 entries of, and that entry replaced.
+func (s *shell) toTab(path string) {
+	s.router.Go(-1 << 20)
+	s.router.Replace(path)
+}
+
+// focusSearch puts the keyboard's focus in the search box: on a phone,
+// whose box shows over the search's page alone, on that page.
+func (s *shell) focusSearch() {
+	if s.phone.on && section(s.router.Path()) != "search" {
+		s.toTab("/search")
+	}
+	s.searchBox.Focus()
+}
+
+// phonePlayerBar is the phone's player bar: the artwork, the title and
+// the artists of what plays, which open the now playing sheet, then like,
+// play or pause, and next, in a pill that floats over the tabs.
+func (s *shell) phonePlayerBar(c *ui.Context) {
+	k := &s.lk
+	bar := s.floatingPill(ui.Row(c.Key("phone-player")), phoneBar).PaddingStart(8).PaddingEnd(4).Gap(4).AlignItems(ui.Center)
+	cur, playing := s.st.Current()
+	bar.Children(func() {
+		if !playing {
+			ui.Text(c, k.words(locales.PlayerPickSomething())).FontSize(k.smallSize()).TextColor(k.muted).
+				Grow(1).MinWidth(0).PaddingX(8).SingleLine()
+		} else {
+			t := cur.Track
+			open := s.buttonBase(c.Key("phone-now")).Grow(1).MinWidth(0).Gap(10).Justify(ui.Start).
+				Label(locales.PlayerOpenNowPlaying()).Cursor(ui.CursorPointer)
+			open.ContextMenu(func(m *ui.Menu) { s.trackMenu(m, t) })
+			if open.Clicked() {
+				s.openNowSheet()
+			}
+			open.Children(func() {
+				s.cover(c, "phone-cover", t.Artwork, phoneArt, false)
+				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+					ui.Text(c, t.Title).FontSize(k.bodySize()).SingleLine().MinWidth(0)
+					ui.Text(c, s.artistsLine(t)).FontSize(k.smallSize()).TextColor(k.muted).SingleLine().MinWidth(0)
+				})
+			})
+			s.likeButton(c, "phone-like", t, 20)
+		}
+		name, label := toggleOf(s.st)
+		toggle := s.round(c, "toggle", name, label, false, s.st.Loading || !playing && len(s.st.Queue) == 0, 44, 22)
+		if pulses(s.st) {
+			toggle.Opacity(0.55 + 0.45*toggle.Loop("busy", 900*time.Millisecond, ui.EaseInOut))
+		}
+		if toggle.Clicked() {
+			s.p.Toggle()
+		}
+		if s.round(c, "next", "next", locales.PlayerNext(), false, !playing, 44, 20).Clicked() {
+			s.p.Next()
+		}
+	})
+}
+
+// morePages are the pages of the More tab: those of the rail the phone's
+// bar has no room for, with the podcasts the library keeps, then the
+// plugins' pages.
+func (s *shell) morePages() []navItem {
+	var pages []navItem
+	for _, n := range s.railPages() {
+		switch n.id {
+		case "home", "search", "library":
+			continue
+		case "stats":
+			if !s.set.SourceOn(settings.SourcePodcasts) {
+				break
+			}
+			pages = append(pages, navItem{"podcasts", locales.LibraryPodcasts, "mic", "/library/podcasts"})
+		}
+		pages = append(pages, n)
+	}
+	return pages
+}
+
+// morePage is the page of the More tab: a row for each of morePages,
+// then for each page a plugin adds, in one group.
+func (s *shell) morePage(c *ui.Context) {
+	s.pageScroll(c, func() {
+		s.pageHeader(c, locales.PhoneTabMore(), nil, nil)
+		s.listGroup(c, func() {
+			i := 0
+			for _, n := range s.morePages() {
+				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), i, n.path)
+				i++
+			}
+			for _, it := range s.plugins.SidebarItems() {
+				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), i, it.Path)
+				i++
+			}
+		})
+	})
+}
+
+// phoneMenuButton shows the current choice and opens a labeled menu.
+func (s *shell) phoneMenuButton(c *ui.Context, key, text, label string) ui.Element {
+	k := &s.lk
+	button := s.buttonBase(c.Key(key)).Height(44).MinWidth(0).PaddingX(12).Gap(8).
+		Radius(k.round(44)).Background(k.selected).Label(label).Cursor(ui.CursorPointer)
+	button.Children(func() {
+		k.labelWeight(ui.Text(c, k.sentence(text)).FontSize(k.smallSize()).TextColor(k.selectedText).MinWidth(0).SingleLine())
+		ui.Icon(c, icon("chevronDown")).FontSize(16).TextColor(k.selectedText).Shrink(0)
+	})
+	return button
+}
+
+// listGroup sets rows of a phone's list together in a card, a line
+// between each, as the settings' groups.
+func (s *shell) listGroup(c *ui.Context, rows func()) {
+	k := &s.lk
+	ui.Column(c).Margin(0, 0, 2*k.gap).Background(k.surface).Radius(k.radiusSm+max(8, 0.75*k.gap)).Clip().
+		Dividers(1, k.border).Children(rows)
+}
+
+// listRow is a row of a phone's list, which opens the page at path: its
+// icon on a tile in the n-th of the theme's tiles' colours, its label, and
+// a chevron.
+func (s *shell) listRow(c *ui.Context, key, label string, svg *ui.SVG, n int, path string) {
+	k := &s.lk
+	row := s.buttonBase(c.Key(key)).Height(max(k.row, 52)).PaddingX(12).Gap(14).Justify(ui.Start).
+		Label(k.words(label)).Cursor(ui.CursorPointer)
+	if row.Pressed() {
+		row.Background(k.press)
+	}
+	if row.Clicked() {
+		s.navigate(path)
+	}
+	row.Children(func() {
+		ui.Box(c).Size(30, 30).Shrink(0).Radius(min(k.radiusSm, 8)).Background(k.tiles[n%len(k.tiles)]).
+			AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			ui.Icon(c, svg).FontSize(18).TextColor(k.tileText)
+		})
+		ui.Text(c, k.words(label)).FontSize(k.bodySize()).Grow(1).MinWidth(0).SingleLine()
+		ui.Icon(c, icon("chevronRight")).FontSize(16).TextColor(k.muted).Shrink(0)
+	})
+}
+
+// setBarStyle sets the icons of a phone's status bar light or dark;
+// tests see what it sets.
+var setBarStyle = func(style mygo.BarStyle) { mygo.SystemBars.SetStyle(style) }
+
+// barStyleOf is the style of a phone's status bar over a theme of dark
+// ground or not: light icons over a dark ground.
+func barStyleOf(dark bool) mygo.BarStyle {
+	if dark {
+		return mygo.BarStyleLight
+	}
+	return mygo.BarStyleDark
+}

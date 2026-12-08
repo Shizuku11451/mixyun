@@ -8,6 +8,14 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
+// asDevice stands in for a phone in tests ported from upstream.
+func asDevice(t *testing.T, _ string, _, _ int) {
+	t.Helper()
+	was := onPhone
+	onPhone = true
+	t.Cleanup(func() { onPhone = was })
+}
+
 // TestOutputDeviceOnPhone shows no choice of output device on a phone,
 // whose system routes its audio: no button beside the volume, though there
 // are two devices, no row in Settings › Playback, and no row a search
@@ -49,6 +57,46 @@ func TestFloatOnPhone(t *testing.T) {
 		if _, ok := tt.Find(locales.PlayerFloat()); ok == phone {
 			t.Errorf("on a phone %v, the floating window's button shows %v", phone, ok)
 		}
+	}
+}
+
+// TestPhoneNetEaseQRLiquidGlassAndWelcome checks Mixyun-specific phone features:
+// the NetEase QR sign-in dialog, Liquid Glass bars/sheet, and the 6-step
+// welcome guide (skipping desktop's startSettings).
+func TestPhoneNetEaseQRLiquidGlassAndWelcome(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	onPhone = true
+
+	s := newTestShell(t)
+	s.set.LiquidGlass = true
+	tt := testerOf(t, s, 390, 844)
+	show(s, tt, "/")
+
+	s.openNowSheet()
+	tt.Frame()
+	if !s.phone.sheet {
+		t.Error("now playing sheet did not stay open with LiquidGlass enabled")
+	}
+	s.phone.sheet = false
+	tt.Frame()
+
+	s.neteaseQR = neteaseQRState{
+		open:   true,
+		key:    "k",
+		matrix: [][]bool{{true, false}, {false, true}},
+		status: 801,
+	}
+	tt.Frame()
+	if !tt.HasText(locales.AccountSettingsNetEaseSignInTitle()) {
+		t.Errorf("NetEase QR dialog title missing: %q", tt.Texts())
+	}
+	s.neteaseQR.open = false
+	tt.Frame()
+
+	s.welcome = welcomeGuide{open: true, step: len(welcomeSteps) - 2}
+	tt.Frame()
+	if !tt.HasText(locales.WelcomeDone()) {
+		t.Errorf("last phone welcome step should show %q, got %q", locales.WelcomeDone(), tt.Texts())
 	}
 }
 

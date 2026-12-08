@@ -62,6 +62,9 @@ func (s *shell) searchField(c *ui.Context) {
 	k := &s.lk
 	box := ui.Row(c).Height(36).MaxWidth(520).Grow(1).Shrink(1).MinWidth(160).Gap(8).PaddingX(12).
 		Radius(k.round(36)).Background(k.bg).Cursor(ui.CursorText)
+	if s.phone.on {
+		box.Height(44).Radius(k.round(44))
+	}
 	if k.pill {
 		box.PaddingX(16)
 	}
@@ -100,9 +103,10 @@ func (s *shell) searchField(c *ui.Context) {
 			cb.SetOpen(*show)
 			s.showSuggestions = nil
 		}
-		in := cb.Input.Placeholder(k.words(locales.TopbarSearchPlaceholder())).Grow(1).MinWidth(0).Bind(&s.searchBox).
+		in := keyboard(cb.Input, fieldFind).Placeholder(k.words(locales.TopbarSearchPlaceholder())).Grow(1).MinWidth(0).Bind(&s.searchBox).
 			Label(locales.TopbarSearch()).FontSize(k.bodySize())
-		if in.Changed() {
+		changed := in.Changed()
+		if changed {
 			s.queryAt = c.Now()
 		}
 		var (
@@ -144,6 +148,7 @@ func (s *shell) searchField(c *ui.Context) {
 			})
 		})
 		if v, ok := cb.Chosen(); ok {
+			v = typedChoice(v, s.query, changed)
 			// The choice comes as the popup closes, which then built no rows.
 			if it, ok := suggestedOf(s.suggested.Items, v); ok {
 				s.openSuggested(it)
@@ -154,6 +159,21 @@ func (s *shell) searchField(c *ui.Context) {
 			search(s.query)
 		}
 	})
+}
+
+// typedChoice is what a choice among the suggestions searches: the option
+// chosen, v, or what was typed, query, when the text changed in the frame
+// the choice came (#1035). A phone's keyboard composes the word typed,
+// which the box's text holds only once composed, and its search key
+// commits the word and presses Enter together. The box then highlights
+// its first option for the text typed, but among the options of the frame
+// before: those of the text before, as the recent searches shown while
+// the box looked empty. Enter chose one of them, and searched it again.
+func typedChoice(v, query string, changed bool) string {
+	if changed {
+		return query
+	}
+	return v
 }
 
 // suggestions are what the box suggests: the searches, what was typed,

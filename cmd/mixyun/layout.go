@@ -108,6 +108,9 @@ func (k *look) layoutOf(d layoutDesign) {
 		k.row = max(40, scale(k.row, 52, 40))
 		k.rail, k.player, k.gutter = scale(k.rail, 248, 224), scale(k.player, 92, 80), scale(k.gutter, 40, 28)
 	}
+	if k.phone {
+		k.gutter, k.gap = phoneGutter, min(k.gap, 12)
+	}
 }
 
 // round is the corner radius of a control of height h: a pill's, or the

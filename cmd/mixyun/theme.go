@@ -42,6 +42,9 @@ type look struct {
 	body, display    string
 	scale            float32
 	compact          bool
+	// phone is set while the main window takes the phone's layout, whose
+	// measures layoutOf gives (#889).
+	phone bool
 	// fx are the effects of the built-in themes.
 	fx effects
 
@@ -105,6 +108,9 @@ func newLook(s settings.Settings, themes []addons.Theme, dark bool, artwork stri
 	var fx effects
 	if th.Builtin {
 		fx = themeEffects(th, s.ThemeOptions[th.ID])
+	}
+	if onPhone {
+		fx = phoneEffects(fx)
 	}
 	// The accent: the artwork's, the user's, or the theme's.
 	pick := s.Accent

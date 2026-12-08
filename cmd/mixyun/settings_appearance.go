@@ -61,7 +61,7 @@ func (s *shell) themeSettings(c *ui.Context) {
 		if s.link(c, "more-themes", locales.AppearanceGetMoreThemes()) {
 			s.navigate("/marketplace/themes")
 		}
-		if s.link(c, "themes-folder", locales.AppearanceOpenThemesFolder()) {
+		if opensFolders() && s.link(c, "themes-folder", locales.AppearanceOpenThemesFolder()) {
 			s.openFolder(addons.KindTheme)
 		}
 	}, func() {
@@ -132,6 +132,21 @@ func (s *shell) colorTypeSettings(c *ui.Context) {
 }
 
 func init() { addSettings(colorTypeRows, 20, (*shell).accentRows) }
+
+func init() { addSettings(colorTypeRows, 75, (*shell).liquidGlassRow) }
+
+// liquidGlassRow toggles Liquid Glass on the phone's bars and now playing
+// sheet cover controls (#63).
+func (s *shell) liquidGlassRow(c *ui.Context) {
+	if !onPhone {
+		return
+	}
+	s.row(c, locales.AppearanceLiquidGlassTitle(), locales.AppearanceLiquidGlassAbout(), func() {
+		if s.switchOf(c.Key("liquid-glass"), &s.set.LiquidGlass).Label(locales.AppearanceLiquidGlassTitle()).Changed() {
+			s.save()
+		}
+	}, "glass blur translucent")
+}
 
 // accentRows choose where the accent colour comes from.
 func (s *shell) accentRows(c *ui.Context) {

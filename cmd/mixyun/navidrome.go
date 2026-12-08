@@ -26,13 +26,13 @@ func (s *shell) navidromeAccount(c *ui.Context, nd app.NavidromeAccount) {
 		// The form shows whole, as its button needs its fields.
 		s.found(c, locales.AccountSettingsNavidromeConnect(), locales.AccountSettingsNavidromeForm(), func() {
 			s.row(c, locales.AccountSettingsNavidromeServer(), "", func() {
-				ui.TextInput(c.Key("navidrome-server"), &s.navidromeServer).Placeholder("https://music.example.com").Width(260).Label(locales.AccountSettingsNavidromeServer())
+				keyboard(ui.TextInput(c.Key("navidrome-server"), &s.navidromeServer), fieldURL).Placeholder("https://music.example.com").Width(260).Label(locales.AccountSettingsNavidromeServer())
 			})
 			s.row(c, locales.AccountSettingsNavidromeUser(), "", func() {
-				ui.TextInput(c.Key("navidrome-user"), &s.navidromeUser).Width(260).Label(locales.AccountSettingsNavidromeUser())
+				keyboard(ui.TextInput(c.Key("navidrome-user"), &s.navidromeUser), fieldCode).Width(260).Label(locales.AccountSettingsNavidromeUser())
 			})
 			s.row(c, locales.AccountSettingsNavidromePassword(), "", func() {
-				ui.TextInput(c.Key("navidrome-password"), &s.navidromePassword).Password().Width(260).Label(locales.AccountSettingsNavidromePassword())
+				keyboard(ui.TextInput(c.Key("navidrome-password"), &s.navidromePassword), fieldCode).Password().Width(260).Label(locales.AccountSettingsNavidromePassword())
 			})
 			busy := s.signingIn == "navidrome"
 			label := locales.AccountSettingsNavidromeConnectButton()

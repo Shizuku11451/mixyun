@@ -410,7 +410,7 @@ jobs:
             compressed=0
             [ "${build%%:*}" = android ] && compressed=1
             MIXMUSIC_ANDROID_COMPRESSED_LIBS=$compressed bash .github/scripts/android-build.sh -platform "${build%%:*}"
-            mv "build/android/mixmusic-$v.apk" "release/mixmusic-$v-${build#*:}.apk"
+            mv "build/android/mixmusic-$v.apk" "release/mixyun-$v-${build#*:}.apk"
           done
       # Each APK is signed with the upload key, never the debug key, and
       # its certificate goes in the log, to compare with the one before. It
@@ -423,7 +423,7 @@ jobs:
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           for abis in ":arm64-v8a armeabi-v7a x86_64" "-arm64-v8a:arm64-v8a" "-armeabi-v7a:armeabi-v7a" \
             "-x86_64:x86_64"; do
-            apk="release/mixmusic-$v-android${abis%%:*}.apk"
+            apk="release/mixyun-$v-android${abis%%:*}.apk"
             "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
             if grep -q 'CN=Android Debug' certs.txt; then
               echo "$apk is signed with the debug key" >&2
@@ -597,7 +597,7 @@ jobs:
             fi
           done
           # Without the upload key, or with its job failed, no APK.
-          if [ ! -f "release/mixmusic-$v-android.apk" ]; then
+          if [ ! -f "release/mixyun-$v-android.apk" ]; then
             echo "::warning::The release has no APK: the Android job made none"
             sed -i "/-android\.apk/d" "$downloads"
           fi

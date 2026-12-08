@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -79,7 +80,7 @@ func (s *shell) commands() []command {
 		}},
 		{"player.openFiles", locales.CmdPlayerOpenFiles(), "Mod+O", locales.CmdGroupPlayback(), s.openMusicFiles},
 		{"go.home", locales.CmdGoHome(), "Alt+1", locales.CmdGroupGoTo(), func() { s.navigate("/") }},
-		{"go.search", locales.RailSearch(), "Mod+F", locales.CmdGroupGoTo(), func() { s.searchBox.Focus() }},
+		{"go.search", locales.RailSearch(), "Mod+F", locales.CmdGroupGoTo(), s.focusSearch},
 		{"go.explore", locales.ExploreTitle(), "Alt+5", locales.CmdGroupGoTo(), func() { s.navigate("/explore") }},
 		{"go.library", locales.RailLibrary(), "Alt+2", locales.CmdGroupGoTo(), func() { s.navigate("/library") }},
 		{"go.liked", locales.RailLikedSongs(), "Alt+3", locales.CmdGroupGoTo(), func() { s.navigate("/library/liked") }},
@@ -118,7 +119,19 @@ func (s *shell) commands() []command {
 	for _, pc := range s.plugins.Commands() {
 		cmds = append(cmds, command{pc.ID, pc.Title, pc.Shortcut, locales.CmdGroupPlugins(), pc.Run})
 	}
+	if onPhone {
+		cmds = slices.DeleteFunc(cmds, func(c command) bool { return computerCommands[c.id] })
+	}
 	return cmds
+}
+
+// computerCommands are the commands a phone leaves out (#63): the mini
+// player, a window kept on top and the sidebar, as a phone shows one
+// window without a rail; settings.json in an editor; and the backups,
+// whose files a phone's apps keep to themselves.
+var computerCommands = map[string]bool{
+	"view.mini": true, "view.keepOnTop": true, "view.sidebar": true, "settings.openFile": true,
+	"backup.export": true, "backup.import": true,
 }
 
 // stepSpeed moves the speed of the kind of track that plays, songs or
@@ -406,7 +419,7 @@ func (s *shell) palette(c *ui.Context) {
 	s.paletteAt = min(max(s.paletteAt, 0), max(len(found)-1, 0))
 	s.dialogFrame(c, &s.paletteOpen, dialogOptions{key: "palette", title: locales.CmdViewPalette(), width: 640}, func(panel ui.Element) {
 		panel.Padding(24).Gap(12)
-		in := ui.TextInputBase(c.Key("palette-input"), &s.paletteQuery).Placeholder(k.sentence(locales.CmdPalettePlaceholder())).AutoFocus().
+		in := keyboard(ui.TextInputBase(c.Key("palette-input"), &s.paletteQuery), fieldFind).Placeholder(k.sentence(locales.CmdPalettePlaceholder())).AutoFocus().
 			Label(locales.CmdViewPalette()).FontSize(k.subtitleSize()).FontWeight(k.leadWeight()).TextColor(k.accent).Padding(8, 0).Shrink(0)
 		if in.Changed() {
 			s.paletteAt, s.paletteMoved = 0, true

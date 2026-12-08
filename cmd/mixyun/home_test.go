@@ -2,12 +2,61 @@ package main
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fzn0x/mixmusic/internal/media"
+	"github.com/fzn0x/mixmusic/internal/settings"
+	"github.com/fzn0x/mixmusic/locales"
 )
+
+func TestPhoneHomeLayout(t *testing.T) {
+	const width, height = 320, 640
+	asDevice(t, "android", width, height)
+	s := newTestShell(t)
+	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
+		t.Fatal(err)
+	}
+	s.refresh()
+	tt := testerOf(t, s, width, height)
+	show(s, tt, "/")
+	find := func(label string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q on Home: %q", label, tt.Texts())
+		}
+		return r
+	}
+	source := find(locales.HomeFilterEverything())
+	edit := find(locales.HomeEditButton())
+	first := find(locales.HomeSearchMusic())
+	last := find(locales.RailYourMixes())
+	if source.Y != edit.Y || source.H < 44 || edit.W < 44 || source.X+source.W > edit.X {
+		t.Errorf("source and edit should share a toolbar with room to tap: %v, %v", source, edit)
+	}
+	if first.Y+first.H > last.Y || last.Y+last.H > height/2 {
+		t.Errorf("home shortcuts should fit in the upper half of the screen: %v, %v", first, last)
+	}
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-home-320")
+	}
+	tapOn(t, s, tt, locales.HomeFilterEverything())
+	if err := tt.ChooseMenuItem("YouTube Music"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := s.set.HomePivot; got != string(media.SourceYouTube) {
+		t.Errorf("selected source = %q, want %q", got, media.SourceYouTube)
+	}
+	find("YouTube Music")
+	tapOn(t, s, tt, locales.HomeEditButton())
+	if !s.home.editing {
+		t.Fatal("the edit button did not open the Home editor")
+	}
+}
 
 // TestHomeFollowsPlays shows on Home what the user played and made after
 // it first showed: the jump back in tile, recently played and your mixes

@@ -477,7 +477,7 @@ func releaseFile(kind, version, arch string) string {
 	case "android":
 		// The APK of the ABI this copy runs as, as Android names it (#1012).
 		if abi := androidABIs[arch]; abi != "" {
-			return fmt.Sprintf("mixmusic-%s-android-%s.apk", version, abi)
+			return fmt.Sprintf("mixyun-%s-android-%s.apk", version, abi)
 		}
 	}
 	return ""
@@ -491,7 +491,7 @@ var androidABIs = map[string]string{"arm64": "arm64-v8a", "arm": "armeabi-v7a", 
 // Android, the APK of every ABI (#1012). "" for the other kinds.
 func anyChipFile(kind, version string) string {
 	if kind == "android" {
-		return fmt.Sprintf("mixmusic-%s-android.apk", version)
+		return fmt.Sprintf("mixyun-%s-android.apk", version)
 	}
 	return ""
 }

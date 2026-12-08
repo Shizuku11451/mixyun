@@ -11,12 +11,20 @@ import (
 )
 
 // view builds the main window: the rail, the top bar over the main pane
-// and the side panel, and the player bar across the bottom.
+// and the side panel, and the player bar across the bottom; or, in a
+// window as narrow as a phone's, the phone's layout (phoneShell).
 func (s *shell) view(c *ui.Context) {
+	s.art.startFrame()
+	s.moving.frameAt = s.moving.clock()
 	s.st = s.p.State()
 	s.startPage()
 	s.kept = s.svc.Downloads.Snapshot()
 	s.applyZoom(c)
+	s.usePhone(c)
+	if s.svc.System.RecordingPerformance() {
+		w, h := c.Size()
+		s.svc.System.PerformanceFrame(performancePage(s.router.Path(), s.phone.sheet), s.phoneGlassOverContent(c), w, h, s.pixelsOf())
+	}
 	// A window that turns narrow or wide drops the fold the user gave
 	// its rail.
 	if w, _ := c.Size(); (w <= narrowWidth) != s.narrow {
@@ -36,6 +44,12 @@ func (s *shell) view(c *ui.Context) {
 	root := ui.Column(c).Fill().Background(k.bg).TextColor(k.text).Font(k.body).DrawOver(s.notePixels)
 	s.ground(c, root)
 	root.Children(func() {
+		if s.phone.on {
+			s.phoneShell(c)
+			s.picksBar(c)
+			s.overlay(c)
+			return
+		}
 		// Absolute elements paint above their siblings: the window's
 		// content is one too, keyed, placed after the backdrop to paint
 		// above it.
@@ -85,6 +99,7 @@ func (s *shell) dialogs(c *ui.Context) {
 	s.promptDialog(c)
 	s.failureDialog(c)
 	s.remoteCodeDialog(c)
+	s.neteaseQRDialog(c)
 	s.welcomeDialog(c)
 	s.sweepDialogs()
 	s.sweepViews()
@@ -105,9 +120,15 @@ func (s *shell) mainPane(c *ui.Context) {
 	}).Grow(1).MinWidth(0)
 }
 
+// titleByHead names the page of r, which is named by what it shows, as an
+// album's, by the title its header showed, or the kind of page while it
+// loads: screen readers read the name as the page shows (#915).
+func (s *shell) titleByHead(r *ui.Route) { r.Title(s.headTitle) }
+
 // page builds the page of a route.
 func (s *shell) page(c *ui.Context, r *ui.Route) {
 	s.pagePath = r.Path()
+	s.headTitle = ""
 	// The page shown, not one that slides away, is what a refresh asks
 	// again for.
 	s.collecting = r.Path() == s.router.Path()
@@ -120,48 +141,71 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		s.searchPage(c, r.Query("q"))
 	case r.Match("/album/{id}"):
 		s.albumPage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match("/artist/{id}"):
 		s.artistPage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match("/playlist/{id}"):
 		s.playlistPage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match("/podcast/{id}"):
 		s.podcastPage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match("/library"):
+		r.Title(locales.RailLibrary())
 		s.libraryPage(c, "")
 	case r.Match("/library/{tab}"):
 		s.libraryPage(c, r.Param("tab"))
+		s.titleByHead(r)
 	case r.Match("/now-playing"):
+		r.Title(locales.NowPlayingTitle())
 		s.nowPlayingPage(c)
 	case r.Match("/remote/{id}"):
 		s.remotePage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match(roomsPath):
 		r.Title(roomsTitle())
 		s.roomPage(c)
 	case r.Match(roomsPath + "/{id}"):
 		s.roomFoundPage(c, r.Param("id"))
+		s.titleByHead(r)
 	case r.Match("/settings"):
+		r.Title(locales.SettingsTitle())
 		s.settingsPage(c, "", r.Query("q"))
 	case r.Match("/settings/{tab}"):
+		// Named by its header: on a phone, the section's.
 		s.settingsPage(c, r.Param("tab"), r.Query("q"))
+		s.titleByHead(r)
 	case r.Match("/explore"):
+		r.Title(locales.ExploreTitle())
 		s.explorePage(c, "")
 	case r.Match("/explore/{tab}"):
+		r.Title(locales.ExploreTitle())
 		s.explorePage(c, r.Param("tab"))
 	case r.Match("/mood/{params}"):
 		s.moodPage(c, r.Param("params"))
+		s.titleByHead(r)
 	case r.Match("/roam"):
 		r.Title(locales.RoamTitle())
 		s.roamPage(c)
 	case r.Match("/stats"):
+		r.Title(locales.StatsTitle())
 		s.statsPage(c)
+	case r.Match(morePath):
+		r.Title(locales.PhoneTabMore())
+		s.morePage(c)
 	case r.Match("/plugin/{plugin}/{page}"):
 		s.pluginPage(c, "/plugin/"+r.Param("plugin")+"/"+r.Param("page"))
+		s.titleByHead(r)
 	case r.Match("/marketplace"):
+		r.Title(locales.MarketplaceTitle())
 		s.marketplacePage(c, "")
 	case r.Match("/marketplace/{tab}"):
+		r.Title(locales.MarketplaceTitle())
 		s.marketplacePage(c, r.Param("tab"))
 	default:
 		s.lost(c, locales.ShellLostWhy())
+		s.titleByHead(r)
 	}
 	s.collecting = false
 }

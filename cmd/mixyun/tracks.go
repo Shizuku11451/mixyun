@@ -58,6 +58,9 @@ func (s *shell) trackList(c *ui.Context, key string, tracks []media.Track, o tra
 func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks []media.Track, current bool, o trackListOptions) {
 	k := &s.lk
 	row := ui.Row(c.Key(key+"-"+count(i)+"-"+t.ID)).Height(k.row).Padding(0, 8).Gap(16).Radius(k.radiusSm)
+	if s.phone.on {
+		row.Gap(8).Padding(0, 4)
+	}
 	ink, sub := k.text, k.muted
 	disliked := s.a.IsDisliked(t.ID)
 	missing := s.missingFile(t)
@@ -68,7 +71,7 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 	case current:
 		row.Background(k.selected)
 		ink, sub = k.selectedText, k.selectedSub
-	case row.Hovered():
+	case hovers(c, row):
 		row.Background(k.hover)
 	}
 	play := func() {
@@ -79,8 +82,10 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 		}
 	}
 	// While the list has tracks selected, a click selects, and a double
-	// click is two of them.
-	if row.DoubleClicked() && !s.picking(key) {
+	// click is two of them. On a phone or a tablet a tap plays, as a
+	// finger has no double click (#891); held, it opens the menu, and
+	// lifted then, it taps nothing.
+	if (row.DoubleClicked() || onPhone && row.Clicked()) && !s.picking(key) {
 		play()
 	}
 	s.pickRow(row, key, i, t, tracks, current)
@@ -92,7 +97,16 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 		s.pickItem(m, key, t)
 	}
 	row.ContextMenu(menu)
-	hovered := row.Hovered()
+	hovered := hovers(c, row)
+	// A phone's row has no room for a computer's columns of the album and
+	// the plays: with them, the title's column, which starts from nothing,
+	// got none, and only the "e" of an explicit song showed. The plays go
+	// after the artists instead.
+	album, plays := o.album && !s.phone.on, o.plays && !s.phone.on
+	playsAfter := ""
+	if o.plays && s.phone.on {
+		playsAfter = playsLabel(t)
+	}
 	// A row of 60px or more shows larger artwork.
 	art := float32(40)
 	if k.row >= 60 {
@@ -140,14 +154,22 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 				ui.Text(c, t.Title).FontSize(k.bodySize()).TextColor(ink).SingleLine().MinWidth(0)
 				s.explicitMark(c, t, sub)
 			})
-			if missing {
+			switch {
+			case missing:
 				ui.Text(c, locales.TracksFileNotFound()).FontSize(k.smallSize()).TextColor(sub).SingleLine()
-			} else {
+			case playsAfter != "":
+				// The artists give way; the plays keep their width.
+				ui.Row(c).MinWidth(0).Gap(k.smallSize() / 4).Children(func() {
+					s.artistLine(c, key+"-artists-"+count(i), t, sub)
+					ui.Text(c, "·").FontSize(k.smallSize()).TextColor(sub).Shrink(0)
+					ui.Text(c, playsAfter).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").SingleLine().Shrink(0)
+				})
+			default:
 				s.artistLine(c, key+"-artists-"+count(i), t, sub)
 			}
 		})
 		// A narrow pane gives the title the album's room.
-		if o.album && s.paneWidth(c) >= 640 {
+		if album && s.paneWidth(c) >= 640 {
 			ui.Row(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
 				if t.Album == nil {
 					return
@@ -166,7 +188,7 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 				})
 			})
 		}
-		if o.plays {
+		if plays {
 			// Its column stays where none is said, to keep the others in
 			// line.
 			ui.Text(c, playsLabel(t)).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").
@@ -174,26 +196,39 @@ func (s *shell) trackRow(c *ui.Context, key string, i int, t media.Track, tracks
 		}
 		s.sourceMark(c, t.Source, current)
 		s.downloadMark(c, key+"-dl-"+count(i), t, current)
-		// The thumb takes the heart's place on a disliked song.
+		// The thumb takes the heart's place on a disliked song. A phone
+		// keeps no room for a heart it doesn't show: a finger likes with a
+		// swipe (#912), and the title needs the room.
 		switch {
 		case disliked:
 			s.dislikeButton(c, key+"-dislike-"+count(i), t, 16)
 		case hovered || s.a.IsLiked(t.ID):
 			s.likeButton(c, key+"-like-"+count(i), t, 16)
-		default:
+		case !s.phone.on:
 			ui.Box(c).Size(32, 32).Shrink(0)
 		}
 		duration := ""
 		if t.DurationMs > 0 {
 			duration = clockLength(ms(t.DurationMs))
 		}
-		ui.Text(c, duration).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").Width(48).TextAlign(ui.End)
+		if !s.phone.on || duration != "" {
+			time := ui.Text(c, duration).FontSize(k.smallSize()).TextColor(sub).FontFeatures("tnum").TextAlign(ui.End)
+			if s.phone.on {
+				time.Shrink(0)
+			} else {
+				time.Width(48)
+			}
+		}
 		// The menu, without a right click: shown on the row the pointer is
 		// on, or while its focus shows a ring, as Tab's does, and kept in
 		// its place on the others. The focus a click leaves on it shows
 		// none, and it goes with the pointer.
+		// A finger has no pointer to show it: on a phone it always shows.
 		more := s.iconButton(c, key+"-more-"+count(i), "more", locales.TracksMoreFor(t.Title), false, 18).Menu(menu)
-		if !hovered && !more.FocusVisible() {
+		if s.phone.on {
+			more.Size(44, min(44, k.row)).Shrink(0)
+		}
+		if !hovered && !more.FocusVisible() && !onPhone {
 			more.Opacity(0)
 		}
 	})

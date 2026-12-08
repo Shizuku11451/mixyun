@@ -18,7 +18,12 @@ func roomsTitle() string { return locales.RoomPageTitle() }
 // roomPage is the page of rooms: the room this computer hosts, with its
 // code, its invite link and its guests; or the one it is a guest of, with
 // what plays there; or else Start a room, and the rooms on the network.
+// A phone, which has no rooms yet, says so (#893).
 func (s *shell) roomPage(c *ui.Context) {
+	if onPhone {
+		s.lost(c, locales.RoomPageNotOnPhones())
+		return
+	}
 	rs := s.a.Rooms()
 	s.pageScroll(c, func() {
 		s.pageHeader(c, roomsTitle(), nil, nil)
@@ -39,6 +44,10 @@ func (s *shell) roomPage(c *ui.Context) {
 // roomFoundPage is the page of the room of the host id, found on the
 // network: the code to type, or what the room shows once it was.
 func (s *shell) roomFoundPage(c *ui.Context, id string) {
+	if onPhone {
+		s.lost(c, locales.RoomPageNotOnPhones())
+		return
+	}
 	rs := s.a.Rooms()
 	if g, ok := rs.Guest(); ok && g.ID == id {
 		s.roomPage(c)
@@ -57,7 +66,7 @@ func (s *shell) roomFoundPage(c *ui.Context, id string) {
 			ui.Text(c, locales.RoomPageTypeCode(name)).FontSize(k.bodySize()).MaxWidth(640)
 			v := &s.rooms
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				in := ui.TextInput(c.Key("room-code"), &v.code).Width(160).Label(locales.RoomPageRoomCode()).Placeholder("ABC 123").AutoFocus()
+				in := keyboard(ui.TextInput(c.Key("room-code"), &v.code), fieldLetters).Width(160).Label(locales.RoomPageRoomCode()).Placeholder("ABC 123").AutoFocus()
 				_, ok := room.ParseCode(v.code)
 				knock := in.Submitted()
 				if s.button(c, "room-knock", locales.RoomPageJoin(), true).Disabled(!ok).Clicked() {
@@ -84,7 +93,7 @@ func (s *shell) roomsLanding(c *ui.Context) {
 	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		v := &s.rooms
-		in := ui.TextInput(c.Key("room-link"), &v.link).Width(320).Label(locales.RoomPageInviteLink()).Placeholder("mixmusic://join/…")
+		in := keyboard(ui.TextInput(c.Key("room-link"), &v.link), fieldURL).Width(320).Label(locales.RoomPageInviteLink()).Placeholder("mixmusic://join/…")
 		_, err := room.ParseLink(v.link)
 		open := in.Submitted()
 		if s.button(c, "room-open-link", locales.RoomPageOpenLink(), false).Disabled(err != nil).Clicked() {
