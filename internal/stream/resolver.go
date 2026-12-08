@@ -298,6 +298,13 @@ func (r *Resolver) SetQuality(q Quality) {
 	}
 }
 
+// Quality returns the quality of the streams resolved from now on.
+func (r *Resolver) Quality() Quality {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.quality
+}
+
 // Resolve returns the audio stream of a video.
 func (r *Resolver) Resolve(ctx context.Context, videoID string) (Stream, error) {
 	if !ValidVideoID(videoID) {

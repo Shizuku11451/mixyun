@@ -121,6 +121,9 @@ type Options struct {
 	// listen and keep its key in place of the network and the credential
 	// store: tests set it (remote.go).
 	Remote *RemoteOptions
+	// PhoneMusic, when set, has the app read its music as a phone does,
+	// from the folder it names: tests set it (phonemusic.go).
+	PhoneMusic *PhoneMusicOptions
 	// Room, when set, has the rooms of Listen with friends find each other
 	// and listen in place of the network, and play in step without the
 	// engine: tests set it (room.go).
@@ -180,9 +183,11 @@ type App struct {
 	cache        *stream.Cache
 	downloads    *downloads.Manager
 	// localFiles is the index of the music on the computer, and
-	// localScans its scans.
+	// localScans its scans; phoneMedia the permission to read a phone's
+	// (phonemusic.go).
 	localFiles   *localfiles.Index
 	localScans   localScans
+	phoneMedia   phoneMedia
 	loudness     *loudnessBook
 	matcher      *match.Matcher
 	labels       *labelCache
@@ -461,7 +466,7 @@ func New(opts Options) (*App, error) {
 // apply makes settings take effect in the parts of the app they configure.
 func (a *App) apply(s settings.Settings) {
 	a.tools.Configure(s.YTDLPPath, s.JSRuntime)
-	a.resolver.SetQuality(stream.Quality(s.Quality))
+	a.resolver.SetQuality(stream.Quality(a.streamQuality(s)))
 	// It takes yt-dlp, which phones don't run: its switch hides there, and
 	// settings brought over from a computer don't turn it on.
 	a.resolver.SetAsAccount(s.AudioAsAccount && !onPhone)
@@ -537,12 +542,21 @@ func webViewAvailable() bool {
 	return available
 }
 
-// schemeURL returns the base URL of a custom scheme, as WebView2 serves
-// custom schemes, at http://<scheme>.localhost: the stream addresses
-// PrepareStream gives keep that form.
-func schemeURL(scheme string) string {
-	if runtime.GOOS == "windows" {
+// schemeURL returns the base URL of a custom scheme, as the system's web
+// view serves custom schemes: the stream addresses PrepareStream gives keep
+// that form.
+func schemeURL(scheme string) string { return schemeURLOn(runtime.GOOS, scheme) }
+
+// schemeURLOn is schemeURL on goos: WebView2 serves custom schemes at
+// http://<scheme>.localhost, and Android's WebView, through MyGo, at
+// https://<scheme>.localhost (#904); WebKit at <scheme>://localhost. The
+// engine reads a stream's address by its path alone, whichever it is.
+func schemeURLOn(goos, scheme string) string {
+	switch goos {
+	case "windows":
 		return "http://" + scheme + ".localhost/"
+	case "android":
+		return "https://" + scheme + ".localhost/"
 	}
 	return scheme + "://localhost/"
 }
