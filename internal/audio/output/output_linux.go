@@ -409,6 +409,16 @@ func openWanted(want string, channels int) (device, bool) {
 	return d, err == nil
 }
 
+// pulseRequest is how much PulseAudio asks a stream for at a time, which
+// PipeWire's PulseAudio server makes the graph's quantum, rounded down to a
+// power of two. 10 ms made it 256 frames, 5.3 ms, too short a period for
+// some desktops, whose sound then crackled as the device ran dry; 25 ms
+// makes it 1024 frames. pulseAhead keeps four of them in the server.
+const (
+	pulseRequest = 25 * time.Millisecond
+	pulseAhead   = 4 * pulseRequest
+)
+
 type pulseDevice struct {
 	s  uintptr
 	ch int
@@ -435,12 +445,12 @@ func openPulse(sink string, channels int) (*pulseDevice, error) {
 	}
 	spec := paSampleSpec{format: paSampleFloat32LE, rate: Rate, channels: uint8(ch)}
 	frameBytes := uint32(4 * ch)
-	// bufferDuration ahead, asked for more every period.
+	// pulseAhead ahead, asked for more every pulseRequest.
 	attr := paBufferAttr{
 		maxLength: ^uint32(0),
-		tLength:   uint32(int64(Rate)*int64(bufferDuration)/int64(time.Second)) * frameBytes,
+		tLength:   uint32(int64(Rate)*int64(pulseAhead)/int64(time.Second)) * frameBytes,
 		preBuf:    ^uint32(0),
-		minReq:    periodFrames * frameBytes,
+		minReq:    uint32(int64(Rate)*int64(pulseRequest)/int64(time.Second)) * frameBytes,
 		fragSize:  ^uint32(0),
 	}
 	var dev *byte

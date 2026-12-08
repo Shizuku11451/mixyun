@@ -98,14 +98,16 @@ they don't click.
 The engine plays 32-bit float audio at 48 kHz on the system's default
 output device, in stereo, or in 5.1 where the device has it, and follows
 the default device when you change it. It renders 10 ms of audio at a
-time, at most 40 ms ahead of the device. After a second of silence, as
+time, at most 40 ms ahead of the device; on Linux, PulseAudio and PipeWire
+hold up to 100 ms, asked for 25 ms at a time, as a shorter period made the
+sound crackle on some desktops. After a second of silence, as
 when you pause, it lets the device go, so that the computer can sleep.
 
 [The output device](playing-music.md#the-output-device) of Settings ›
 Audio › Output has it play on another device. It plays there while the device
 is there, and checks every second that it still is: once it's gone, the
 engine plays on the default device and says so, and once it's back, the
-engine plays there again. What the device held, 40 ms at most, is
+engine plays there again. What the device held, 40 ms at most (100 ms on Linux), is
 dropped as the engine moves, and the track plays on from there. The
 engine asks each device for 5.1 itself, so surround plays on the device
 chosen as it does on the default one.
@@ -326,7 +328,7 @@ the visualizer draws nothing, and the log says why.
   nothing. A seek more than 512 KB past what came starts a new request
   there.
 - **The engine** decodes about 1.4 seconds ahead on each deck, and the
-  output holds at most 40 ms.
+  output holds at most 40 ms, 100 ms on Linux.
 - **When the network stalls.** A request that gets no byte for 15
   seconds, or whose connection drops, connects again from the byte it
   reached, after a wait that doubles each time, for up to two minutes;
