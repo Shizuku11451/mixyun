@@ -261,10 +261,10 @@ func (a *App) showMini() {
 }
 
 // toggleFloat opens the floating lyrics, or closes them when open. Phones
-// have none: their one window fills the screen, and the system glass the
-// floating lyrics stand on (mygo.VibrancyGlass) doesn't exist there.
+// have none, as their one window fills the screen, nor has Linux, whose
+// window managers each show a clear window on top their own way.
 func (a *App) toggleFloat() {
-	if onPhone {
+	if onPhone || runtime.GOOS == "linux" {
 		return
 	}
 	a.mu.Lock()
@@ -308,18 +308,18 @@ func (a *App) setupTray() {
 		}
 	}}
 	lock.Checked = a.settings.Get().FloatLocked
-	menu := mygo.NewMenu([]*mygo.MenuItem{
+	items := []*mygo.MenuItem{
 		{Label: "Play / Pause", Click: cmd(CommandToggle)},
 		{Label: "Next", Click: cmd(CommandNext)},
 		{Label: "Previous", Click: cmd(CommandPrevious)},
 		mygo.Separator(),
 		{Label: "Show Mixyun", Click: func(*mygo.MenuItem, *mygo.Window) { a.showMain() }},
 		{Label: "Mini player", Click: func(*mygo.MenuItem, *mygo.Window) { a.showMini() }},
-		{Label: "Floating window", Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleFloat() }},
-		lock,
-		mygo.Separator(),
-		{Role: mygo.RoleQuit},
-	})
+	}
+	if runtime.GOOS != "linux" { // which has no floating lyrics (toggleFloat)
+		items = append(items, &mygo.MenuItem{Label: "Floating window", Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleFloat() }}, lock)
+	}
+	menu := mygo.NewMenu(append(items, mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleQuit}))
 	opts := mygo.TrayOptions{Icon: a.opts.TrayIcon, ToolTip: "Mixyun"}
 	if runtime.GOOS == "linux" {
 		opts.Menu = menu // AppIndicator reports no clicks: it shows the menu

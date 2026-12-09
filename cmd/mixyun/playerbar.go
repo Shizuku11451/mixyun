@@ -387,8 +387,8 @@ func (s *shell) playerSide(c *ui.Context) {
 	s.outputButton(c, room)
 	s.volumeControl(c)
 	// A phone shows one window, which fills its screen: it has no
-	// floating window.
-	if !onPhone {
+	// floating window, nor has Linux (floatsLyrics).
+	if !onPhone && floatsLyrics {
 		// It opens the floating window.
 		float := s.iconButton(c, "mini", "mini", locales.PlayerFloat(), false, 18)
 		float.ContextMenu(func(m *ui.Menu) {
