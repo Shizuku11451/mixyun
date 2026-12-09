@@ -217,6 +217,67 @@ func TestPhoneMorePages(t *testing.T) {
 	}
 }
 
+func TestPhoneMoreShortcutsAbovePlayer(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		w, h  int
+		glass bool
+	}{
+		{"tall", 390, 844, false},
+		{"compact", 320, 480, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const top, bottom = 24, 24
+			asDevice(t, "android", tc.w, tc.h)
+			s := newTestShell(t)
+			s.set.LiquidGlass = tc.glass
+			tt := testerOf(t, s, tc.w, tc.h)
+			tt.SetInsets(top, 0, bottom, 0)
+			find := func(label string) ui.Rect {
+				t.Helper()
+				r, ok := tt.Find(label)
+				if !ok {
+					t.Fatalf("no %q on More: %q", label, tt.Texts())
+				}
+				return r
+			}
+			for _, shortcut := range []struct {
+				label, path string
+			}{
+				{locales.RailStats(), "/stats"},
+				{locales.RailMarketplace(), "/marketplace"},
+				{locales.RailSettings(), "/settings"},
+			} {
+				tapTab(s, tt, tc.w, tc.h, bottom, 3)
+				if s.router.Path() != morePath {
+					t.Fatalf("More tab opened %q", s.router.Path())
+				}
+				label := s.lk.words(shortcut.label)
+				r := find(label)
+				playerTop := float32(tc.h - bottom - phoneFoot)
+				center := r.Y + r.H/2
+				if r.H < 48 || r.Y < top || playerTop-center > 3*r.H || r.Y+r.H+phoneFloat > playerTop {
+					t.Fatalf("%q at %v is outside thumb reach above the player at %v", label, r, playerTop)
+				}
+				if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" && shortcut.path == "/stats" {
+					renderTo(t, s, tt, dir, "phone-more-"+tc.name)
+				}
+				if tc.name == "compact" && shortcut.path == "/stats" {
+					fingerSwipe(tt, float32(tc.w)/2, 130, float32(tc.w)/2, top)
+					podcasts := find(s.lk.words(locales.LibraryPodcasts()))
+					if s.pageY() <= 0 || podcasts.Y < top || podcasts.Y+podcasts.H > r.Y || find(label) != r {
+						t.Fatalf("scroll = %v, Podcasts = %v, Stats moved from %v to %v", s.pageY(), podcasts, r, find(label))
+					}
+				}
+				tapOn(t, s, tt, label)
+				if s.router.Path() != shortcut.path {
+					t.Fatalf("tapping %q opened %q, want %q", label, s.router.Path(), shortcut.path)
+				}
+			}
+		})
+	}
+}
+
 // TestPhoneHeadsUnderTheTabs shows no heading on a page the tabs name
 // (#1032). Its pivots stay, and a page without pivots shows no head at
 // all. A page the tabs don't name keeps its heading.
