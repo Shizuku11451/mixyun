@@ -31,6 +31,7 @@ func TestMain(m *testing.M) {
 	// languages of the computer that runs them.
 	os.Setenv("MYGO_LOCALE", "en")
 	isDark = func() bool { return true }
+	floatsLyrics = true // the player bar's tests lay its button out on Linux too
 	setAppearance = func(mygo.ThemeSource) {}
 	copyText = func(string) {}
 	webViewProblem = func(*shell) string { return "" }

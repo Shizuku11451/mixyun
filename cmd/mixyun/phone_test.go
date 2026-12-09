@@ -46,16 +46,17 @@ func TestOutputDeviceOnPhone(t *testing.T) {
 }
 
 // TestFloatOnPhone shows the floating window's button beside the volume on
-// a computer, and none on a phone, whose one window fills the screen.
+// a computer, and none on a phone, whose one window fills the screen, nor
+// on Linux (floatsLyrics).
 func TestFloatOnPhone(t *testing.T) {
-	defer func(was bool) { onPhone = was }(onPhone)
-	for _, phone := range []bool{false, true} {
-		onPhone = phone
+	defer func(was, floats bool) { onPhone, floatsLyrics = was, floats }(onPhone, floatsLyrics)
+	for _, c := range []struct{ phone, floats, shows bool }{{false, true, true}, {true, true, false}, {false, false, false}} {
+		onPhone, floatsLyrics = c.phone, c.floats
 		s := newTestShell(t)
 		tt := testerOf(t, s, 1280, 820)
 		show(s, tt, "/")
-		if _, ok := tt.Find(locales.PlayerFloat()); ok == phone {
-			t.Errorf("on a phone %v, the floating window's button shows %v", phone, ok)
+		if _, ok := tt.Find(locales.PlayerFloat()); ok != c.shows {
+			t.Errorf("on a phone %v, floating lyrics %v: the floating window's button shows %v", c.phone, c.floats, ok)
 		}
 	}
 }
