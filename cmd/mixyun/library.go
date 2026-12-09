@@ -146,8 +146,11 @@ func (s *shell) libraryPage(c *ui.Context, tab string) {
 	})
 }
 
+// phoneLibraryIndex shows the library's sections as tiles two across, in
+// groups: each its icon, bare as the rail's, over its name.
 func (s *shell) phoneLibraryIndex(c *ui.Context, ids []string) {
 	s.phoneLibraryHeading(c, locales.RailLibrary())
+	k := &s.lk
 	for _, group := range phoneLibraryGroups {
 		var visible []string
 		for _, section := range group {
@@ -158,9 +161,21 @@ func (s *shell) phoneLibraryIndex(c *ui.Context, ids []string) {
 		if len(visible) == 0 {
 			continue
 		}
-		s.listGroup(c, func() {
-			for i, section := range visible {
-				s.listRow(c, "library-"+section, s.libraryLabel(section), icon(libraryIcons[section]), i, "/library/"+section)
+		ui.Grid(c).Columns(2).GapX(k.gap/2).GapY(k.gap/2).Margin(0, 0, 2*k.gap).Children(func() {
+			for _, section := range visible {
+				label := s.libraryLabel(section)
+				tile := s.buttonBase(c.Key("library-" + section)).Height(88).Padding(14).Column().AlignItems(ui.Start).Justify(ui.SpaceBetween).
+					Radius(k.radiusSm + max(8, 0.75*k.gap)).Background(k.surface).Label(k.words(label)).Cursor(ui.CursorPointer)
+				if tile.Pressed() {
+					tile.Background(k.press)
+				}
+				if tile.Clicked() {
+					s.navigate("/library/" + section)
+				}
+				tile.Children(func() {
+					ui.Icon(c, icon(libraryIcons[section])).FontSize(24).TextColor(k.text)
+					k.labelWeight(ui.Text(c, k.words(label)).FontSize(k.bodySize()).SingleLine())
+				})
 			}
 		})
 	}

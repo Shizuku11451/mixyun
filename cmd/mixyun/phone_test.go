@@ -60,22 +60,22 @@ func TestFloatOnPhone(t *testing.T) {
 	}
 }
 
-// TestPhoneNetEaseQRLiquidGlassAndWelcome checks Mixyun-specific phone features:
-// the NetEase QR sign-in dialog, Liquid Glass bars/sheet, and the 6-step
+// TestPhoneNetEaseQRFrostedGlassAndWelcome checks Mixyun-specific phone features:
+// the NetEase QR sign-in dialog, frosted glass bars/sheet, and the 6-step
 // welcome guide (skipping desktop's startSettings).
-func TestPhoneNetEaseQRLiquidGlassAndWelcome(t *testing.T) {
+func TestPhoneNetEaseQRFrostedGlassAndWelcome(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
 	onPhone = true
 
 	s := newTestShell(t)
-	s.set.LiquidGlass = true
+	s.set.FrostedGlass = true
 	tt := testerOf(t, s, 390, 844)
 	show(s, tt, "/")
 
 	s.openNowSheet()
 	tt.Frame()
 	if !s.phone.sheet {
-		t.Error("now playing sheet did not stay open with LiquidGlass enabled")
+		t.Error("now playing sheet did not stay open with FrostedGlass enabled")
 	}
 	s.phone.sheet = false
 	tt.Frame()

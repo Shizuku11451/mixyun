@@ -7,7 +7,6 @@ package main
 // back close it.
 
 import (
-	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/mobile"
 
@@ -59,8 +58,8 @@ func (s *shell) nowSheetContent(c *ui.Context) {
 	titles := []string{locales.NowPlayingTitle(), s.lyricsTitle(), locales.PanelUpNext()}
 	ui.Row(c).Shrink(0).Gap(8).Padding(0, 12, 8).AlignItems(ui.Center).Children(func() {
 		closeBtn := s.iconButton(c, "sheet-close", "chevronDown", locales.PanelClose(locales.NowPlayingTitle()), false, 20)
-		if s.set.LiquidGlass {
-			closeBtn.Material(glass.Glass{})
+		if s.set.FrostedGlass {
+			closeBtn.Material(s.phoneFrost())
 		}
 		if closeBtn.Clicked() {
 			s.phone.sheet = false
@@ -129,8 +128,8 @@ func (s *shell) sheetPlayingPage(c *ui.Context) {
 			s.progress(c)
 			s.transport(c)
 			actions := ui.Row(c).Gap(4).AlignItems(ui.Center)
-			if s.set.LiquidGlass {
-				actions.Padding(4, 10).Radius(24).Material(glass.Glass{})
+			if s.set.FrostedGlass {
+				actions.Padding(4, 10).Radius(24).Material(s.phoneFrost())
 			}
 			actions.Children(func() {
 				s.likeButton(c, "sheet-like", t, 20)

@@ -637,45 +637,19 @@ func init() { addSettings("storage", 10, (*shell).downloadSettings) }
 // downloadSettings show the downloads in Settings › Storage: what they
 // hold, their folder, and whether they go on over a metered connection.
 func (s *shell) downloadSettings(c *ui.Context) {
-	k := &s.lk
 	s.group(c, locales.DownloadSettingsTitle(), func() {
 		st := s.kept.Status()
 		s.row(c, locales.DownloadSettingsTitle(), locales.DownloadSettingsLine(st.Tracks, byteSize(st.Bytes)), func() {
-			if s.button(c, "show-downloads", locales.DownloadSettingsShow(), false).Label(locales.DownloadSettingsShowLabel()).Clicked() {
+			if !onPhone && s.button(c, "show-downloads", locales.DownloadSettingsShow(), false).Label(locales.DownloadSettingsShowLabel()).Clicked() {
 				s.navigate("/library/downloads")
 			}
 		}, "offline")
 		folder, def := st.Folder, s.svc.Downloads.Default()
-		s.rowWith(c, locales.DownloadSettingsFolder(), func() {
-			ui.Text(c, folder)
-			if st.Problem != "" {
-				ui.Text(c, locales.DownloadSettingsProblem(st.Problem))
-			}
-		}, func() {
-			if s.movingDownloads {
-				v := -1.0
-				if s.moveTotal > 0 {
-					v = float64(s.moveDone) / float64(s.moveTotal)
-				}
-				ui.Progress(c, v).Width(160).Label(locales.DownloadSettingsMoving())
-				ui.Text(c, k.sentence(locales.DownloadSettingsMovingNow())).FontSize(k.smallSize()).TextColor(k.muted)
-				return
-			}
-			// A phone keeps the downloads in MixMusic's own folder, which
-			// no file manager shows, and no picker gives another (#893).
-			if !opensFolders() {
-				return
-			}
-			if s.button(c, "downloads-folder-open", locales.DownloadSettingsOpen(), false).Label(locales.DownloadSettingsOpenLabel()).Clicked() {
-				s.openDownloads()
-			}
-			if s.button(c, "downloads-folder-change", locales.DownloadSettingsChange(), false).Label(locales.DownloadSettingsChangeLabel()).Clicked() {
-				s.chooseDownloadsFolder(st)
-			}
-			if !samePath(folder, def) && s.link(c, "downloads-folder-default", locales.DownloadSettingsUseDefault()) {
-				s.askMoveDownloads(def, st)
-			}
-		}, folder, st.Problem)
+		// A phone's folder is the app's own, which no other app shows
+		// (#893): only a problem with it is worth a row.
+		if !onPhone || st.Problem != "" {
+			s.downloadFolderRow(c, folder, def, st)
+		}
 		// A phone's metered connection is its mobile data, which its
 		// downloads wait out at first, for Wi-Fi (#905).
 		metered, meteredDesc := locales.DownloadSettingsMetered(), locales.DownloadSettingsMeteredDesc()
@@ -689,6 +663,41 @@ func (s *shell) downloadSettings(c *ui.Context) {
 		})
 		s.settingsOf(c, downloadRows)
 	})
+}
+
+// downloadFolderRow shows the downloads' folder, and moves them to another.
+func (s *shell) downloadFolderRow(c *ui.Context, folder, def string, st downloads.Status) {
+	k := &s.lk
+	s.rowWith(c, locales.DownloadSettingsFolder(), func() {
+		ui.Text(c, folder)
+		if st.Problem != "" {
+			ui.Text(c, locales.DownloadSettingsProblem(st.Problem))
+		}
+	}, func() {
+		if s.movingDownloads {
+			v := -1.0
+			if s.moveTotal > 0 {
+				v = float64(s.moveDone) / float64(s.moveTotal)
+			}
+			ui.Progress(c, v).Width(160).Label(locales.DownloadSettingsMoving())
+			ui.Text(c, k.sentence(locales.DownloadSettingsMovingNow())).FontSize(k.smallSize()).TextColor(k.muted)
+			return
+		}
+		// A phone keeps the downloads in MixMusic's own folder, which
+		// no file manager shows, and no picker gives another (#893).
+		if !opensFolders() {
+			return
+		}
+		if s.button(c, "downloads-folder-open", locales.DownloadSettingsOpen(), false).Label(locales.DownloadSettingsOpenLabel()).Clicked() {
+			s.openDownloads()
+		}
+		if s.button(c, "downloads-folder-change", locales.DownloadSettingsChange(), false).Label(locales.DownloadSettingsChangeLabel()).Clicked() {
+			s.chooseDownloadsFolder(st)
+		}
+		if !samePath(folder, def) && s.link(c, "downloads-folder-default", locales.DownloadSettingsUseDefault()) {
+			s.askMoveDownloads(def, st)
+		}
+	}, folder, st.Problem)
 }
 
 // downloadRows are the rows of Settings › Storage › Downloads that

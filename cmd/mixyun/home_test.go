@@ -32,7 +32,12 @@ func TestPhoneHomeLayout(t *testing.T) {
 	}
 	source := find(locales.HomeFilterEverything())
 	edit := find(locales.HomeEditButton())
-	first := find(locales.HomeSearchMusic())
+	// The search box over Home stands for the tile to search.
+	find(locales.TopbarSearch())
+	if _, ok := tt.Find(locales.HomeSearchMusic()); ok {
+		t.Error("a tile to search under the search box")
+	}
+	first := find(locales.RailLikedSongs())
 	last := find(locales.RailYourMixes())
 	if source.Y != edit.Y || source.H < 44 || edit.W < 44 || source.X+source.W > edit.X {
 		t.Errorf("source and edit should share a toolbar with room to tap: %v, %v", source, edit)

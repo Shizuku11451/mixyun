@@ -29,29 +29,49 @@ func TestPhoneSettingsTabs(t *testing.T) {
 	}
 }
 
-// TestPhoneSettingsList lists every section a phone shows once, in
-// phoneSettingsGroups, each with an icon, and opens one from its row.
+// TestPhoneSettingsList puts every section a phone shows on one of
+// phoneSettingsPages, each page with an icon, and opens one from its row:
+// its sections one after another, under one Advanced. A link to a later
+// section opens its page.
 func TestPhoneSettingsList(t *testing.T) {
 	asDevice(t, "android", 390, 844)
 	var listed []string
-	for _, g := range phoneSettingsGroups {
-		listed = append(listed, g...)
+	for _, pg := range phoneSettingsPages {
+		if pg.icon == "" {
+			t.Errorf("the page of %q has no icon", pg.tabs)
+		}
+		listed = append(listed, pg.tabs...)
 	}
 	for _, tab := range shownSettingsTabs() {
-		if n := len(slices.DeleteFunc(slices.Clone(listed), func(t string) bool { return t != tab })); n != 1 || settingsIcons[tab] == "" {
-			t.Errorf("a phone lists %q %d times, with the icon %q", tab, n, settingsIcons[tab])
+		if n := len(slices.DeleteFunc(slices.Clone(listed), func(t string) bool { return t != tab })); n != 1 {
+			t.Errorf("a phone lists %q %d times", tab, n)
 		}
 	}
 	s := newTestShell(t)
-	tt := testerOf(t, s, 390, 844)
+	tt := testerOf(t, s, 390, 4000)
 	show(s, tt, "/settings")
-	tapOn(t, s, tt, s.lk.words(s.lk.sentence(settingsTabName("playback"))))
+	name := s.lk.sentence(locales.SettingsPhonePlayback())
+	tapOn(t, s, tt, s.lk.words(name))
 	if s.router.Path() != settingsPath("playback", "") || !s.router.CanGoBack() {
 		t.Errorf("Playback's row went to %q, back %v", s.router.Path(), s.router.CanGoBack())
 	}
-	// The system's bar names the section, not the settings.
-	if got, want := s.router.Title(), s.lk.sentence(settingsTabName("playback")); got != want {
-		t.Errorf("Playback's page is named %q, want %q", got, want)
+	// The system's bar names the page, not the settings.
+	if got := s.router.Title(); got != name {
+		t.Errorf("Playback's page is named %q, want %q", got, name)
+	}
+	// Audio's and Content's groups show under Playback's.
+	for _, want := range []string{locales.EqualizerTitle(), locales.CleanVersionsPrefer()} {
+		if !tt.HasText(want) {
+			t.Errorf("Playback's page has no %q: %q", want, tt.Texts())
+		}
+	}
+	// A fold shows its label as its name: one entry, compacted.
+	if n := len(slices.DeleteFunc(slices.Compact(tt.Texts()), func(t string) bool { return t != s.lk.sentence(locales.SettingsAdvanced()) })); n != 1 {
+		t.Errorf("Playback's page has %d Advanced folds", n)
+	}
+	show(s, tt, settingsPath("audio", ""))
+	if s.router.Title() != name {
+		t.Errorf("a link to Audio is named %q, want %q", s.router.Title(), name)
 	}
 }
 
@@ -199,6 +219,40 @@ func TestPhoneNoRooms(t *testing.T) {
 		tt := tester(t, s)
 		if _, got := tt.Find("Cast to a device"); got == phone {
 			t.Errorf("on a phone %v, the cast button shows %v", phone, got)
+		}
+	}
+}
+
+// TestPhoneSettingsLeaveOut leaves out of a phone's settings what a phone
+// has no use for: the zoom and the density, which the system and a finger
+// set, the sidebar's pages, the welcome guide, the YouTube Music sign-ins
+// that need a computer's browser, the downloads' folder no other app
+// shows, and the keyboard in the lyrics sources' hint; the licenses fold
+// into a row. A computer shows them all.
+func TestPhoneSettingsLeaveOut(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	notice := noticeName(fontNotices()[0])
+	for _, phone := range []bool{false, true} {
+		onPhone = phone
+		s := newTestShell(t)
+		tt := testerOf(t, s, 390, 12000)
+		for _, c := range []struct{ section, text string }{
+			{"appearance", locales.MenuZoomLabel()}, {"appearance", locales.AppearanceDensity()},
+			{"appearance", s.lk.words(locales.SidebarGroup())}, {"general", locales.WelcomeGuide()},
+			{"accounts", locales.AccountSettingsYouTubeImportTitle()}, {"accounts", locales.AccountSettingsYouTubePasteTitle()},
+			{"storage", s.kept.Status().Folder}, {"lyrics", locales.LyricsSourcesAbout()}, {"about", notice},
+		} {
+			show(s, tt, settingsPath(c.section, ""))
+			if got := tt.HasText(c.text); got == phone {
+				t.Errorf("on a phone %v, %s shows %q %v", phone, c.section, c.text, got)
+			}
+		}
+		if phone {
+			show(s, tt, settingsPath("about", ""))
+			tapOn(t, s, tt, s.lk.words(locales.AboutShow()))
+			if !tt.HasText(notice) {
+				t.Errorf("the licenses' row shows no %q", notice)
+			}
 		}
 	}
 }

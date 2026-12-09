@@ -16,7 +16,7 @@
   "wavyProgress": false,
   "coverBackdrop": true,
   "coverBackdropVeil": 0.55,
-  "liquidGlass": false,
+  "frostedGlass": false,
   "performanceLog": false,
   "panel": "queue",
   "lyricsPlain": false,

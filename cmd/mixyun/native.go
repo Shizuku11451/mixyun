@@ -386,8 +386,10 @@ type shell struct {
 	canvasSizes             map[*plugins.Canvas][2]float32
 	cssColors               map[string]ui.Color
 	svgs                    map[string]*ui.SVG
-	// licenseOpen is the license shown.
-	licenseOpen int
+	// licenseOpen is the license shown, and licensesShown whether a phone,
+	// which folds their list into a row, shows it.
+	licenseOpen   int
+	licensesShown bool
 	// trackInfo is the dialog of a track's Track info (trackinfo.go).
 	trackInfo trackInfoView
 	// nowQuality is when the now playing page started, and last asked

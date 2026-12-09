@@ -196,8 +196,12 @@ func isZoom(id string) bool {
 
 func init() { addSettings(colorTypeRows, 30, (*shell).zoomRow) }
 
-// zoomRow is the setting of the zoom, in Settings › Appearance.
+// zoomRow is the setting of the zoom, in Settings › Appearance. A phone
+// has its own, with the text size beside it.
 func (s *shell) zoomRow(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	description := locales.MenuZoomDescription()
 	if keys := s.zoomKeys(); keys != "" {
 		description += " " + keys

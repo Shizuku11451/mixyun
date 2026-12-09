@@ -123,11 +123,6 @@ func (s *shell) searchPage(c *ui.Context, q string) {
 	q = strings.TrimSpace(q)
 	k := &s.lk
 	s.pageScroll(c, func() {
-		if s.phone.on && onPhone {
-			// The search bar overlays the scroll viewport. Give it room at
-			// the top once, so showing or hiding it never moves the results.
-			ui.Box(c.Key("phone-search-room")).Height(phoneSearchHeight).Shrink(0)
-		}
 		if q == "" {
 			s.recentSearches(c)
 			return

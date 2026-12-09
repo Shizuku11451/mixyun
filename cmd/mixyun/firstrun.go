@@ -103,8 +103,12 @@ func (s *shell) welcomeDialog(c *ui.Context) {
 
 func init() { addSettings("general", 50, (*shell).welcomeSettings) }
 
-// welcomeSettings open the guide of the first launch again.
+// welcomeSettings open the guide of the first launch again, on a
+// computer.
 func (s *shell) welcomeSettings(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	s.group(c, locales.WelcomeGuide(), func() {
 		s.row(c, locales.WelcomeGuide(), locales.WelcomeGuideAbout(), func() {
 			if s.button(c, "welcome-open", locales.WelcomeGuideOpen(), false).Clicked() {

@@ -60,10 +60,25 @@ func (s *shell) mixmusicSettings(c *ui.Context) {
 
 func init() { addSettings("about", 30, (*shell).licenseSettings) }
 
-// licenseSettings show the licenses of what MixMusic is made of.
+// licenseSettings show the licenses of what MixMusic is made of: on a
+// phone, under a row that unfolds them, unless the search looks in them.
 func (s *shell) licenseSettings(c *ui.Context) {
 	k := &s.lk
 	s.group(c, locales.AboutLicenses(), func() {
+		if onPhone && !s.find.on() {
+			label := locales.AboutShow()
+			if s.licensesShown {
+				label = locales.AboutHide()
+			}
+			s.row(c, locales.AboutLicenses(), "", func() {
+				if s.button(c, "licenses", label, false).Clicked() {
+					s.licensesShown = !s.licensesShown
+				}
+			})
+			if !s.licensesShown {
+				return
+			}
+		}
 		for i, n := range append(s.svc.System.Notices(), fontNotices()...) {
 			open := s.licenseOpen == i
 			// A license's text shows with its row.

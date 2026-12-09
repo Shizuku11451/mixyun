@@ -107,8 +107,11 @@ func (s *shell) searchField(c *ui.Context) {
 			cb.SetOpen(*show)
 			s.showSuggestions = nil
 		}
-		in := keyboard(cb.Input, fieldFind).Placeholder(k.words(locales.TopbarSearchPlaceholder())).Grow(1).MinWidth(0).Bind(&s.searchBox).
+		in := keyboard(cb.Input, fieldFind).Grow(1).MinWidth(0).Bind(&s.searchBox).
 			Label(locales.TopbarSearch()).FontSize(k.bodySize())
+		if !s.phone.on { // a phone's box is the magnifier alone
+			in.Placeholder(k.words(locales.TopbarSearchPlaceholder()))
+		}
 		changed := in.Changed()
 		if changed {
 			s.queryAt = c.Now()
