@@ -185,3 +185,19 @@ func TestFloatLineGrows(t *testing.T) {
 		t.Error("the line sung before stays")
 	}
 }
+
+// TestFloatPlain shows the floating window clear, with no frame, until the
+// pointer comes over it, and a ground under the pointer to drag it by.
+func TestFloatPlain(t *testing.T) {
+	s := newTestShell(t)
+	tt := ui.NewTester(s.floatView, 460, 128)
+	tt.Frame()
+	if a := tt.Image().RGBAAt(230, 4).A; a > 8 {
+		t.Errorf("the window shows a ground of alpha %d before the pointer comes", a)
+	}
+	tt.Move(230, 64)
+	tt.Advance(time.Second)
+	if a := tt.Image().RGBAAt(230, 4).A; a < 100 {
+		t.Errorf("the ground under the pointer has alpha %d", a)
+	}
+}

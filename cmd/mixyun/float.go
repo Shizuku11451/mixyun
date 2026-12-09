@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"sync"
 	"time"
@@ -42,33 +41,22 @@ type floatLock struct {
 	stop                       func()
 }
 
-// OpenFloat opens the floating lyrics: a small window of Liquid Glass over
+// OpenFloat opens the floating lyrics: a clear window with no frame over
 // the others, which resizes, with the cover of what plays, the line of its
 // lyrics sung now and the one under it, and the song and the transport
 // under them, as the window has room for.
 func OpenFloat(a *app.App) *mygo.Window {
 	registerFonts()
 	s := newShell(a, a.GoPlayer())
-	bg := s.lk.bg
 	s.attach(mygo.NewWindow(mygo.WindowOptions{
-		Title:       locales.FloatWindowTitle(),
-		Width:       floatWidth,
-		Height:      floatHeight,
-		MinWidth:    floatMinWidth,
-		MinHeight:   floatMinHeight,
-		Frameless:   true,
-		Transparent: true,
-		// The system's glass, frosting the desktop behind the window: the
-		// glass plugin bends only what the window draws itself, and this
-		// one draws nothing behind its words (macOS 26; older macOS and
-		// Windows 11 get their closest material, Linux none).
-		Vibrancy: mygo.VibrancyGlass, // as unlocking puts it back (followFloatLock)
-		// Tinted with the theme's ground, so that the theme's words read on
-		// it whatever the system's appearance.
-		// shortcut: the tint stays the theme's of when it opened; reopen it
-		// after changing the theme, until the tint follows it.
-		VibrancyTint:      fmt.Sprintf("rgba(%d, %d, %d, 0.45)", bg.R, bg.G, bg.B),
-		CornerRadius:      22,
+		Title:             locales.FloatWindowTitle(),
+		Width:             floatWidth,
+		Height:            floatHeight,
+		MinWidth:          floatMinWidth,
+		MinHeight:         floatMinHeight,
+		Frameless:         true,
+		Transparent:       true,
+		DisableShadow:     true,
 		AlwaysOnTop:       true,
 		SkipTaskbar:       true,
 		DisableMaximize:   true,
@@ -76,9 +64,6 @@ func OpenFloat(a *app.App) *mygo.Window {
 		StateKey:          "float",
 		Content:           ui.View(s.floatView),
 	}))
-	// Over another app the window is never active, and macOS frosts the
-	// glass of a window that is not: keep it drawn as active.
-	s.win.SetActiveAppearance(true)
 	trackPointer(s.win)
 	s.follow(func() { s.pollFloatPointer(false) })
 	return s.win
@@ -131,9 +116,10 @@ func floatLayoutOf(w, h float32) floatLayout {
 
 // floatView draws the floating lyrics. Dragging it anywhere but its
 // buttons moves the window, and its edges resize it; its menu, on a right
-// click, plays or pauses, opens MixMusic, locks it or closes it. Locked
-// (followFloatLock), it shows the lyrics alone, with no ground, and its
-// unlock button while the pointer is over it.
+// click, plays or pauses, opens MixMusic, locks it or closes it. It has
+// no ground but under the pointer, its words white on a dark edge. Locked
+// (followFloatLock), it shows the lyrics alone, and its unlock button
+// while the pointer is over it.
 func (s *shell) floatView(c *ui.Context) {
 	s.st = s.p.State()
 	s.followArtwork()
@@ -153,23 +139,11 @@ func (s *shell) floatView(c *ui.Context) {
 		title, artists = cur.Track.Title, names(cur.Track.Artists)
 		ly = s.floatLines(cur.Track)
 	}
-	// Where the system draws no glass, as on Linux, the theme's ground.
-	ground := k.bg
-	if c.Vibrancy() {
-		// All but clear: a window's clear pixels let the clicks through,
-		// and the whole window should drag.
-		ground = ui.RGBA(0, 0, 0, 0.01)
-	}
-	if locked {
-		ground = ui.Transparent
-	}
-	root := ui.Row(c).Fill().Background(ground).Radius(22).Padding(l.pad).Gap(l.pad).AlignItems(ui.Center).
-		TextColor(k.text).Font(k.body).DragWindow()
-	if locked {
-		// A dark edge round the white words (floatLyricView), crisp on light
-		// ground as on dark; a blurred shadow alone reads as a smudge on white.
-		root.TextStroke(3, ui.RGBA(0, 0, 0, 0.6)).TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.35))
-	}
+	// A dark edge round the white words, crisp over any desktop; a blurred
+	// shadow alone reads as a smudge on white.
+	root := ui.Row(c).Fill().Radius(22).Padding(l.pad).Gap(l.pad).AlignItems(ui.Center).
+		TextColor(ui.RGB(255, 255, 255)).Font(k.body).DragWindow().
+		TextStroke(3, ui.RGBA(0, 0, 0, 0.6)).TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.35))
 	root.ContextMenu(func(m *ui.Menu) {
 		// The menu plays and pauses too: the transport shows only on hover.
 		if _, label := toggleOf(s.st); ok && m.Item(label).Chosen() {
@@ -188,12 +162,17 @@ func (s *shell) floatView(c *ui.Context) {
 	// The progress and the transport show while the pointer is over the
 	// window, or drags the progress, over the line under the one sung.
 	// They hide floatHideAfter after the pointer leaves.
-	show := l.bar && (root.Hovered() || s.seeking)
+	hover := root.Hovered() || s.seeking
 	anim := ui.Smooth
-	if !show {
+	if !hover {
 		anim.Delay = floatHideAfter
 	}
-	bar := root.AnimateTo("bar", b2f(show), anim)
+	bar := root.AnimateTo("bar", b2f(l.bar && hover), anim)
+	if !locked {
+		// A ground under the pointer alone, to see the window to drag and
+		// resize; never clear, as a window's clear pixels let clicks through.
+		root.Background(k.bg.Alpha(max(0.01, 0.55*root.AnimateTo("ground", b2f(hover), anim))))
+	}
 	rise := float32(8)
 	if c.Preferences().ReduceMotion {
 		rise = 0
@@ -227,7 +206,7 @@ func (s *shell) floatView(c *ui.Context) {
 				meta := max(11, l.size*0.38)
 				ui.Row(c).Gap(6).MinWidth(0).Children(func() {
 					ui.Text(c, title).FontSize(meta).FontWeight(600).SingleLine().Shrink(0).MaxWidth(meta * 16)
-					ui.Text(c, artists).FontSize(meta).TextColor(k.muted).SingleLine().MinWidth(0)
+					ui.Text(c, artists).FontSize(meta).TextColor(ui.RGB(255, 255, 255).Alpha(0.85)).SingleLine().MinWidth(0)
 				})
 			}
 			ui.Column(c).Grow(1).MinHeight(0).Justify(ui.Center).Clip().Children(func() {
@@ -272,32 +251,26 @@ func (s *shell) floatLyricView(c *ui.Context, id string, ly floatLyric, l floatL
 		underTr = tr
 	}
 	ui.Column(c).Gap(2).MinWidth(0).Children(func() {
-		second := k.muted
+		// No ground under them: the cover's colours could be the wallpaper's.
+		white := ui.RGB(255, 255, 255)
+		second := white.Alpha(0.85)
 		view := ui.Box(c.Key(floatLineKey{id, ly.at})).MinWidth(0).AlignItems(ui.Start).
 			TransformOrigin(0, 0.5).Transition(tr)
 		view.Children(func() {
 			var line, sung ui.Element
-			if !s.set.FloatLocked {
-				line = s.lyricsText(c, ly.first, l.size, 700, k.accent, ly.words, ly.shift, 0, 0)
+			text := func() ui.Element { return ui.Text(c, ly.first).FontSize(l.size).FontWeight(700).NoWrap() }
+			if len(ly.words) == 0 {
+				line = text().TextColor(white)
 				sung = line
 			} else {
-				// No ground under them: the cover's colours could be the wallpaper's.
-				white := ui.RGB(255, 255, 255)
-				second = white.Alpha(0.85)
-				text := func() ui.Element { return ui.Text(c, ly.first).FontSize(l.size).FontWeight(700).NoWrap() }
-				if len(ly.words) == 0 {
-					line = text().TextColor(white)
-					sung = line
-				} else {
-					// A line lit word by word paints its glyphs in Draw, under its
-					// own text's edge and shadow: those come from a clear copy
-					// behind it, and it takes none.
-					line = ui.Box(c).Children(func() {
-						text().TextColor(ui.Transparent)
-						sung = s.sungText(c, text(), ly.first, ui.Font{Family: k.body, Size: l.size, Weight: 700}, white, white.Alpha(0.55), ly.words, ly.shift, 0, 0).
-							Absolute().Top(0).Left(0).TextStroke(0, ui.Transparent).TextShadow(0, 0, 0, ui.Transparent)
-					})
-				}
+				// A line lit word by word paints its glyphs in Draw, under its
+				// own text's edge and shadow: those come from a clear copy
+				// behind it, and it takes none.
+				line = ui.Box(c).Children(func() {
+					text().TextColor(ui.Transparent)
+					sung = s.sungText(c, text(), ly.first, ui.Font{Family: k.body, Size: l.size, Weight: 700}, white, white.Alpha(0.55), ly.words, ly.shift, 0, 0).
+						Absolute().Top(0).Left(0).TextStroke(0, ui.Transparent).TextShadow(0, 0, 0, ui.Transparent)
+				})
 			}
 			line.NoWrap().Shrink(0)
 			// The widths are the frame before's: a new line starts unscrolled.
@@ -420,7 +393,7 @@ func (s *shell) lockFloat(on bool) {
 
 // followFloatLock locks the floating window, or unlocks it, once the
 // setting changed, and reports whether it is locked. Locked, the window
-// lets the pointer through, and shows no glass nor shadow; it looks where
+// lets the pointer through, and shows no ground on hover; it looks where
 // the pointer is every floatPollEvery to show its unlock button, and lets
 // the pointer in over that button alone (pollFloatPointer).
 func (s *shell) followFloatLock() bool {
@@ -430,14 +403,11 @@ func (s *shell) followFloatLock() bool {
 	}
 	s.fl.applied = on
 	w := s.win
-	w.SetHasShadow(!on)
 	w.SetIgnoreMouseEvents(on)
 	if !on {
-		w.SetVibrancy(mygo.VibrancyGlass)
 		s.pollFloatPointer(false)
 		return on
 	}
-	w.SetVibrancy(mygo.VibrancyNone)
 	t, done := time.NewTicker(floatPollEvery), make(chan struct{})
 	go func() {
 		defer t.Stop()
