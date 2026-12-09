@@ -15,6 +15,7 @@ import (
 // window as narrow as a phone's, the phone's layout (phoneShell).
 func (s *shell) view(c *ui.Context) {
 	s.art.startFrame()
+	s.followDarkModeSchedule(c)
 	s.moving.frameAt = s.moving.clock()
 	s.st = s.p.State()
 	s.startPage()
@@ -176,6 +177,9 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 	case r.Match("/settings"):
 		r.Title(locales.SettingsTitle())
 		s.settingsPage(c, "", r.Query("q"))
+	case r.Match(phoneThemesPath):
+		r.Title(locales.AppearanceThemes())
+		s.themesPage(c)
 	case r.Match("/settings/{tab}"):
 		// Named by its header: on a phone, the section's.
 		s.settingsPage(c, r.Param("tab"), r.Query("q"))

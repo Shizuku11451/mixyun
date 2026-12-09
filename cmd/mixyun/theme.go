@@ -19,8 +19,7 @@ import (
 type look struct {
 	theme ui.Theme
 	dark  bool
-	// systemDark is the computer's appearance, which the themes that
-	// follow it go by.
+	// systemDark selects the light or dark theme in automatic modes.
 	systemDark bool
 
 	bg, surface, surface2, surface3, border ui.Color

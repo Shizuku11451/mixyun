@@ -28,8 +28,9 @@ func stored(t *testing.T, v any) []byte {
 // same values. A new setting adds its key there, with -update.
 func TestDefaultFile(t *testing.T) {
 	d := Default()
-	// The file is Windows'; TestDefaultSpotifyPlayback tells the others.
+	// The fixture holds the defaults on Windows.
 	d.SpotifyPlayback = defaultSpotifyPlayback("windows")
+	d.Appearance = defaultAppearance("windows")
 	got := stored(t, d)
 	path := filepath.Join("testdata", "default.json")
 	if *update {
@@ -59,7 +60,9 @@ func TestFullFile(t *testing.T) {
 	if err := json.Unmarshal(data, &full); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(stored(t, Default()), &def); err != nil {
+	d := Default()
+	d.Appearance = defaultAppearance("windows")
+	if err := json.Unmarshal(stored(t, d), &def); err != nil {
 		t.Fatal(err)
 	}
 	for key, v := range def {

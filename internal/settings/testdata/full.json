@@ -1,6 +1,9 @@
 {
   "theme": "aurora",
   "followSystem": true,
+  "scheduleDarkMode": true,
+  "darkModeStart": "21:30",
+  "darkModeEnd": "06:45",
   "lightTheme": "paper",
   "darkTheme": "night",
   "themeOptions": {

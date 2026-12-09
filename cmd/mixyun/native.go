@@ -622,30 +622,33 @@ func (s *shell) refresh() {
 // shows. The appearance is set straight to the file's mode then, never to
 // the computer's first, which would make the title bar flicker.
 func (s *shell) restyle() {
+	s.restyleAt(time.Now())
+}
+
+func (s *shell) restyleAt(now time.Time) {
 	var file colorfile.Colors
 	if s.set.ColorSource != settings.ColorsTheme {
 		file = s.colorFile.Colors
 	}
 	dark, one := fileMode(file)
-	if s.oneMode = one; one {
-		s.lk = newLook(s.set, s.inv.Themes, dark, s.artColor, file)
-		if s.lk.dark {
-			setAppearance(mygo.ThemeDark)
-		} else {
-			setAppearance(mygo.ThemeLight)
-		}
-	} else {
-		if s.set.FollowSystem {
+	s.oneMode = one
+	follow := s.set.FollowSystem && !s.set.ScheduleDarkMode && !one
+	switch {
+	case s.set.ScheduleDarkMode:
+		dark = s.set.ScheduledDark(now.Local())
+	case !one:
+		if follow {
 			setAppearance(mygo.ThemeSystem)
 		}
-		s.lk = newLook(s.set, s.inv.Themes, isDark(), s.artColor, file)
-		switch {
-		case s.set.FollowSystem:
-		case s.lk.dark:
-			setAppearance(mygo.ThemeDark)
-		default:
-			setAppearance(mygo.ThemeLight)
-		}
+		dark = isDark()
+	}
+	s.lk = newLook(s.set, s.inv.Themes, dark, s.artColor, file)
+	switch {
+	case follow:
+	case s.lk.dark:
+		setAppearance(mygo.ThemeDark)
+	default:
+		setAppearance(mygo.ThemeLight)
 	}
 	s.art.phosphor = s.lk.fx.phosphor
 	s.plugins.SetTheme(pluginTheme(&s.lk))

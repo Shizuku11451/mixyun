@@ -46,7 +46,7 @@ type Settings struct {
 // Default returns the settings of a new install.
 func Default() Settings {
 	var s Settings
-	s.Appearance = defaultAppearance()
+	s.Appearance = defaultAppearance(runtime.GOOS)
 	s.Lyrics = defaultLyrics()
 	s.Home = defaultHome()
 	s.Customize = defaultCustomize()

@@ -193,6 +193,7 @@ func (s *shell) captureFromEnv() {
 			case "theme":
 				s.win.Update(func() {
 					s.set.Theme, s.set.FollowSystem = arg, false
+					s.set.ScheduleDarkMode = false
 					s.save()
 				})
 			case "colors":
