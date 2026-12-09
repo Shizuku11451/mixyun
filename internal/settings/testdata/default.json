@@ -1,6 +1,9 @@
 {
   "theme": "mix",
   "followSystem": false,
+  "scheduleDarkMode": false,
+  "darkModeStart": "22:00",
+  "darkModeEnd": "07:00",
   "lightTheme": "daylight",
   "darkTheme": "mix",
   "themeOptions": {},

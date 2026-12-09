@@ -5,6 +5,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"time"
 )
 
 // Density chooses how much room the interface gives each element.
@@ -64,16 +65,19 @@ var colorRe = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 // side panel the user leaves open.
 type Appearance struct {
 	// Theme is the ID of the theme the interface wears, unless it follows
-	// the computer.
+	// the system or a schedule.
 	Theme string `json:"theme"`
 	// FollowSystem shows LightTheme while the computer is in light mode
 	// and DarkTheme while it is in dark mode, in place of Theme.
 	FollowSystem bool `json:"followSystem"`
-	// LightTheme is the ID of the theme of light mode, as FollowSystem
-	// shows it.
+	// ScheduleDarkMode follows the daily interval instead of FollowSystem.
+	ScheduleDarkMode bool `json:"scheduleDarkMode"`
+	// DarkModeStart and DarkModeEnd are local times of day in 24-hour HH:MM.
+	DarkModeStart string `json:"darkModeStart"`
+	DarkModeEnd   string `json:"darkModeEnd"`
+	// LightTheme is the theme shown in light mode by the system or schedule.
 	LightTheme string `json:"lightTheme"`
-	// DarkTheme is the ID of the theme of dark mode, as FollowSystem
-	// shows it.
+	// DarkTheme is the theme shown in dark mode by the system or schedule.
 	DarkTheme string `json:"darkTheme"`
 	// ThemeOptions holds the values of each theme's options, by theme ID
 	// and option ID.
@@ -122,9 +126,11 @@ type Appearance struct {
 }
 
 // defaultAppearance is how a new install looks.
-func defaultAppearance() Appearance {
+func defaultAppearance(goos string) Appearance {
 	var a Appearance
 	a.Theme = "mix"
+	a.FollowSystem = goos == "android"
+	a.DarkModeStart, a.DarkModeEnd = "22:00", "07:00"
 	a.LightTheme = "daylight"
 	a.DarkTheme = "mix"
 	a.ThemeOptions = map[string]map[string]string{}
@@ -150,6 +156,12 @@ func (a Appearance) clean(d Appearance) Appearance {
 	}
 	if !ValidID(a.DarkTheme) {
 		a.DarkTheme = d.DarkTheme
+	}
+	if !ValidDarkModeTime(a.DarkModeStart) {
+		a.DarkModeStart = d.DarkModeStart
+	}
+	if !ValidDarkModeTime(a.DarkModeEnd) {
+		a.DarkModeEnd = d.DarkModeEnd
 	}
 	options := make(map[string]map[string]string, len(a.ThemeOptions))
 	for id, values := range a.ThemeOptions {
@@ -187,17 +199,33 @@ func (a Appearance) clean(d Appearance) Appearance {
 	return a
 }
 
-// ActiveTheme returns the ID of the theme to show: Theme, or the light or
-// dark one of the computer's appearance when the theme follows it.
+// ActiveTheme returns the theme for manual selection or the given mode.
 func (a Appearance) ActiveTheme(dark bool) string {
 	switch {
-	case !a.FollowSystem:
+	case !a.FollowSystem && !a.ScheduleDarkMode:
 		return a.Theme
 	case dark:
 		return a.DarkTheme
 	default:
 		return a.LightTheme
 	}
+}
+
+// ValidDarkModeTime reports whether v is a 24-hour time in HH:MM format.
+func ValidDarkModeTime(v string) bool {
+	_, err := time.Parse("15:04", v)
+	return len(v) == len("15:04") && err == nil
+}
+
+// ScheduledDark reports whether the given local time is in the daily dark
+// interval. The start is inclusive, the end is exclusive, and equal times
+// leave the light theme on all day.
+func (a Appearance) ScheduledDark(now time.Time) bool {
+	clock := now.Format("15:04")
+	if a.DarkModeStart > a.DarkModeEnd {
+		return clock >= a.DarkModeStart || clock < a.DarkModeEnd
+	}
+	return clock >= a.DarkModeStart && clock < a.DarkModeEnd
 }
 
 // ZoomSteps are the zooms of the interface, from 80% to 200%.

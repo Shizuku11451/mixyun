@@ -33,6 +33,9 @@ func init() { addSettings("appearance", 10, (*shell).layoutSettings) }
 
 // layoutSettings choose the layout design.
 func (s *shell) layoutSettings(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	k := &s.lk
 	s.group(c, locales.AppearanceLayoutTitle(), func() {
 		layout := slices.Index(settings.Layouts, s.set.Layout)
@@ -56,57 +59,77 @@ func init() { addSettings("appearance", 20, (*shell).themeSettings) }
 
 // themeSettings choose the theme, or one for each mode of the computer.
 func (s *shell) themeSettings(c *ui.Context) {
-	k := &s.lk
-	s.groupWith(c, locales.AppearanceThemeTitle(), func() {
-		if s.link(c, "more-themes", locales.AppearanceGetMoreThemes()) {
-			s.navigate("/marketplace/themes")
-		}
-		if opensFolders() && s.link(c, "themes-folder", locales.AppearanceOpenThemesFolder()) {
-			s.openFolder(addons.KindTheme)
-		}
-	}, func() {
+	if onPhone {
+		s.phoneAppearance(c)
+		return
+	}
+	s.groupWith(c, locales.AppearanceThemeTitle(), func() { s.themeLinks(c) }, func() {
 		follow := locales.AppearanceFollowComputerDescription()
 		if s.oneMode {
 			follow = locales.AppearanceFollowComputerOneModeDescription()
 		}
 		s.row(c, locales.AppearanceFollowComputer(), follow, func() {
 			if s.switchOf(c.Key("follow"), &s.set.FollowSystem).Label(locales.AppearanceFollowComputer()).Changed() {
+				s.set.ScheduleDarkMode = false
 				s.save()
 			}
 		})
-		if s.set.FollowSystem {
-			s.row(c, locales.AppearanceInLightMode(), "", func() { s.themeSelect(c, "light-theme", locales.AppearanceThemeInLightMode(), &s.set.LightTheme) })
-			s.row(c, locales.AppearanceInDarkMode(), "", func() { s.themeSelect(c, "dark-theme", locales.AppearanceThemeInDarkMode(), &s.set.DarkTheme) })
-		}
-		if !s.wornColors().Empty() {
-			s.hint(c, locales.AppearanceColourFileSetsColours())
-		}
-		// The search finds a theme's card by the theme's name, who made it,
-		// and whether it is light or dark.
-		cards := s.inv.Themes
-		if s.find.sifting() {
-			cards = nil
-			for _, t := range s.inv.Themes {
-				if s.findable(t.Name, themeBy(t)+" "+t.Scheme) {
-					cards = append(cards, t)
-				}
-			}
-		}
-		if len(cards) > 0 {
-			s.show(c, func() {
-				ui.Row(c).Wrap().Gap(10).Padding(14, 0).Children(func() {
-					active := s.set.ActiveTheme(k.systemDark)
-					for _, t := range cards {
-						s.themeCard(c, t, active == t.ID)
-					}
-				})
-			})
-		}
-		s.problems(c, addons.KindTheme)
+		s.automaticThemeSettings(c)
+		s.themeCards(c)
 	})
 }
 
-func init() { addSettings("appearance", 30, (*shell).themeOptionSettings) }
+func (s *shell) themeLinks(c *ui.Context) {
+	if s.link(c, "more-themes", locales.AppearanceGetMoreThemes()) {
+		s.navigate("/marketplace/themes")
+	}
+	if opensFolders() && s.link(c, "themes-folder", locales.AppearanceOpenThemesFolder()) {
+		s.openFolder(addons.KindTheme)
+	}
+}
+
+func (s *shell) automaticThemeSettings(c *ui.Context) {
+	if s.set.FollowSystem || s.set.ScheduleDarkMode {
+		s.row(c, locales.AppearanceInLightMode(), "", func() { s.themeSelect(c, "light-theme", locales.AppearanceThemeInLightMode(), &s.set.LightTheme) })
+		s.row(c, locales.AppearanceInDarkMode(), "", func() { s.themeSelect(c, "dark-theme", locales.AppearanceThemeInDarkMode(), &s.set.DarkTheme) })
+	}
+	if !s.wornColors().Empty() {
+		s.hint(c, locales.AppearanceColourFileSetsColours())
+	}
+}
+
+func (s *shell) themeCards(c *ui.Context) {
+	// The search finds a theme's card by the theme's name, who made it,
+	// and whether it is light or dark.
+	cards := s.inv.Themes
+	if s.find.sifting() {
+		cards = nil
+		for _, t := range s.inv.Themes {
+			if s.findable(t.Name, themeBy(t)+" "+t.Scheme) {
+				cards = append(cards, t)
+			}
+		}
+	}
+	if len(cards) > 0 {
+		s.show(c, func() {
+			ui.Row(c).Wrap().Gap(10).Padding(14, 0).Children(func() {
+				active := s.set.ActiveTheme(s.lk.systemDark)
+				for _, t := range cards {
+					s.themeCard(c, t, active == t.ID)
+				}
+			})
+		})
+	}
+	s.problems(c, addons.KindTheme)
+}
+
+func init() {
+	addSettings("appearance", 30, func(s *shell, c *ui.Context) {
+		if !onPhone {
+			s.themeOptionSettings(c)
+		}
+	})
+}
 
 // themeOptionSettings show the options of the built-in themes, whose
 // effects the native interface draws itself.
@@ -211,11 +234,10 @@ func (s *shell) sidebarRow(c *ui.Context) {
 	}, "collapse")
 }
 
-// chooseTheme wears the theme id: following the computer, as the theme
-// of the mode it's in.
+// chooseTheme wears id for the current mode when the theme is automatic.
 func (s *shell) chooseTheme(id string) {
 	switch {
-	case !s.set.FollowSystem:
+	case !s.set.FollowSystem && !s.set.ScheduleDarkMode:
 		s.set.Theme = id
 	case s.lk.systemDark:
 		s.set.DarkTheme = id
@@ -265,6 +287,9 @@ func (s *shell) themeCard(c *ui.Context, t addons.Theme, current bool) {
 	tk := s.cardLook(id)
 	card := s.buttonBase(c.Key("theme-"+id)).Width(200).Height(124).Column().AlignItems(ui.Start).Justify(ui.SpaceBetween).
 		Padding(14).Background(tk.bg).Border(1, tk.border).Label(name).Cursor(ui.CursorPointer)
+	if k.phone && onPhone {
+		card.FillWidth()
+	}
 	if k.cards {
 		card.Radius(k.radiusSm)
 	}

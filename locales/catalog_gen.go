@@ -1788,6 +1788,36 @@ func (msgs Messages) AppearanceColourFileSetsColours() string {
 	return Catalog.Format(msgs.locale, "appearanceColourFileSetsColours", nil)
 }
 
+// AppearanceDarkModeEnd says "Dark mode ends"
+// in the language the app shows.
+func AppearanceDarkModeEnd() string { return In(i18n.Locale()).AppearanceDarkModeEnd() }
+
+// AppearanceDarkModeEnd says "Dark mode ends"
+// in the language of msgs.
+func (msgs Messages) AppearanceDarkModeEnd() string {
+	return Catalog.Format(msgs.locale, "appearanceDarkModeEnd", nil)
+}
+
+// AppearanceDarkModeStart says "Dark mode starts"
+// in the language the app shows.
+func AppearanceDarkModeStart() string { return In(i18n.Locale()).AppearanceDarkModeStart() }
+
+// AppearanceDarkModeStart says "Dark mode starts"
+// in the language of msgs.
+func (msgs Messages) AppearanceDarkModeStart() string {
+	return Catalog.Format(msgs.locale, "appearanceDarkModeStart", nil)
+}
+
+// AppearanceDarkModeTimeFormat says "Enter a 24-hour time, such as 07:30."
+// in the language the app shows.
+func AppearanceDarkModeTimeFormat() string { return In(i18n.Locale()).AppearanceDarkModeTimeFormat() }
+
+// AppearanceDarkModeTimeFormat says "Enter a 24-hour time, such as 07:30."
+// in the language of msgs.
+func (msgs Messages) AppearanceDarkModeTimeFormat() string {
+	return Catalog.Format(msgs.locale, "appearanceDarkModeTimeFormat", nil)
+}
+
 // AppearanceDensity says "Density"
 // in the language the app shows.
 func AppearanceDensity() string { return In(i18n.Locale()).AppearanceDensity() }
@@ -1826,6 +1856,16 @@ func AppearanceDensityDescription() string { return In(i18n.Locale()).Appearance
 // in the language of msgs.
 func (msgs Messages) AppearanceDensityDescription() string {
 	return Catalog.Format(msgs.locale, "appearanceDensityDescription", nil)
+}
+
+// AppearanceDisplayMode says "Display mode"
+// in the language the app shows.
+func AppearanceDisplayMode() string { return In(i18n.Locale()).AppearanceDisplayMode() }
+
+// AppearanceDisplayMode says "Display mode"
+// in the language of msgs.
+func (msgs Messages) AppearanceDisplayMode() string {
+	return Catalog.Format(msgs.locale, "appearanceDisplayMode", nil)
 }
 
 // AppearanceFollowArtwork says "Follow the artwork"
@@ -1870,6 +1910,16 @@ func AppearanceFollowComputerOneModeDescription() string {
 // in the language of msgs.
 func (msgs Messages) AppearanceFollowComputerOneModeDescription() string {
 	return Catalog.Format(msgs.locale, "appearanceFollowComputerOneModeDescription", nil)
+}
+
+// AppearanceFollowSystem says "Follow system"
+// in the language the app shows.
+func AppearanceFollowSystem() string { return In(i18n.Locale()).AppearanceFollowSystem() }
+
+// AppearanceFollowSystem says "Follow system"
+// in the language of msgs.
+func (msgs Messages) AppearanceFollowSystem() string {
+	return Catalog.Format(msgs.locale, "appearanceFollowSystem", nil)
 }
 
 // AppearanceFrostedGlassAbout says "Blurs the page under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more bat…"
@@ -2042,6 +2092,26 @@ func (msgs Messages) AppearanceLayoutTitle() string {
 	return Catalog.Format(msgs.locale, "appearanceLayoutTitle", nil)
 }
 
+// AppearanceManualMode says "Manual"
+// in the language the app shows.
+func AppearanceManualMode() string { return In(i18n.Locale()).AppearanceManualMode() }
+
+// AppearanceManualMode says "Manual"
+// in the language of msgs.
+func (msgs Messages) AppearanceManualMode() string {
+	return Catalog.Format(msgs.locale, "appearanceManualMode", nil)
+}
+
+// AppearanceScheduledDarkMode says "Scheduled dark mode"
+// in the language the app shows.
+func AppearanceScheduledDarkMode() string { return In(i18n.Locale()).AppearanceScheduledDarkMode() }
+
+// AppearanceScheduledDarkMode says "Scheduled dark mode"
+// in the language of msgs.
+func (msgs Messages) AppearanceScheduledDarkMode() string {
+	return Catalog.Format(msgs.locale, "appearanceScheduledDarkMode", nil)
+}
+
 // AppearanceOpenThemesFolder says "open themes folder"
 // in the language the app shows.
 func AppearanceOpenThemesFolder() string { return In(i18n.Locale()).AppearanceOpenThemesFolder() }
@@ -2134,6 +2204,16 @@ func AppearanceThemeTitle() string { return In(i18n.Locale()).AppearanceThemeTit
 // in the language of msgs.
 func (msgs Messages) AppearanceThemeTitle() string {
 	return Catalog.Format(msgs.locale, "appearanceThemeTitle", nil)
+}
+
+// AppearanceThemes says "Themes"
+// in the language the app shows.
+func AppearanceThemes() string { return In(i18n.Locale()).AppearanceThemes() }
+
+// AppearanceThemes says "Themes"
+// in the language of msgs.
+func (msgs Messages) AppearanceThemes() string {
+	return Catalog.Format(msgs.locale, "appearanceThemes", nil)
 }
 
 // AppearanceUseFile says "use the file's"
