@@ -668,11 +668,45 @@ func (msgs Messages) AccountSettingsNavidromeWaiting() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNavidromeWaiting", nil)
 }
 
-// AccountSettingsNetEaseHint says "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app."
+// AccountSettingsNetEaseAppButton says "open netease cloud music"
+// in the language the app shows.
+func AccountSettingsNetEaseAppButton() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseAppButton()
+}
+
+// AccountSettingsNetEaseAppButton says "open netease cloud music"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseAppButton() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppButton", nil)
+}
+
+// AccountSettingsNetEaseAppHint says "Opens the NetEase Cloud Music app on this phone: confirm signing in there, then come back to Mixyun."
+// in the language the app shows.
+func AccountSettingsNetEaseAppHint() string { return In(i18n.Locale()).AccountSettingsNetEaseAppHint() }
+
+// AccountSettingsNetEaseAppHint says "Opens the NetEase Cloud Music app on this phone: confirm signing in there, then come back to Mixyun."
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseAppHint() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppHint", nil)
+}
+
+// AccountSettingsNetEaseAppTitle says "Sign in with the NetEase Cloud Music app"
+// in the language the app shows.
+func AccountSettingsNetEaseAppTitle() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseAppTitle()
+}
+
+// AccountSettingsNetEaseAppTitle says "Sign in with the NetEase Cloud Music app"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseAppTitle() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppTitle", nil)
+}
+
+// AccountSettingsNetEaseHint says "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app, or choose anoth…"
 // in the language the app shows.
 func AccountSettingsNetEaseHint() string { return In(i18n.Locale()).AccountSettingsNetEaseHint() }
 
-// AccountSettingsNetEaseHint says "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app."
+// AccountSettingsNetEaseHint says "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app, or choose anoth…"
 // in the language of msgs.
 func (msgs Messages) AccountSettingsNetEaseHint() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNetEaseHint", nil)
@@ -1088,6 +1122,16 @@ func AccountSettingsSpotifyWindowTitle() string {
 // The title of the window in which the user signs in to Spotify.
 func (msgs Messages) AccountSettingsSpotifyWindowTitle() string {
 	return Catalog.Format(msgs.locale, "accountSettingsSpotifyWindowTitle", nil)
+}
+
+// AccountSettingsWaitingApp says "waiting for the netease cloud music app…"
+// in the language the app shows.
+func AccountSettingsWaitingApp() string { return In(i18n.Locale()).AccountSettingsWaitingApp() }
+
+// AccountSettingsWaitingApp says "waiting for the netease cloud music app…"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsWaitingApp() string {
+	return Catalog.Format(msgs.locale, "accountSettingsWaitingApp", nil)
 }
 
 // AccountSettingsWaitingBrowser says "waiting for the browser…"
