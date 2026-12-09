@@ -317,20 +317,49 @@ func (s *shell) morePages() []navItem {
 	return pages
 }
 
-// morePage is the page of the More tab: a row for each of morePages,
-// then for each page a plugin adds, in one group.
+// morePage keeps the main shortcuts in thumb reach above the player's
+// controls on phones. The other destinations can scroll independently.
 func (s *shell) morePage(c *ui.Context) {
+	pages := s.morePages()
+	var shortcuts []navItem
+	if s.phone.on && onPhone {
+		other := make([]navItem, 0, len(pages))
+		for _, n := range pages {
+			switch n.id {
+			case "stats", "marketplace", "settings":
+				shortcuts = append(shortcuts, n)
+			default:
+				other = append(other, n)
+			}
+		}
+		pages = other
+	}
+	plugins := s.plugins.SidebarItems()
 	s.pageScroll(c, func() {
 		s.pageHeader(c, locales.PhoneTabMore(), nil, nil)
+		if len(pages)+len(plugins) == 0 {
+			return
+		}
 		s.listGroup(c, func() {
-			i := 0
-			for _, n := range s.morePages() {
+			for i, n := range pages {
 				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), i, n.path)
-				i++
 			}
-			for _, it := range s.plugins.SidebarItems() {
-				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), i, it.Path)
-				i++
+			for i, it := range plugins {
+				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), len(pages)+i, it.Path)
+			}
+		})
+	})
+	if len(shortcuts) == 0 {
+		return
+	}
+	bottom := float32(0)
+	if s.phoneGlassOverContent(c) {
+		bottom = phoneFoot
+	}
+	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, bottom).Children(func() {
+		s.listGroup(c, func() {
+			for i, n := range shortcuts {
+				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), len(pages)+i, n.path)
 			}
 		})
 	})
