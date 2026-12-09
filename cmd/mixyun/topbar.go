@@ -52,18 +52,20 @@ func (s *shell) topBar(c *ui.Context) {
 const suggestPause = 180 * time.Millisecond
 
 // searchField is the 36px outlined box that searches both services, or,
-// with tonal controls, a filled one, outlined in the accent while focused. It
-// suggests searches below it: what was typed, which Enter searches, then
+// with tonal controls, a filled one, outlined in the accent while focused.
+// A phone's is a pill over the page, frosted as the bars at the foot are.
+// It suggests searches below it: what was typed, which Enter searches, then
 // NetEase Cloud Music's suggestions for it, or the recent searches while it is
 // empty. Below the searches come the songs, albums, artists and playlists
 // NetEase Cloud Music suggests: a song plays at once, with its radio after it,
 // and the others open their page.
 func (s *shell) searchField(c *ui.Context) {
 	k := &s.lk
+	phone := s.phone.on
 	box := ui.Row(c).Height(36).MaxWidth(520).Grow(1).Shrink(1).MinWidth(160).Gap(8).PaddingX(12).
 		Radius(k.round(36)).Background(k.bg).Cursor(ui.CursorText)
-	if s.phone.on {
-		box.Height(phoneSearchFieldHeight).Radius(k.round(phoneSearchFieldHeight))
+	if phone {
+		s.floatingPill(box, phoneSearchFieldHeight)
 	}
 	if k.pill {
 		box.PaddingX(16)
@@ -77,15 +79,17 @@ func (s *shell) searchField(c *ui.Context) {
 	case focused:
 		box.Border(2, k.accent)
 		ink = k.text
+	case phone:
+		// The pill's ground, which the blur shows the page through.
 	case k.tonal:
 		box.Background(k.surface2)
 	default:
 		box.Border(2, k.outline)
 	}
-	if focused && k.tonal {
+	if focused && k.tonal && !phone {
 		box.Background(k.surface2)
 	}
-	if s.onBackdrop() {
+	if s.onBackdrop() && !phone {
 		// Over the cover's backdrop, the field is a shade of it, as the player bar.
 		box.Background(withAlpha(k.bg, 0.3))
 	}
@@ -107,8 +111,11 @@ func (s *shell) searchField(c *ui.Context) {
 			cb.SetOpen(*show)
 			s.showSuggestions = nil
 		}
-		in := keyboard(cb.Input, fieldFind).Placeholder(k.words(locales.TopbarSearchPlaceholder())).Grow(1).MinWidth(0).Bind(&s.searchBox).
+		in := keyboard(cb.Input, fieldFind).Grow(1).MinWidth(0).Bind(&s.searchBox).
 			Label(locales.TopbarSearch()).FontSize(k.bodySize())
+		if !s.phone.on { // a phone's box is the magnifier alone
+			in.Placeholder(k.words(locales.TopbarSearchPlaceholder()))
+		}
 		changed := in.Changed()
 		if changed {
 			s.queryAt = c.Now()

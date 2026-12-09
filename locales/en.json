@@ -315,6 +315,8 @@
   "appearanceFollowComputer": "Follow the computer",
   "appearanceFollowComputerDescription": "Show one theme while the computer is in light mode and another in dark mode. The theme you pick below is the one for the mode it is in now.",
   "appearanceFollowComputerOneModeDescription": "Show one theme in light mode and another in dark mode. Your colour file's colours are light or dark, so the theme of their mode shows.",
+  "appearanceFrostedGlassAbout": "Blurs the page under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more battery.",
+  "appearanceFrostedGlassTitle": "Frosted glass",
   "appearanceGetMoreThemes": "get more themes",
   "appearanceIconsOnlySidebar": "Icons only in the sidebar",
   "appearanceIconsOnlySidebarDescription": "The sidebar shows its pages as icons. It does in narrow windows too, until you unfold it there.",
@@ -361,8 +363,6 @@
       }
     }
   },
-  "appearanceLiquidGlassAbout": "Shows translucent glass under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more battery.",
-  "appearanceLiquidGlassTitle": "Liquid Glass",
   "appearanceThemeTitle": "Theme",
   "appearanceUseFile": "use the file's",
   "appearanceUseTheme": "use the theme's",
@@ -3625,6 +3625,7 @@
   "lyricsSourceUnisonSent": "Gets the video ID, or the title, artists, album and length.",
   "lyricsSourceYouTubeMusicSent": "Gets the video ID of the track, or of its recording there.",
   "lyricsSourcesAbout": "Mixyun asks the sources that are on, one at a time, from the top, until one has synced lyrics. Drag a source onto another to move it there, or press Alt+Up or Alt+Down on it.",
+  "lyricsSourcesAboutTouch": "Mixyun asks the sources that are on, one at a time, from the top, until one has synced lyrics. Drag a source onto another to move it there.",
   "lyricsSourcesReset": "reset to default",
   "lyricsSourcesTitle": "Lyrics sources",
   "lyricsStageClose": "Close full-screen lyrics",
@@ -5829,6 +5830,9 @@
       }
     }
   },
+  "settingsPhoneAccounts": "Accounts and sources",
+  "settingsPhonePlayback": "Playback and audio",
+  "settingsPhoneStorage": "Storage and about",
   "settingsSearchLabel": "Search the settings",
   "settingsSearchPlaceholder": "search the settings",
   "settingsShowGroupIn": "Show {group} in {section}",

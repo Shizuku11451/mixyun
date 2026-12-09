@@ -1872,6 +1872,26 @@ func (msgs Messages) AppearanceFollowComputerOneModeDescription() string {
 	return Catalog.Format(msgs.locale, "appearanceFollowComputerOneModeDescription", nil)
 }
 
+// AppearanceFrostedGlassAbout says "Blurs the page under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more bat…"
+// in the language the app shows.
+func AppearanceFrostedGlassAbout() string { return In(i18n.Locale()).AppearanceFrostedGlassAbout() }
+
+// AppearanceFrostedGlassAbout says "Blurs the page under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more bat…"
+// in the language of msgs.
+func (msgs Messages) AppearanceFrostedGlassAbout() string {
+	return Catalog.Format(msgs.locale, "appearanceFrostedGlassAbout", nil)
+}
+
+// AppearanceFrostedGlassTitle says "Frosted glass"
+// in the language the app shows.
+func AppearanceFrostedGlassTitle() string { return In(i18n.Locale()).AppearanceFrostedGlassTitle() }
+
+// AppearanceFrostedGlassTitle says "Frosted glass"
+// in the language of msgs.
+func (msgs Messages) AppearanceFrostedGlassTitle() string {
+	return Catalog.Format(msgs.locale, "appearanceFrostedGlassTitle", nil)
+}
+
 // AppearanceGetMoreThemes says "get more themes"
 // in the language the app shows.
 func AppearanceGetMoreThemes() string { return In(i18n.Locale()).AppearanceGetMoreThemes() }
@@ -2104,26 +2124,6 @@ func AppearanceThemeOptions(name string) string {
 // in the language of msgs.
 func (msgs Messages) AppearanceThemeOptions(name string) string {
 	return Catalog.Format(msgs.locale, "appearanceThemeOptions", map[string]any{"name": name})
-}
-
-// AppearanceLiquidGlassAbout says "Shows translucent glass under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use…"
-// in the language the app shows.
-func AppearanceLiquidGlassAbout() string { return In(i18n.Locale()).AppearanceLiquidGlassAbout() }
-
-// AppearanceLiquidGlassAbout says "Shows translucent glass under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use…"
-// in the language of msgs.
-func (msgs Messages) AppearanceLiquidGlassAbout() string {
-	return Catalog.Format(msgs.locale, "appearanceLiquidGlassAbout", nil)
-}
-
-// AppearanceLiquidGlassTitle says "Liquid Glass"
-// in the language the app shows.
-func AppearanceLiquidGlassTitle() string { return In(i18n.Locale()).AppearanceLiquidGlassTitle() }
-
-// AppearanceLiquidGlassTitle says "Liquid Glass"
-// in the language of msgs.
-func (msgs Messages) AppearanceLiquidGlassTitle() string {
-	return Catalog.Format(msgs.locale, "appearanceLiquidGlassTitle", nil)
 }
 
 // AppearanceThemeTitle says "Theme"
@@ -12688,6 +12688,16 @@ func (msgs Messages) LyricsSourcesAbout() string {
 	return Catalog.Format(msgs.locale, "lyricsSourcesAbout", nil)
 }
 
+// LyricsSourcesAboutTouch says "Mixyun asks the sources that are on, one at a time, from the top, until one has synced lyrics. Drag a source onto ano…"
+// in the language the app shows.
+func LyricsSourcesAboutTouch() string { return In(i18n.Locale()).LyricsSourcesAboutTouch() }
+
+// LyricsSourcesAboutTouch says "Mixyun asks the sources that are on, one at a time, from the top, until one has synced lyrics. Drag a source onto ano…"
+// in the language of msgs.
+func (msgs Messages) LyricsSourcesAboutTouch() string {
+	return Catalog.Format(msgs.locale, "lyricsSourcesAboutTouch", nil)
+}
+
 // LyricsSourcesReset says "reset to default"
 // in the language the app shows.
 func LyricsSourcesReset() string { return In(i18n.Locale()).LyricsSourcesReset() }
@@ -19836,6 +19846,36 @@ func SettingsNoMatchSpoken(query string) string {
 // in the language of msgs.
 func (msgs Messages) SettingsNoMatchSpoken(query string) string {
 	return Catalog.Format(msgs.locale, "settingsNoMatchSpoken", map[string]any{"query": query})
+}
+
+// SettingsPhoneAccounts says "Accounts and sources"
+// in the language the app shows.
+func SettingsPhoneAccounts() string { return In(i18n.Locale()).SettingsPhoneAccounts() }
+
+// SettingsPhoneAccounts says "Accounts and sources"
+// in the language of msgs.
+func (msgs Messages) SettingsPhoneAccounts() string {
+	return Catalog.Format(msgs.locale, "settingsPhoneAccounts", nil)
+}
+
+// SettingsPhonePlayback says "Playback and audio"
+// in the language the app shows.
+func SettingsPhonePlayback() string { return In(i18n.Locale()).SettingsPhonePlayback() }
+
+// SettingsPhonePlayback says "Playback and audio"
+// in the language of msgs.
+func (msgs Messages) SettingsPhonePlayback() string {
+	return Catalog.Format(msgs.locale, "settingsPhonePlayback", nil)
+}
+
+// SettingsPhoneStorage says "Storage and about"
+// in the language the app shows.
+func SettingsPhoneStorage() string { return In(i18n.Locale()).SettingsPhoneStorage() }
+
+// SettingsPhoneStorage says "Storage and about"
+// in the language of msgs.
+func (msgs Messages) SettingsPhoneStorage() string {
+	return Catalog.Format(msgs.locale, "settingsPhoneStorage", nil)
 }
 
 // SettingsSearchLabel says "Search the settings"

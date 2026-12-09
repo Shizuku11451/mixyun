@@ -98,6 +98,9 @@ func (s *shell) railPages() []navItem {
 // sidebarSettings show and hide the sidebar's pages that may go, in
 // Settings › Appearance.
 func (s *shell) sidebarSettings(c *ui.Context) {
+	if onPhone { // which has no sidebar: its tabs are fixed
+		return
+	}
 	s.group(c, locales.SidebarGroup(), func() {
 		s.hint(c, locales.SidebarAbout())
 		for _, n := range nav {

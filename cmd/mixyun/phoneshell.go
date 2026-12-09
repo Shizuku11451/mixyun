@@ -69,7 +69,7 @@ type phoneTab struct {
 // phoneTabs are the tabs of the phone's bar, in their order.
 var phoneTabs = []phoneTab{
 	{locales.RailHome, "home", "/"},
-	{locales.RailSearch, "search", "/search"},
+	{locales.RoamTitle, "shuffle", "/roam"},
 	{locales.RailLibrary, "library", "/library"},
 	{locales.PhoneTabMore, "more", morePath},
 }
@@ -78,13 +78,13 @@ var phoneTabs = []phoneTab{
 // for one that any tab reaches, as an album's.
 func tabOf(path string) int {
 	switch section(path) {
-	case "home":
+	case "home", "search": // the search box is Home's
 		return 0
-	case "search":
+	case "roam":
 		return 1
 	case "library":
 		return 2
-	case "more", "settings", "stats", "explore", "roam", "marketplace", "plugin":
+	case "more", "settings", "stats", "explore", "marketplace", "plugin":
 		return 3
 	}
 	return -1
@@ -125,14 +125,16 @@ func (s *shell) phoneLook(on bool) {
 	}
 }
 
-// phoneShell is the phone's layout of the main window: the page, under
-// a bar with the way back past a tab's first page, the player bar, and
-// the tabs. The search box shows over the search's page.
+// phoneShell is the phone's layout of the main window: the page across the
+// window, under a bar with the way back past a tab's first page, with the
+// search box floating over its head, and the player bar and the tabs
+// floating over its foot, so that the page shows around them.
 func (s *shell) phoneShell(c *ui.Context) {
 	if s.router.CanGoBack() {
 		s.phoneTopBar(c)
 	}
-	search := section(s.router.Path()) == "search"
+	sec := section(s.router.Path())
+	search := sec == "home" || sec == "search"
 	if search && !onPhone {
 		ui.Row(c.Key("phone-search")).Shrink(0).Padding(phoneSearchPadding, phoneGutter).Children(func() { s.searchField(c) })
 	}
@@ -157,10 +159,8 @@ func (s *shell) phoneShell(c *ui.Context) {
 			s.phoneSearchBar(c, newSearch)
 		}
 	})
-	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat)
-	if s.phoneGlassOverContent(c) {
-		foot.Absolute().Left(0).Right(0).Bottom(0)
-	}
+	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Absolute().Left(0).Right(0).Bottom(0).
+		Padding(0, 12, phoneFloat).Gap(phoneFloat).PassThrough()
 	foot.Children(func() {
 		s.phonePlayerBar(c)
 		s.phoneTabBar(c)
@@ -169,10 +169,29 @@ func (s *shell) phoneShell(c *ui.Context) {
 	s.nowSheet(c)
 }
 
+// phoneSearchShown tells whether the search box shows over the page: over
+// Home, whose box searches both services, and over the search's page.
+func (s *shell) phoneSearchShown() bool {
+	switch section(s.router.Path()) {
+	case "home", "search":
+		return true
+	}
+	return false
+}
+
+// phonePageTop is the room the page keeps at its head for the search box
+// floating over it, which it scrolls away under.
+func (s *shell) phonePageTop() float32 {
+	if s.phone.on && onPhone && s.phoneSearchShown() {
+		return phoneSearchHeight
+	}
+	return 0
+}
+
 // phoneGlassOverContent lets the bottom bars sample the page under them.
 func (s *shell) phoneGlassOverContent(c *ui.Context) bool {
 	_, _, bottom, _ := c.SafeArea()
-	return s.phone.on && s.set.LiquidGlass && !c.Preferences().ReduceTransparency && bottom <= 120
+	return s.phone.on && s.set.FrostedGlass && !c.Preferences().ReduceTransparency && bottom <= 120
 }
 
 // phoneTopBar is the bar over a page that the user went to from another:
@@ -187,7 +206,8 @@ func (s *shell) phoneTopBar(c *ui.Context) {
 }
 
 // phoneTabBar is the bar of the tabs along the window's foot, a pill that
-// floats over it: Home, Search, Library and More. A tab shows its page
+// floats over it: Home, Roam, Library and More, icons that their labels
+// name to a screen reader. A tab shows its page
 // afresh, as the first of the history, as a phone's tabs do: there is no
 // way back to another tab. The tab shown, tapped again, goes back to its
 // first page. The keyboard covers it, as it does the system's bars.
@@ -202,7 +222,7 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 		for i, t := range phoneTabs {
 			on := i == s.phone.tab
 			ink := k.muted
-			item := s.buttonBase(c.Key("tab-" + t.path)).Grow(1).Basis(0).FillHeight().Column().Gap(2).
+			item := s.buttonBase(c.Key("tab-" + t.path)).Grow(1).Basis(0).FillHeight().
 				Radius(k.round(phoneTabH - 8)).Role(ui.RoleTab).Label(k.words(t.label())).Checked(on)
 			if on {
 				ink = k.accent
@@ -213,8 +233,7 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 				s.toTab(t.path)
 			}
 			item.Children(func() {
-				ui.Icon(c, icon(t.icon)).FontSize(22).TextColor(ink)
-				ui.Text(c, k.words(t.label())).FontSize(11).TextColor(ink).SingleLine()
+				ui.Icon(c, icon(t.icon)).FontSize(24).TextColor(ink)
 			})
 		}
 	})
@@ -222,8 +241,8 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 
 // floatingPill gives e, a bar of height h over the window's foot, the look
 // of what floats: the raised surface, rounded as the layout design rounds
-// a control so tall, a pill in most, its shadow, and the Liquid Glass
-// where it's on.
+// a control so tall, a pill in most, its shadow, and frosted glass where
+// it's on.
 func (s *shell) floatingPill(e ui.Element, h float32) ui.Element {
 	k := &s.lk
 	shade := 0.16
@@ -232,10 +251,19 @@ func (s *shell) floatingPill(e ui.Element, h float32) ui.Element {
 	}
 	e.Height(h).Shrink(0).Clip().Radius(k.round(h)).Background(col(over(nrgba(k.surface2), nrgba(k.bg)))).
 		Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, float32(shade)))
-	if s.set.LiquidGlass {
-		e.Material(glass.Glass{})
+	if s.set.FrostedGlass {
+		e.Material(s.phoneFrost())
 	}
 	return e
+}
+
+// phoneFrost is the frosted glass of the phone's floating controls: the
+// page under them blurred, under their raised surface, translucent. A
+// plain Gaussian blur, which costs a phone far less than Liquid Glass's
+// refraction and light, and reads as well.
+func (s *shell) phoneFrost() ui.Material {
+	k := &s.lk
+	return frost{glass.Blur{Radius: 20}, col(over(nrgba(k.surface2), nrgba(k.bg))).Alpha(0.72)}
 }
 
 // toTab shows the page at path as the first of the history: back to its
@@ -304,7 +332,7 @@ func (s *shell) morePages() []navItem {
 	var pages []navItem
 	for _, n := range s.railPages() {
 		switch n.id {
-		case "home", "search", "library":
+		case "home", "search", "roam", "library":
 			continue
 		case "stats":
 			if !s.set.SourceOn(settings.SourcePodcasts) {
@@ -341,25 +369,23 @@ func (s *shell) morePage(c *ui.Context) {
 			return
 		}
 		s.listGroup(c, func() {
-			for i, n := range pages {
-				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), i, n.path)
+			for _, n := range pages {
+				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
 			}
-			for i, it := range plugins {
-				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), len(pages)+i, it.Path)
+			for _, it := range plugins {
+				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), it.Path)
 			}
 		})
 	})
 	if len(shortcuts) == 0 {
 		return
 	}
-	bottom := float32(0)
-	if s.phoneGlassOverContent(c) {
-		bottom = phoneFoot
-	}
-	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, bottom).Children(func() {
+	// The bars at the foot float over the page, glass or not: the
+	// shortcuts stand clear above them.
+	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, phoneFoot).Children(func() {
 		s.listGroup(c, func() {
-			for i, n := range shortcuts {
-				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), len(pages)+i, n.path)
+			for _, n := range shortcuts {
+				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
 			}
 		})
 	})
@@ -386,9 +412,8 @@ func (s *shell) listGroup(c *ui.Context, rows func()) {
 }
 
 // listRow is a row of a phone's list, which opens the page at path: its
-// icon on a tile in the n-th of the theme's tiles' colours, its label, and
-// a chevron.
-func (s *shell) listRow(c *ui.Context, key, label string, svg *ui.SVG, n int, path string) {
+// icon, bare as the rail's, its label, and a chevron.
+func (s *shell) listRow(c *ui.Context, key, label string, svg *ui.SVG, path string) {
 	k := &s.lk
 	row := s.buttonBase(c.Key(key)).Height(max(k.row, 52)).PaddingX(12).Gap(14).Justify(ui.Start).
 		Label(k.words(label)).Cursor(ui.CursorPointer)
@@ -399,10 +424,7 @@ func (s *shell) listRow(c *ui.Context, key, label string, svg *ui.SVG, n int, pa
 		s.navigate(path)
 	}
 	row.Children(func() {
-		ui.Box(c).Size(30, 30).Shrink(0).Radius(min(k.radiusSm, 8)).Background(k.tiles[n%len(k.tiles)]).
-			AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			ui.Icon(c, svg).FontSize(18).TextColor(k.tileText)
-		})
+		ui.Icon(c, svg).FontSize(20).TextColor(k.text).Shrink(0)
 		ui.Text(c, k.words(label)).FontSize(k.bodySize()).Grow(1).MinWidth(0).SingleLine()
 		ui.Icon(c, icon("chevronRight")).FontSize(16).TextColor(k.muted).Shrink(0)
 	})

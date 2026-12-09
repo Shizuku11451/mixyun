@@ -108,7 +108,8 @@ func (s *shell) homePage(c *ui.Context) {
 					glyph = icon("play")
 				}
 			}
-			if s.flatTile(c, "tile-last", 0, tileLarge, columns, title, caption, label, glyph, art) {
+			// A phone's Home has the search box over it: no tile to search.
+			if (last != nil || !s.phone.on) && s.flatTile(c, "tile-last", 0, tileLarge, columns, title, caption, label, glyph, art) {
 				if last != nil {
 					s.p.PlayTracks([]media.Track{*last}, 0)
 				} else {
@@ -237,11 +238,14 @@ func (s *shell) pageScroll(c *ui.Context, content func()) {
 			s.pullStrip(c)
 		}
 		bottom := float32(64)
-		if s.phoneGlassOverContent(c) {
-			// Let the last item scroll clear of the floating controls.
+		top := float32(0)
+		if s.phone.on {
+			// The bars at the foot float over the page, as the search box
+			// over its head: the last item scrolls clear of them.
 			bottom = phoneFoot + phoneFloat
+			top = s.phonePageTop()
 		}
-		col := ui.Column(c.Key("page-content")).Padding(0, s.lk.gutter, bottom)
+		col := ui.Column(c.Key("page-content")).Padding(top, s.lk.gutter, bottom)
 		if track != nil {
 			s.takeContent(page, col)
 		}

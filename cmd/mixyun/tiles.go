@@ -56,7 +56,7 @@ func (s *shell) tileRow(c *ui.Context) float32 {
 // (cardTile). It returns whether it was clicked.
 func (s *shell) flatTile(c *ui.Context, key string, tone int, span tileSpan, columns int, title, caption, label string, glyph *ui.SVG, art []media.Image) bool {
 	if s.phone.on {
-		return s.phoneHomeShortcut(c, key, tone, title, caption, label, glyph, art)
+		return s.phoneHomeShortcut(c, key, title, caption, label, glyph, art)
 	}
 	k := &s.lk
 	if columns < 4 && span.cols > 1 {
@@ -108,7 +108,7 @@ func (s *shell) flatTile(c *ui.Context, key string, tone int, span tileSpan, col
 	return t.Clicked()
 }
 
-func (s *shell) phoneHomeShortcut(c *ui.Context, key string, tone int, title, caption, label string, glyph *ui.SVG, art []media.Image) bool {
+func (s *shell) phoneHomeShortcut(c *ui.Context, key string, title, caption, label string, glyph *ui.SVG, art []media.Image) bool {
 	k := &s.lk
 	row := s.buttonBase(c.Key(key)).MinHeight(58).Padding(8, 12).Gap(12).AlignItems(ui.Center).Justify(ui.Start).
 		Label(label).Cursor(ui.CursorPointer)
@@ -120,8 +120,9 @@ func (s *shell) phoneHomeShortcut(c *ui.Context, key string, tone int, title, ca
 		if len(art) > 0 {
 			s.cover(c, "home-shortcut-cover", art, size, false)
 		} else {
-			ui.Box(c).Size(size, size).Shrink(0).Radius(k.radiusSm).Background(k.tile(tone)).Center().Children(func() {
-				ui.Icon(c, glyph).FontSize(20).TextColor(k.tileText)
+			// Bare, as the rail's, in a cover's room so the titles line up.
+			ui.Box(c).Size(size, size).Shrink(0).Center().Children(func() {
+				ui.Icon(c, glyph).FontSize(24).TextColor(k.text)
 			})
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {

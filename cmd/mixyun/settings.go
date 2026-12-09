@@ -115,8 +115,15 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 		// opens over the list, as a phone's settings do.
 		s.pageScroll(c, func() {
 			if tab != "" && !f.on() {
-				s.pageHeader(c, s.lk.sentence(settingsTabName(tabs[selected])), nil, nil)
-				body()
+				pg := phonePageOf(tabs[selected])
+				s.pageHeader(c, s.lk.sentence(pg.name()), nil, nil)
+				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+					s.settingsFileProblem(c)
+					s.sectionSettings(c, pg.tabs...)
+				})
+				if current {
+					f.reveal = ""
+				}
 				return
 			}
 			s.pageHeader(c, locales.SettingsTitle(), nil, nil)
@@ -125,17 +132,11 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 				body()
 				return
 			}
-			n := 0
-			for _, group := range phoneSettingsGroups {
-				s.listGroup(c, func() {
-					for _, t := range group {
-						if slices.Contains(tabs, t) {
-							s.listRow(c, "settings-"+t, s.lk.sentence(settingsTabName(t)), icon(settingsIcons[t]), n, settingsPath(t, ""))
-							n++
-						}
-					}
-				})
-			}
+			s.listGroup(c, func() {
+				for _, pg := range phoneSettingsPages {
+					s.listRow(c, "settings-"+pg.tabs[0], s.lk.sentence(pg.name()), icon(pg.icon), settingsPath(pg.tabs[0], ""))
+				}
+			})
 		})
 	case s.paneWidth(c) >= settingsSideMin:
 		ui.Row(c).Grow(1).Basis(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
@@ -160,20 +161,35 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	}
 }
 
-// phoneSettingsGroups are the sections of settingsTabs as a phone lists
-// them, in groups of what goes together; settingsIcons are their icons.
-var phoneSettingsGroups = [][]string{
-	{"general", "accounts", "sources"},
-	{"appearance", "lyrics"},
-	{"playback", "audio", "content"},
-	{"storage", "plugins", "shortcuts"},
-	{"about"},
+// phoneSettingsPage is a page of a phone's settings: the sections of
+// settingsTabs it shows one after another, at the path of its first.
+type phoneSettingsPage struct {
+	name func() string
+	icon string
+	tabs []string
 }
 
-var settingsIcons = map[string]string{
-	"general": "settings", "accounts": "user", "sources": "disc", "appearance": "palette", "lyrics": "lyrics",
-	"playback": "play", "audio": "equalizer", "content": "highlight", "storage": "folder", "plugins": "puzzle",
-	"shortcuts": "edit", "about": "details",
+// phoneSettingsPages are the pages a phone lists, fewer than the sections,
+// which go together on them; every section a phone shows is on one.
+var phoneSettingsPages = []phoneSettingsPage{
+	{locales.SettingsPhoneAccounts, "user", []string{"accounts", "sources"}},
+	{locales.SettingsPhonePlayback, "play", []string{"playback", "audio", "content"}},
+	{locales.SettingsTabAppearance, "palette", []string{"appearance"}},
+	{locales.SettingsTabLyrics, "lyrics", []string{"lyrics"}},
+	{locales.SettingsPhoneStorage, "folder", []string{"storage", "general", "plugins", "about"}},
+}
+
+// phonePageOf is the page of phoneSettingsPages that shows section, or the
+// first, for one a phone doesn't show.
+// shortcut: a link to a later section of a page opens the page at its top;
+// scroll to the section once a link to one is missed.
+func phonePageOf(section string) phoneSettingsPage {
+	for _, pg := range phoneSettingsPages {
+		if slices.Contains(pg.tabs, section) {
+			return pg
+		}
+	}
+	return phoneSettingsPages[0]
 }
 
 // settingsSideMin is the narrowest pane the settings' sections list at
@@ -236,26 +252,33 @@ func (s *shell) sectionTabs(c *ui.Context, names []string, selected *int) {
 // fold under Advanced at its foot.
 func advancedOf(section string) string { return section + " › advanced" }
 
-// sectionSettings builds a section of the settings: its groups, then those
-// under Advanced, folded unless the user opened the fold. The search looks
-// through the folded groups too.
-func (s *shell) sectionSettings(c *ui.Context, section string) {
-	s.settingsOf(c, section)
-	place := advancedOf(section)
-	if len(settingsParts[place]) == 0 {
+// sectionSettings builds sections of the settings, one after another:
+// their groups, then those of each under one Advanced, folded unless the
+// user opened the fold. The search looks through the folded groups too.
+func (s *shell) sectionSettings(c *ui.Context, sections ...string) {
+	var advanced []string
+	for _, section := range sections {
+		s.settingsOf(c, section)
+		if place := advancedOf(section); len(settingsParts[place]) > 0 {
+			advanced = append(advanced, place)
+		}
+	}
+	if len(advanced) == 0 {
 		return
 	}
 	f := &s.find
 	if f.on() {
 		f.advanced = true
-		s.settingsOf(c, place)
+		for _, place := range advanced {
+			s.settingsOf(c, place)
+		}
 		f.advanced = false
 		return
 	}
 	k := &s.lk
 	open := s.set.AdvancedSettings
 	label := locales.SettingsAdvanced()
-	b := s.buttonBase(c.Key("advanced-"+section)).Label(label).Expanded(open).Gap(8).Height(36).Margin(0, 0, 16).
+	b := s.buttonBase(c.Key("advanced-"+sections[0])).Label(label).Expanded(open).Gap(8).Height(36).Margin(0, 0, 16).
 		AlignSelf(ui.Start).Cursor(ui.CursorPointer)
 	ink := k.muted
 	if b.Hovered() {
@@ -274,7 +297,9 @@ func (s *shell) sectionSettings(c *ui.Context, section string) {
 		ui.Text(c, k.sentence(label)).FontSize(k.bodySize()).TextColor(ink)
 	})
 	if open {
-		s.settingsOf(c, place)
+		for _, place := range advanced {
+			s.settingsOf(c, place)
+		}
 	}
 }
 

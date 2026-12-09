@@ -155,8 +155,12 @@ func (s *shell) youtubeAccount(c *ui.Context, yt app.YouTubeAccount) {
 				}
 				s.hint(c, locales.AccountSettingsYouTubeSession())
 			})
-			s.youtubeBrowserSignIn(c, busy)
-			s.youtubeCookieSignIn(c, busy)
+			// A phone has no browser profiles to read, nor developer
+			// tools to copy a cookie header from.
+			if !onPhone {
+				s.youtubeBrowserSignIn(c, busy)
+				s.youtubeCookieSignIn(c, busy)
+			}
 			return
 		}
 		if yt.Error != "" {

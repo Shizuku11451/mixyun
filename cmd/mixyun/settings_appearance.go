@@ -133,16 +133,16 @@ func (s *shell) colorTypeSettings(c *ui.Context) {
 
 func init() { addSettings(colorTypeRows, 20, (*shell).accentRows) }
 
-func init() { addSettings(colorTypeRows, 75, (*shell).liquidGlassRow) }
+func init() { addSettings(colorTypeRows, 75, (*shell).frostedGlassRow) }
 
-// liquidGlassRow toggles Liquid Glass on the phone's bars and now playing
+// frostedGlassRow toggles frosted glass on the phone's bars and now playing
 // sheet cover controls (#63).
-func (s *shell) liquidGlassRow(c *ui.Context) {
+func (s *shell) frostedGlassRow(c *ui.Context) {
 	if !onPhone {
 		return
 	}
-	s.row(c, locales.AppearanceLiquidGlassTitle(), locales.AppearanceLiquidGlassAbout(), func() {
-		if s.switchOf(c.Key("liquid-glass"), &s.set.LiquidGlass).Label(locales.AppearanceLiquidGlassTitle()).Changed() {
+	s.row(c, locales.AppearanceFrostedGlassTitle(), locales.AppearanceFrostedGlassAbout(), func() {
+		if s.switchOf(c.Key("frosted-glass"), &s.set.FrostedGlass).Label(locales.AppearanceFrostedGlassTitle()).Changed() {
 			s.save()
 		}
 	}, "glass blur translucent")
@@ -176,8 +176,12 @@ func (s *shell) textSizeRow(c *ui.Context) {
 
 func init() { addSettings(colorTypeRows, 50, (*shell).densityRow) }
 
-// densityRow chooses how much room the interface gives each element.
+// densityRow chooses how much room the interface gives each element. A
+// phone's room is a finger's.
 func (s *shell) densityRow(c *ui.Context) {
+	if onPhone {
+		return
+	}
 	s.row(c, locales.AppearanceDensity(), locales.AppearanceDensityDescription(), func() {
 		compact := 0
 		if s.set.Density == settings.DensityCompact {

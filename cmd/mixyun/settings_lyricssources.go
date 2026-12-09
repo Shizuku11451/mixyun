@@ -30,7 +30,12 @@ func lyricsSourceText() map[string]struct{ name, sent string } {
 }
 
 // lyricsSourcesAbout describes the list of the sources of lyrics.
-func lyricsSourcesAbout() string { return locales.LyricsSourcesAbout() }
+func lyricsSourcesAbout() string {
+	if onPhone { // no keyboard to move them with
+		return locales.LyricsSourcesAboutTouch()
+	}
+	return locales.LyricsSourcesAbout()
+}
 
 // lyricsSourceDrag is a source of lyrics dragged, by its key.
 type lyricsSourceDrag struct{ key string }

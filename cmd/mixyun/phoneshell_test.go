@@ -36,18 +36,23 @@ func TestPhoneGlassShowsContentUnderBars(t *testing.T) {
 		}
 		return r
 	}
-	s.set.LiquidGlass = true
+	s.set.FrostedGlass = true
 	tt.Frame()
 	before := tt.Image()
 	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
 		renderTo(t, s, tt, dir, "phone-glass-on")
 	}
-	s.set.LiquidGlass = false
+	s.set.FrostedGlass = false
 	tt.Frame()
 	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
 		renderTo(t, s, tt, dir, "phone-glass-off")
 	}
-	s.set.LiquidGlass = true
+	// The page shows the whole window with the glass off too: the bars
+	// float over it, rather than a strip of the ground behind them (#88).
+	if s.here.view < float32(h) {
+		t.Errorf("with the glass off, the page stops at %v, short of the window's %v", s.here.view, h)
+	}
+	s.set.FrostedGlass = true
 	tt.Frame()
 	if r := row(locales.RailDownloads()); r.Y+r.H <= barTop {
 		t.Fatalf("Downloads at %v should extend behind the bars starting at %v", r, barTop)
@@ -72,6 +77,106 @@ func TestPhoneGlassShowsContentUnderBars(t *testing.T) {
 	tapTab(s, tt, w, h, 0, 0)
 	if s.router.Path() != "/" {
 		t.Fatalf("the floating glass tabs did not take the tap: %q", s.router.Path())
+	}
+}
+
+// TestPhonePlainBarsFloatOverThePage shows that with the frosted glass
+// off the bars float over the page as they do with it on: the page shows
+// in the room between them, rather than a strip of the window's ground
+// behind them, and the last item scrolls clear of them (#88).
+func TestPhonePlainBarsFloatOverThePage(t *testing.T) {
+	// Short enough for the library's rows to reach behind the bars.
+	const w, h = 360, 400
+	asDevice(t, "android", w, h)
+	s := newTestShell(t)
+	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
+		t.Fatal(err)
+	}
+	s.refresh()
+	s.set.FrostedGlass = false
+	tt := testerOf(t, s, w, h)
+	tapTab(s, tt, w, h, 0, 2)
+	// The room between the player bar and the tabs, over the page.
+	gapTop, gapBottom := float32(h)-phoneTabH-2*phoneFloat, float32(h)-phoneTabH-phoneFloat
+	before := tt.Image()
+	tt.Scroll(w/2, 200, 0, 120)
+	tt.Advance(time.Second)
+	after := tt.Image()
+	changed := 0
+	for y := int(gapTop) + 1; y < int(gapBottom); y++ {
+		for x := 60; x < w-60; x++ {
+			if before.RGBAAt(x, y) != after.RGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed == 0 {
+		t.Error("the room between the player bar and the tabs shows the page, not a strip of the ground")
+	}
+	// The last item scrolls clear of the bars.
+	barTop := float32(h - phoneFoot)
+	tt.Scroll(w/2, 200, 0, 10_000)
+	tt.Advance(time.Second)
+	r, ok := tt.Find(locales.LibraryHistory())
+	if !ok {
+		t.Fatalf("no History in the library: %q", tt.Texts())
+	}
+	if r.Y+r.H > barTop {
+		t.Errorf("History at %v did not scroll clear of the bars at %v", r, barTop)
+	}
+}
+
+// TestPhoneSearchFloatsOverThePage shows the search box over Home floating
+// over the page, rather than in a strip of its own: the page keeps the room
+// for it at its top, and scrolls under it, showing in the room below it
+// (#88).
+func TestPhoneSearchFloatsOverThePage(t *testing.T) {
+	const w, h = 360, 800
+	asDevice(t, "android", w, h)
+	s := newTestShell(t)
+	if _, err := s.svc.Preferences.Update(func(st *settings.Settings) { st.Layout = settings.LayoutBlend }); err != nil {
+		t.Fatal(err)
+	}
+	s.refresh()
+	s.set.FrostedGlass = true
+	tt := testerOf(t, s, w, h)
+	// The service's shelves, which testerOf leaves empty: some, long enough
+	// for the page to scroll.
+	s.loads["home:netease"] = &loaded[[]media.Shelf]{done: true, value: shelves(3, 4)}
+	show(s, tt, "/")
+	find := func(label string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q on Home: %q", label, tt.Texts())
+		}
+		return r
+	}
+	box := find(locales.TopbarSearch())
+	if box.Y < 0 || box.Y+box.H > phoneSearchHeight {
+		t.Errorf("the search box at %v does not float in the room over the page, %v", box, phoneSearchHeight)
+	}
+	if s.here.view < float32(h) {
+		t.Errorf("the page stops at %v, short of the window's %v", s.here.view, h)
+	}
+	// At the page's top, the first of it shows below the box.
+	if first := find(locales.HomeFilterEverything()); first.Y < box.Y+box.H {
+		t.Errorf("the page starts at %v, under the search box at %v", first, box)
+	}
+	// The page scrolls on under the box: the room below the box shows it.
+	before := tt.Image()
+	scrollBy(tt, 120)
+	after := tt.Image()
+	changed := 0
+	for y := int(box.Y+box.H) + 1; y < int(phoneSearchHeight); y++ {
+		for x := 40; x < w-40; x++ {
+			if before.RGBAAt(x, y) != after.RGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed == 0 {
+		t.Error("the room below the search box does not show the page scrolling under it")
 	}
 }
 
@@ -136,9 +241,9 @@ func TestPhoneLayoutFollowsWidth(t *testing.T) {
 		case s.router.Path() != "/library":
 			t.Errorf("%dx%d: the window went to %q", c.w, c.h, s.router.Path())
 		}
-		// A tab is labeled as it shows its label.
+		// A tab, an icon alone, is labeled.
 		texts := slices.Compact(tt.Texts())
-		tabs := []string{"home", "search", "library", "more"}
+		tabs := []string{"home", "roam", "library", "more"}
 		if has := slices.Contains(texts, "more") && slices.Contains(texts, "home"); has != c.phone {
 			t.Errorf("%dx%d: the tabs show %v, want %v: %q", c.w, c.h, has, c.phone, texts)
 		} else if c.phone && !slices.Equal(texts[len(texts)-len(tabs):], tabs) {
@@ -151,7 +256,7 @@ func TestPhoneLayoutFollowsWidth(t *testing.T) {
 // tab starts the history afresh, with no way back to another; a page it
 // opens has a way back, in the window's own bar where the system shows
 // none, and keeps its tab lit. More lists the pages the bar has no room
-// for, and Search shows the search box.
+// for, and Home shows the search box.
 func TestPhoneTabs(t *testing.T) {
 	for _, size := range testPhones {
 		w, h := size[0], size[1]
@@ -161,12 +266,12 @@ func TestPhoneTabs(t *testing.T) {
 		if s.phone.tab != 0 {
 			t.Fatalf("%dx%d: Home shows tab %d", w, h, s.phone.tab)
 		}
-		tapTab(s, tt, w, h, 0, 1)
-		if s.router.Path() != "/search" || s.phone.tab != 1 || s.router.CanGoBack() {
-			t.Fatalf("%dx%d: Search's tab went to %q, tab %d, back %v", w, h, s.router.Path(), s.phone.tab, s.router.CanGoBack())
-		}
 		if _, ok := tt.Find(locales.TopbarSearch()); !ok {
-			t.Errorf("%dx%d: no search box on Search's tab: %q", w, h, tt.Texts())
+			t.Errorf("%dx%d: no search box on Home: %q", w, h, tt.Texts())
+		}
+		tapTab(s, tt, w, h, 0, 1)
+		if s.router.Path() != "/roam" || s.phone.tab != 1 || s.router.CanGoBack() {
+			t.Fatalf("%dx%d: Roam's tab went to %q, tab %d, back %v", w, h, s.router.Path(), s.phone.tab, s.router.CanGoBack())
 		}
 		if _, ok := tt.Find(locales.TopbarBack()); ok {
 			t.Errorf("%dx%d: a way back on a tab's first page", w, h)
@@ -198,7 +303,7 @@ func TestPhoneTabs(t *testing.T) {
 
 // TestPhoneMorePages lists in More the rail's pages the phone's bar has no
 // room for, with the podcasts, and no Explore while YouTube Music is off,
-// as the rail does, nor Roam the user took off the sidebar.
+// as the rail does. Roam has a tab of its own.
 func TestPhoneMorePages(t *testing.T) {
 	s := newTestShell(t)
 	ids := func() (out []string) {
@@ -207,7 +312,7 @@ func TestPhoneMorePages(t *testing.T) {
 		}
 		return out
 	}
-	if got, want := ids(), []string{"explore", "roam", "podcasts", "stats", "marketplace", "settings"}; !slices.Equal(got, want) {
+	if got, want := ids(), []string{"explore", "podcasts", "stats", "marketplace", "settings"}; !slices.Equal(got, want) {
 		t.Errorf("More lists %q, want %q", got, want)
 	}
 	s.set.SourcesOff = []string{settings.SourceYouTubeMusic, settings.SourcePodcasts}
@@ -230,7 +335,7 @@ func TestPhoneMoreShortcutsAbovePlayer(t *testing.T) {
 			const top, bottom = 24, 24
 			asDevice(t, "android", tc.w, tc.h)
 			s := newTestShell(t)
-			s.set.LiquidGlass = tc.glass
+			s.set.FrostedGlass = tc.glass
 			tt := testerOf(t, s, tc.w, tc.h)
 			tt.SetInsets(top, 0, bottom, 0)
 			find := func(label string) ui.Rect {
