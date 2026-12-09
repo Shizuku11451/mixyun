@@ -27,7 +27,7 @@
   <img src="docs/mixyun/now-playing.webp" alt="混云的正在播放页：播放 secret base，封面的颜色铺满窗口，右边日文歌词逐字亮起，每行下面是中文翻译，封面下标着 FLAC 24 位 44.1 kHz" />
 </p>
 
-> 混云源自 [MixMusic](https://github.com/fzn0x/mixmusic)，一个把 YouTube Music 和 Spotify 放在一起的播放器。混云在它的基础上加了网易云音乐、简体中文界面，以及更多面向中文用户的歌词功能，现在独立开发，按需移植 MixMusic 的修复和功能。感谢 MixMusic 的作者和贡献者。
+> 混云源自 [MixMusic](https://github.com/fzn0x/mixmusic)，一个把 YouTube Music 和 Spotify 放在一起的播放器。混云在它的基础上加了网易云音乐、简体中文界面，以及更多面向中文用户的歌词功能，现在独立开发，不再跟随 MixMusic。感谢 MixMusic 的作者和贡献者。
 
 ## 功能
 
