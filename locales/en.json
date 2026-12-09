@@ -101,7 +101,10 @@
   "accountSettingsNavidromeServer": "Server address",
   "accountSettingsNavidromeUser": "User name",
   "accountSettingsNavidromeWaiting": "connecting…",
-  "accountSettingsNetEaseHint": "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app.",
+  "accountSettingsNetEaseAppButton": "open netease cloud music",
+  "accountSettingsNetEaseAppHint": "Opens the NetEase Cloud Music app on this phone: confirm signing in there, then come back to Mixyun.",
+  "accountSettingsNetEaseAppTitle": "Sign in with the NetEase Cloud Music app",
+  "accountSettingsNetEaseHint": "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app, or choose another way there to sign in with your phone number and a code.",
   "accountSettingsNetEaseQRConfirm": "Scanned — confirm in the NetEase Cloud Music app.",
   "accountSettingsNetEaseQRExpired": "The QR code expired.",
   "accountSettingsNetEaseQRLoading": "Loading QR code…",
@@ -158,6 +161,7 @@
   "@accountSettingsSpotifyWindowTitle": {
     "description": "The title of the window in which the user signs in to Spotify."
   },
+  "accountSettingsWaitingApp": "waiting for the netease cloud music app…",
   "accountSettingsWaitingBrowser": "waiting for the browser…",
   "accountSettingsWaitingLastfm": "waiting for Last.fm…",
   "accountSettingsWaitingListens": "{count, plural, one {# listen waits} other {# listens wait}} to be sent, and will go once {service} answers.",

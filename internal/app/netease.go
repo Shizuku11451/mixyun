@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -138,6 +139,47 @@ func (s *Accounts) NetEaseLogin(ctx context.Context) (AccountsStatus, error) {
 			if c.Name == netease.CookieName && c.Value != "" {
 				return s.a.neteaseSignIn(ctx, c.Value)
 			}
+		}
+	}
+}
+
+// NetEaseAppLogin signs in on a phone without a QR code to scan: it opens
+// the address the QR code holds, for the NetEase Cloud Music app to confirm,
+// and keeps the session once the user has.
+func (s *Accounts) NetEaseAppLogin(ctx context.Context) (AccountsStatus, error) {
+	ctx, cancel := context.WithTimeout(ctx, loginTimeout)
+	defer cancel()
+	key, err := s.a.netease.QRKey(ctx)
+	if err != nil {
+		return AccountsStatus{}, err
+	}
+	if err := mygo.Shell.OpenExternal(netease.QRURL(key)); err != nil {
+		return AccountsStatus{}, err
+	}
+	tick := time.NewTicker(2 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return AccountsStatus{}, errors.New("signing in to NetEase Cloud Music took too long; try again")
+		case <-tick.C:
+		}
+		status, accounts, err := s.NetEaseQRCheck(ctx, key)
+		if err != nil {
+			var transportErr *url.Error
+			if status != netease.QRSigned && errors.As(err, &transportErr) {
+				continue // the phone may be switching apps
+			}
+			return AccountsStatus{}, err
+		}
+		switch status {
+		case netease.QRWaiting, netease.QRConfirm:
+		case netease.QRSigned:
+			return accounts, nil
+		case netease.QRExpired:
+			return AccountsStatus{}, errors.New("the NetEase Cloud Music sign-in expired; try again")
+		default:
+			return AccountsStatus{}, fmt.Errorf("NetEase Cloud Music refused signing in (code %d)", status)
 		}
 	}
 }

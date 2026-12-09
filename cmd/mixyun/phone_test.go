@@ -125,3 +125,22 @@ func TestYTDLPOnPhone(t *testing.T) {
 		}
 	}
 }
+
+// TestNetEaseAppOnPhone checks that phones offer app sign-in alongside QR
+// sign-in and computers offer the desktop sign-in window.
+func TestNetEaseAppOnPhone(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	for _, phone := range []bool{false, true} {
+		onPhone = phone
+		s := newTestShell(t)
+		s.loads["accounts"] = &loaded[app.AccountsStatus]{done: true}
+		tt := testerOf(t, s, 1280, 3200)
+		show(s, tt, "/settings/accounts")
+		if _, ok := tt.Find(locales.AccountSettingsNetEaseAppButton()); ok != phone {
+			t.Errorf("on a phone %v, the app's sign-in shows %v", phone, ok)
+		}
+		if _, ok := tt.Find(locales.AccountSettingsNetEaseSignInButton()); !ok {
+			t.Errorf("on a phone %v, no regular sign-in button: %q", phone, tt.Texts())
+		}
+	}
+}

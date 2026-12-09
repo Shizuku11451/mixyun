@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -22,7 +23,7 @@ const (
 
 // QRURL returns the URL encoded in the NetEase Cloud Music login QR code.
 func QRURL(key string) string {
-	return "https://music.163.com/login?codekey=" + key
+	return origin + "/login?codekey=" + url.QueryEscape(key)
 }
 
 // QRKey creates a new QR login key from NetEase Cloud Music.

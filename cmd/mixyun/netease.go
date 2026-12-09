@@ -12,18 +12,37 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
-// neteaseAccount signs in to NetEase Cloud Music with the QR code of its
-// sign-in page, in a window, and out.
+// neteaseAccount shows the desktop sign-in window or the phone's App and
+// QR sign-in options, and lets signed-in users sign out.
 func (s *shell) neteaseAccount(c *ui.Context, ne app.NetEaseAccount) {
 	s.group(c, locales.AccountsNetEaseGroup(), func() {
 		if !ne.SignedIn {
-			s.found(c, locales.AccountSettingsNetEaseSignInTitle(), locales.AccountSettingsNetEaseHint(), func() {
-				s.hint(c, locales.AccountSettingsNetEaseHint())
+			if onPhone {
+				s.found(c, locales.AccountSettingsNetEaseAppTitle(), locales.AccountSettingsNetEaseAppHint(), func() {
+					s.hint(c, locales.AccountSettingsNetEaseAppHint())
+					label := locales.AccountSettingsNetEaseAppButton()
+					if s.signingIn == "netease-app" {
+						label = locales.AccountSettingsWaitingApp()
+					}
+					if s.button(c, "netease-app", label, true).Disabled(s.signingIn != "").Clicked() {
+						s.account("netease-app", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
+							_, err := s.svc.Accounts.NetEaseAppLogin(ctx)
+							return err
+						})
+					}
+				})
+			}
+			hint := locales.AccountSettingsNetEaseHint()
+			if onPhone {
+				hint = locales.AccountSettingsNetEaseQRWaiting()
+			}
+			s.found(c, locales.AccountSettingsNetEaseSignInTitle(), hint, func() {
+				s.hint(c, hint)
 				label := locales.AccountSettingsNetEaseSignInButton()
 				if s.signingIn == "netease" {
 					label = locales.AccountSettingsWaitingWindow()
 				}
-				if s.button(c, "netease-in", label, true).Disabled(s.signingIn != "").Clicked() {
+				if s.button(c, "netease-in", label, !onPhone).Disabled(s.signingIn != "").Clicked() {
 					if onPhone {
 						s.openNetEaseQR()
 					} else {
