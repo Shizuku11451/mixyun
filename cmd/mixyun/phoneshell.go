@@ -125,9 +125,10 @@ func (s *shell) phoneLook(on bool) {
 	}
 }
 
-// phoneShell is the phone's layout of the main window: the page, under
-// a bar with the way back past a tab's first page, the player bar, and
-// the tabs. The search box shows over Home and the search's page.
+// phoneShell is the phone's layout of the main window: the page across the
+// window, under a bar with the way back past a tab's first page, with the
+// search box floating over its head, and the player bar and the tabs
+// floating over its foot, so that the page shows around them.
 func (s *shell) phoneShell(c *ui.Context) {
 	if s.router.CanGoBack() {
 		s.phoneTopBar(c)
@@ -158,10 +159,8 @@ func (s *shell) phoneShell(c *ui.Context) {
 			s.phoneSearchBar(c, newSearch)
 		}
 	})
-	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat)
-	if s.phoneGlassOverContent(c) {
-		foot.Absolute().Left(0).Right(0).Bottom(0)
-	}
+	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Absolute().Left(0).Right(0).Bottom(0).
+		Padding(0, 12, phoneFloat).Gap(phoneFloat).PassThrough()
 	foot.Children(func() {
 		s.phonePlayerBar(c)
 		s.phoneTabBar(c)
@@ -381,11 +380,9 @@ func (s *shell) morePage(c *ui.Context) {
 	if len(shortcuts) == 0 {
 		return
 	}
-	bottom := float32(0)
-	if s.phoneGlassOverContent(c) {
-		bottom = phoneFoot
-	}
-	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, bottom).Children(func() {
+	// The bars at the foot float over the page, glass or not: the
+	// shortcuts stand clear above them.
+	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, phoneFoot).Children(func() {
 		s.listGroup(c, func() {
 			for _, n := range shortcuts {
 				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)

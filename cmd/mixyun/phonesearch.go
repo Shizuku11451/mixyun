@@ -42,11 +42,15 @@ func (s *phoneSearchScroll) follow(y float32, focused bool) {
 	}
 }
 
+// phoneSearchBar floats the search box over the head of the page, as the
+// bars float over its foot: its field is frosted glass over the page under
+// it, and the page shows in the room around it. It slides away as the page
+// scrolls through results, and comes back as it scrolls up, unless the
+// user edits the query.
 func (s *shell) phoneSearchBar(c *ui.Context, newSearch bool) {
 	state := &s.phone.search
 	bar := ui.Row(c.Key("phone-search")).Absolute().Top(0).Left(0).Right(0).
-		Height(phoneSearchHeight).Padding(phoneSearchPadding, phoneGutter)
-	s.groundOn(c, bar)
+		Height(phoneSearchHeight).Padding(phoneSearchPadding, phoneGutter).PassThrough()
 	focused := s.searchBox.Focused(c)
 	target := float32(0)
 	if newSearch || strings.TrimSpace(s.router.Query("q")) == "" {
