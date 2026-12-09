@@ -6,6 +6,150 @@ All notable changes to MixMusic are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
+### Added
+
+- Sync between computers through a private GitHub repository of yours:
+  Settings › General › Sync keeps the library, the settings, the history,
+  podcast places, the queue and add-ons in step, merging what each
+  computer changed, as Mixyun starts, a few seconds after a change, and as
+  it quits. The welcome guide offers it second, so that a new computer
+  takes the others' settings before the steps after. The token stays in
+  the system's credential store (#62).
+- An Android build, ported from MixMusic's phone support: CI builds an APK
+  for phones (arm64) and the emulator, which plays through the phone's own
+  speaker or headphones. Music plays on with the screen locked and in
+  other apps, and the lock screen, the notification, headphones and
+  Bluetooth control it; a phone call pauses it, and unplugged headphones
+  too. Mixyun saves the queue and the settings as it goes to the
+  background, and comes back to the page it showed if Android ended it
+  there. The phone layout comes next: for now the window is the
+  computer's (#63).
+- Each release has APKs for Android 8 and later, signed with Mixyun's own
+  key, so that the next one installs over it: `mixmusic-<version>-android.apk`
+  for every chip, its libraries compressed, about 70 MB, and the smaller
+  `-arm64-v8a.apk`, `-armeabi-v7a.apk` and `-x86_64.apk` of one chip each.
+  Android knows Mixyun as `app.mixyun`. Settings › About says when a new
+  version is out, and offers the APK of the phone's own chip, which
+  installs over this copy. The launcher's icon is Mixyun's rings, fitted to
+  the launcher's shape, on black while Mixyun starts, and the playback
+  notification's small icon is its mark in one colour (#63).
+- On an Android phone, a small tick plays under the finger as a track is
+  liked or a row of the queue moves (#63).
+- On an Android phone, the full-screen lyrics turn with the phone on its
+  side, for longer lines across the screen; closed, Mixyun is upright again
+  (#63).
+- On an Android phone, NetEase Cloud Music signs in with the NetEase Cloud
+  Music app on it: Mixyun opens the app to confirm, with no QR code to
+  scan from the same screen. The QR sign-in option is still available on
+  phones, and the desktop sign-in page also takes a phone number and a
+  code (#63).
+- On an Android phone, Data saver on mobile data, in Settings › Playback,
+  plays songs and music videos at data saver's quality over mobile data,
+  whatever Quality says; NetEase Cloud Music drops one step, from lossless
+  to 320 kbit/s (#63).
+- On an Android phone, downloads wait for Wi-Fi unless Download on mobile
+  data, in Settings › Storage, lets them go on (#63).
+- On phones, and in windows as narrow, Mixyun shows its pages across the
+  whole screen, with tabs for Home, Roam, Library and More, icons alone,
+  in a pill that floats over the foot, and the player bar in another
+  above it, which opens now playing. Pages slide in under the system's
+  bar, which leads back. Settings gather their sections on five pages,
+  leaving out what a phone has no use for, as the zoom, the density and
+  the sidebar, and their settings sit in cards (#63).
+- The phone's Home has the search box at its top, over its shortcuts in a
+  list. Search puts its filters and sort in one row, and Library shows its
+  sections as tiles, two across. Their icons are the sidebar's, bare (#63).
+- On phones, the floating bars can be frosted glass, a plain blur of the
+  page under them (#63).
+- Tapping the phone player bar opens the now playing sheet with the cover
+  and controls, Mixyun's lyrics, and the queue (#63).
+- On phones, tapping a track plays it, holding opens its menu, and pulling
+  a page refreshes it (#63).
+- On phones, Mixyun drops off-screen artwork, GIF frames and cached calls
+  when memory runs short, and turns off blur and phosphor glow (#63).
+- Settings › About can record slow frames and copy recent timing logs,
+  including whether the floating bars were frosted (#63).
+- On an Android phone, Mixyun plays the songs in the phone's Music folder,
+  once you allow it: Library › On this device shows them (#63).
+- On an Android phone, Share opens the system's share sheet with the link,
+  or with the image of a song, an album, a playlist, the lyrics' lines or a
+  recap (#63).
+- On an Android phone, signing in to Spotify with your Client ID opens
+  Spotify's page in a window of Mixyun, which closes once you agree, rather
+  than in the browser (#63).
+- On Android, YouTube Music's tracks play through YouTube's player API,
+  with no yt-dlp, and so do Spotify tracks played from their YouTube
+  Music recording. A track only yt-dlp finds, as one made for children,
+  says it can't play there yet, a download of one says it can't download
+  there yet, and Settings and Home offer no yt-dlp, 5.1 surround or audio
+  as your account. Ported from MixMusic (#63).
+- On an Android phone, a finger swipes a song's row to like it, or to play
+  it next or add it to the queue (#63).
+- On Android phones, the picture of music videos and albums' moving covers
+  play in the now playing sheet, in place of the cover (#63).
+
+### Changed
+
+- On phones, a tab's page has no bar or heading over it, as the tabs at
+  the foot name it, and a page reached from it shows the way back in a
+  row of its own, in the page's colours, rather than Android's toolbar.
+  Settings leave out the keyboard's shortcuts, the sidebar's icons and
+  the colours from a file, which are a computer's, and show no
+  explanation under each setting: only a value, as the cache's size or
+  the version (#63).
+- Full-screen lyrics and Now Playing reuse a small blurred cover for their
+  background, reducing the work needed to draw each frame (#64).
+- Full-screen lyrics and Now Playing reuse the blur on lines waiting to
+  be sung. Full-screen lyrics also draw the dark backdrop in fewer passes
+  and stop drawing the covered page once the entrance finishes (#64).
+- Long YouTube streams use less memory during playback by buffering to a
+  temporary file when the audio cache is enabled (#64).
+- On phones, the search box over Home and the search's page floats over
+  the page, frosted as the bars at the foot are, so the page shows under
+  it and around it, rather than in a strip of the window's ground. The
+  player bar and the tabs float over the page with the frosted glass off
+  too, rather than sitting in a strip of their own, and the last item
+  still scrolls clear of them (#88, #63).
+- Android Appearance puts the theme previews and choices on a Themes page
+  and hides the Layout section. Fresh Android installs follow the system,
+  and scheduled dark mode can use a daily start and end time (#89).
+- On Android, the search bar slides away as you scroll down through results
+  and returns when you scroll back up. It stays visible while you edit the query (#90).
+- On Android, the More tab puts Stats, Marketplace and Settings just above
+  the player controls so they are easier to reach with one hand (#91).
+- The floating lyrics have no frame: no glass, shadow or ground, only the
+  lyrics, white on a dark edge, over the desktop. A ground shows under the
+  pointer, with the transport, to drag and resize the window by.
+- In a wide window, the search box of Settings sits over the list of
+  sections, as wide as it, and the two stay where they are while a section
+  scrolls.
+
+### Removed
+
+- Linux has no floating lyrics: neither the player bar's button nor the
+  tray's items open them, as each window manager shows a clear window on
+  top its own way.
+
+### Fixed
+
+- A song on this computer shows the lyrics its file holds, or a .lrc file
+  of its name beside it, rather than "No lyrics found for this track.":
+  at once, offline too, and when its file names no artist. Mixyun reads
+  the lyrics tags of MP3, WAV, FLAC, Ogg, Opus and M4A files, timed ones
+  too, and lights word by word the LRC whose words are timed. Synced
+  lyrics of the file show without asking the sources; plain ones give way
+  only to synced lyrics from them, and stay offline. The line under the
+  lyrics names the file. Ported from MixMusic (#63).
+- On Android, a page pulled past its top or its end bounces, as on
+  iPhones, rather than stretching: the stretch took the phone's GPU up to
+  half a second a frame (#63).
+- On a phone, Settings › Content offers Spotify tracks the two ways a
+  phone plays them, on Spotify Connect and from YouTube Music, without a
+  computer's third, turned off with a computer's reason that named
+  WebKitGTK on Android (#63).
+
 ## [0.8.0] - 2026-12-06
 
 ### Added
@@ -2275,7 +2419,8 @@ player, for macOS, Windows and Linux.
 - Apps for macOS 12 and later (Apple silicon and Intel), Windows 10 and 11,
   and Linux, on x64 and Arm64.
 
-[Unreleased]: https://github.com/Shizuku11451/mixyun/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Shizuku11451/mixyun/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Shizuku11451/mixyun/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Shizuku11451/mixyun/compare/v0.7.4...v0.8.0
 [0.7.4]: https://github.com/fzn0x/mixmusic/compare/v0.7.2...v0.7.4
 [0.7.2]: https://github.com/fzn0x/mixmusic/compare/v0.7.1...v0.7.2
