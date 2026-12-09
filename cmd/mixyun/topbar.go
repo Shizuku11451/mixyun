@@ -63,7 +63,7 @@ func (s *shell) searchField(c *ui.Context) {
 	box := ui.Row(c).Height(36).MaxWidth(520).Grow(1).Shrink(1).MinWidth(160).Gap(8).PaddingX(12).
 		Radius(k.round(36)).Background(k.bg).Cursor(ui.CursorText)
 	if s.phone.on {
-		box.Height(44).Radius(k.round(44))
+		box.Height(phoneSearchFieldHeight).Radius(k.round(phoneSearchFieldHeight))
 	}
 	if k.pill {
 		box.PaddingX(16)
@@ -93,7 +93,11 @@ func (s *shell) searchField(c *ui.Context) {
 		if q = strings.TrimSpace(q); q != "" {
 			s.query = q
 			s.forget("suggest:")
+			s.phone.searchSubmitted = s.phone.on && onPhone
 			s.navigate(searchPath(q))
+			if s.phone.searchSubmitted {
+				c.Invalidate()
+			}
 		}
 	}
 	box.Children(func() {
@@ -337,6 +341,7 @@ func suggestedKindName(kind string) string {
 func (s *shell) typeSearch(text string) {
 	show := true
 	s.query, s.queryAt, s.showSuggestions = text, time.Now(), &show
+	s.phone.search.reveal(s.pageY())
 	s.searchBox.Focus()
 }
 

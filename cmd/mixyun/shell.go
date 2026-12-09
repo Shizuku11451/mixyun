@@ -138,6 +138,10 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		s.homePage(c)
 	case r.Match("/search"):
 		r.Title(locales.ShellTitleSearch())
+		if s.collecting && s.phone.searchSubmitted {
+			s.phone.searchSubmitted = false
+			r.Page().Focus(ui.FocusOptions{PreventScroll: true})
+		}
 		s.searchPage(c, r.Query("q"))
 	case r.Match("/album/{id}"):
 		s.albumPage(c, r.Param("id"))

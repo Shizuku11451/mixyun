@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -13,6 +14,88 @@ import (
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/locales"
 )
+
+func TestPhoneSearchBarFollowsScroll(t *testing.T) {
+	const w, h = 360, 640
+	asDevice(t, "android", w, h)
+	s := newTestShell(t)
+	results := &loaded[app.SearchResponse]{done: true}
+	for i := range 40 {
+		title := fmt.Sprintf("Track %d", i)
+		results.value.YouTube.Tracks = append(results.value.YouTube.Tracks, media.Track{ID: title, Title: title, Source: media.SourceYouTube})
+	}
+	s.loads["search:kites"], s.loads["search:clouds"] = results, results
+	s.searchPivot = 1 // Songs
+	s.query = "kites"
+	tt := testerOf(t, s, w, h)
+	show(s, tt, searchPath(s.query))
+	label := locales.TopbarSearch()
+	bar := func(want bool) {
+		t.Helper()
+		if hidden := s.phone.search.hidden; hidden == want {
+			t.Fatalf("search bar hidden = %v, want visible = %v (scroll %v)", hidden, want, s.pageY())
+		}
+	}
+	bar(true)
+	const x = w / 2
+	tt.FingerDown(x, 380)
+	for i := range 10 {
+		tt.FingerMove(x, 380-float32(i+1)*16)
+		tt.Advance(16 * time.Millisecond)
+	}
+	tt.Advance(time.Second)
+	bar(false)
+	if s.pageY() < phoneSearchHeight {
+		t.Fatalf("the swipe didn't scroll through results: %v", s.pageY())
+	}
+	tt.FingerMove(x, 225)
+	tt.Advance(time.Second)
+	bar(false)
+	tt.FingerMove(x, 255)
+	tt.Advance(10 * time.Millisecond)
+	y := s.pageY()
+	row, _ := tt.Find("Track 4")
+	tt.Advance(time.Second)
+	bar(true)
+	if after, ok := tt.Find("Track 4"); !ok || row != after || s.pageY() != y || y <= phoneSearchHeight {
+		t.Fatalf("reopening moved the results: row %v to %v, scroll %v to %v", row, after, y, s.pageY())
+	}
+	tt.FingerUp(x, 255)
+	tt.Advance(time.Second)
+	tap(s, tt, x, 48+phoneSearchHeight/2)
+	if !tt.Focused(label) {
+		t.Fatal("tap didn't focus the search field")
+	}
+	y = s.pageY()
+	tt.Scroll(x, 380, 0, 200)
+	tt.Advance(time.Second)
+	if s.pageY() <= y {
+		t.Fatalf("scroll didn't move the results while editing: %v to %v", y, s.pageY())
+	}
+	bar(true)
+	if s.query != "kites" {
+		t.Fatalf("scroll changed the query to %q", s.query)
+	}
+	s.searchBox.SelectAll()
+	tt.Frame()
+	tt.Type("clouds")
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(time.Second)
+	bar(true)
+	editing, _ := tt.TextInputActive()
+	if s.router.Location() != searchPath("clouds") || s.pageY() != 0 || editing {
+		t.Fatalf("submitting opened %q at scroll %v with text input active = %v", s.router.Location(), s.pageY(), editing)
+	}
+	tt.Scroll(x, 380, 0, 200)
+	tt.Advance(time.Second)
+	bar(false)
+	tt.Scroll(x, 380, 0, -1_000)
+	tt.Advance(time.Second)
+	bar(true)
+	if s.pageY() != 0 {
+		t.Fatalf("scrolling back did not reach the top: %v", s.pageY())
+	}
+}
 
 func TestPhoneSearchFilters(t *testing.T) {
 	asDevice(t, "android", 320, 640)

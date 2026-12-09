@@ -49,9 +49,11 @@ type phoneState struct {
 	foot float32
 	// sheet is set while the now playing sheet shows (nowsheet.go),
 	// opened over the page at sheetAt, and pages is its page.
-	sheet   bool
-	sheetAt string
-	pages   mobile.PageState
+	sheet           bool
+	sheetAt         string
+	pages           mobile.PageState
+	search          phoneSearchScroll
+	searchSubmitted bool
 }
 
 // morePath is the page of the More tab.
@@ -130,10 +132,31 @@ func (s *shell) phoneShell(c *ui.Context) {
 	if s.router.CanGoBack() {
 		s.phoneTopBar(c)
 	}
-	if section(s.router.Path()) == "search" {
-		ui.Row(c.Key("phone-search")).Shrink(0).Padding(8, phoneGutter).Children(func() { s.searchField(c) })
+	search := section(s.router.Path()) == "search"
+	if search && !onPhone {
+		ui.Row(c.Key("phone-search")).Shrink(0).Padding(phoneSearchPadding, phoneGutter).Children(func() { s.searchField(c) })
 	}
-	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { s.mainPane(c) })
+	pane := ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
+	newSearch := false
+	if search && onPhone {
+		pane.Clip()
+		if loc := s.router.Location(); loc != s.phone.search.location {
+			newSearch = true
+			if s.phone.search.location != "" {
+				// The router shares the same scroll container across queries.
+				s.here.scroll.Y = 0
+			}
+			s.phone.search = phoneSearchScroll{location: loc}
+		}
+	} else {
+		s.phone.search = phoneSearchScroll{}
+	}
+	pane.Children(func() {
+		s.mainPane(c)
+		if search && onPhone {
+			s.phoneSearchBar(c, newSearch)
+		}
+	})
 	foot := ui.Column(c.Key("phone-foot")).Shrink(0).Padding(0, 12, phoneFloat).Gap(phoneFloat)
 	if s.phoneGlassOverContent(c) {
 		foot.Absolute().Left(0).Right(0).Bottom(0)
@@ -228,6 +251,7 @@ func (s *shell) focusSearch() {
 	if s.phone.on && section(s.router.Path()) != "search" {
 		s.toTab("/search")
 	}
+	s.phone.search.reveal(s.pageY())
 	s.searchBox.Focus()
 }
 
