@@ -16,7 +16,7 @@ You need [Go](https://go.dev/dl/) 1.27.3 or later and [Bun](https://bun.sh) 1.2 
 
 ```sh
 git clone https://github.com/Shizuku11451/mixyun
-cd mixmusic
+cd mixyun
 bun install
 bun run dev
 ```
