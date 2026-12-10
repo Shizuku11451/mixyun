@@ -26,24 +26,89 @@ func (s *shell) roamTags(c *ui.Context) {
 	n := 0
 	if s.signedIn(media.SourceNetEase) {
 		s.sectionTitle(c, locales.RoamForYou())
-		ui.Grid(c.Key("roam-you")).Columns(s.moodColumns(c)).GapX(8).GapY(8).Margin(0, 0, 48).Children(func() {
-			if name := locales.RoamLiked(); s.moodTile(c, "roam-liked", 3, name, locales.RoamStarting(name)) {
+		ui.Grid(c.Key("roam-you")).Columns(s.moodColumns(c)).GapX(10).GapY(10).Margin(0, 0, 48).Children(func() {
+			if name := locales.RoamLiked(); s.roamTile(c, "roam-liked", netease.RoamLiked, 3, name, locales.RoamStarting(name)) {
 				s.roam(netease.RoamLiked, name)
 			}
 		})
 	}
 	for gi, tags := range netease.RoamTags {
 		s.sectionTitle(c, titles[gi])
-		ui.Grid(c.Key("roam-"+count(gi))).Columns(s.moodColumns(c)).GapX(8).GapY(8).Margin(0, 0, 48).Children(func() {
+		ui.Grid(c.Key("roam-"+count(gi))).Columns(s.moodColumns(c)).GapX(10).GapY(10).Margin(0, 0, 48).Children(func() {
 			for ti, tag := range tags {
 				tone := n % 4
 				n++
-				if s.moodTile(c, "roam-"+count(gi)+"-"+count(ti), tone, tag, locales.RoamStarting(tag)) {
+				if s.roamTile(c, "roam-"+count(gi)+"-"+count(ti), tag, tone, tag, locales.RoamStarting(tag)) {
 					s.roam(tag, tag)
 				}
 			}
 		})
 	}
+}
+
+// roamTile is a card for a Roam tag backed by its softly blurred
+// representative image and a directional dark scrim so the title stays
+// readable in every theme.
+func (s *shell) roamTile(c *ui.Context, key, tag string, tone int, title, label string) bool {
+	k := &s.lk
+	bmp := roamArtwork(tag, k.fx.phosphor)
+	bg := k.tile(tone)
+	if bmp != nil {
+		bg = ui.Color{R: 16, G: 18, B: 22, A: 255}
+	}
+	t := s.buttonBase(c.Key(key)).Height(104).AlignItems(ui.Start).Justify(ui.Start).
+		Background(bg).Radius(k.radius).Label(label).Cursor(ui.CursorPointer).Clip()
+	if bmp != nil {
+		if k.dark {
+			t.Border(1, ui.RGBA(255, 255, 255, 0.12))
+		} else {
+			t.Border(1, ui.RGBA(0, 0, 0, 0.10))
+		}
+	}
+	if k.moves() {
+		s.pressMotion(t, 0.97)
+	} else if t.Pressed() {
+		t.Scale(0.97, 0.97)
+	}
+	hovered := hovers(c, t)
+	t.Children(func() {
+		if bmp != nil {
+			ui.Image(c, bmp).Absolute().Top(0).Right(0).Bottom(0).Left(0).Fit(ui.Cover).PassThrough()
+			// Darker on the top-left behind the title for contrast, lighter
+			// toward the bottom-right so the representative image shows through.
+			fromA, toA := float32(0.74), float32(0.26)
+			if hovered {
+				fromA, toA = 0.62, 0.16
+			}
+			ui.Box(c).Absolute().Top(0).Right(0).Bottom(0).Left(0).PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{
+					From:  ui.RGBA(8, 10, 14, fromA),
+					To:    ui.RGBA(8, 10, 14, toA),
+					Angle: 118,
+				}, 0)
+			})
+		}
+		ink := k.tileText
+		weight := k.titleWeight()
+		if bmp != nil {
+			ink = ui.Color{R: 255, G: 255, B: 255, A: 255}
+			if k.fx.phosphor {
+				ink = k.text
+			}
+			weight = max(weight, 500)
+		}
+		// Absolute after the background layers so the title paints cleanly
+		// above both the blurred artwork and the readability scrim.
+		ui.Column(c).Absolute().Top(0).Right(0).Bottom(0).Left(0).Padding(14).
+			AlignItems(ui.Start).Justify(ui.Start).PassThrough().Children(func() {
+			txt := ui.Text(c, k.words(title)).FontSize(k.size(1.375)).FontWeight(weight).
+				Font(k.display).TextColor(ink).MaxLines(2)
+			if bmp != nil {
+				txt.TextShadow(0, 1, 4, ui.RGBA(0, 0, 0, 0.45))
+			}
+		})
+	})
+	return t.Clicked()
 }
 
 // roam plays the songs of a tag, shuffled; name is the tag as its tile
