@@ -93,14 +93,10 @@ func (s *shell) lyricsSourceRow(c *ui.Context, i int, order []settings.LyricsSou
 	if src.Off {
 		state = locales.LyricsSourceOff()
 	}
-	row := ui.Row(c.Key("lyrics-source-"+src.Key)).MinHeight(56).Padding(8, 8, 8, 16).Gap(12).Radius(k.radiusSm).
-		Background(k.surface2).Label(locales.LyricsSourceRowLabel(text.name, state)).Focusable().Cursor(ui.CursorGrab)
+	row := ui.Row(c.Key("lyrics-source-"+src.Key)).MinHeight(56).Padding(0, 8, 0, 0).Gap(0).Radius(k.radiusSm).
+		Background(k.surface2).Label(locales.LyricsSourceRowLabel(text.name, state)).Focusable()
 	if row.Hovered() {
 		row.Background(k.surface2.Mix(k.text, 0.06))
-	}
-	row.Drag(lyricsSourceDrag{src.Key})
-	if row.Dragging() {
-		row.Opacity(0.4)
 	}
 	if d, over := ui.DragOver[lyricsSourceDrag](row); over && d.key != src.Key {
 		// The accent's line shows where it goes: below, from above, and
@@ -112,6 +108,7 @@ func (s *shell) lyricsSourceRow(c *ui.Context, i int, order []settings.LyricsSou
 		}
 	}
 	if d, ok := ui.Drop[lyricsSourceDrag](row); ok && d.key != src.Key {
+		s.tick(feelSelection)
 		s.setLyricsSources(movedOnto(order, d.key, src.Key))
 	}
 	step := func(to int) {
@@ -126,9 +123,10 @@ func (s *shell) lyricsSourceRow(c *ui.Context, i int, order []settings.LyricsSou
 		*focus = ""
 		row.Focus().ScrollIntoView()
 	}
+	var grip ui.Element
 	row.Children(func() {
-		s.grip(c)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+		grip = s.gripDrag(c, "lyrics-source-grip-"+src.Key, lyricsSourceDrag{src.Key})
+		ui.Column(c).Grow(1).MinWidth(0).Padding(8, 12, 8, 2).Gap(2).IgnoreInput(true).Children(func() {
 			ink := k.text
 			if src.Off {
 				ink = k.muted
@@ -149,6 +147,9 @@ func (s *shell) lyricsSourceRow(c *ui.Context, i int, order []settings.LyricsSou
 			s.setLyricsSources(next)
 		}
 	})
+	if grip.Dragging() {
+		row.Opacity(0.4)
+	}
 }
 
 // defaultSources reports whether order is the sources' own: every one on,
