@@ -118,27 +118,60 @@ func (s *shell) fadeMotion() ui.ElementTransition {
 	return ui.ElementTransition{Animation: &a, Colors: true, Enter: &ui.Motion{}, Exit: &ui.Motion{}}
 }
 
-// enterStage brings the full-screen lyrics in, rising a few DIPs as they
-// grow to their size. It reports while the view underneath can still show.
-func (s *shell) enterStage(c *ui.Context, back, panel ui.Element) bool {
-	k := &s.lk
-	if !k.moves() {
-		return false
+var (
+	// stageEnterAnim brings the full-screen lyrics in with a smooth,
+	// critically damped spring (no edge-clipping overshoot).
+	stageEnterAnim = ui.Animation{Spring: ui.SpringOptions{Duration: 360 * time.Millisecond}}
+	// stageExitAnim dismisses the full-screen lyrics slightly faster than they
+	// enter, preserving momentum if interrupted mid-flight.
+	stageExitAnim = ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond}}
+)
+
+// stageHiddenPose is where the full-screen lyrics start as they enter and
+// return as they close.
+func stageHiddenPose(w float32) ui.Pose {
+	if onPhone || w < phoneWidth {
+		return ui.Pose{YPercent: 10, Scale: 0.95, Fade: 1}
 	}
-	back.Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Exit: &ui.Motion{}})
-	builds := ui.Local(panel, "entry-builds", func() int { return 0 })
-	p := ui.Pose{}
-	if *builds == 0 {
-		p = ui.Pose{Y: 8, Scale: 0.98, Fade: 1}
+	return ui.Pose{Y: 20, Scale: 0.96, Fade: 1}
+}
+
+// stageTransition animates the full-screen lyrics scrim and panel in and out.
+// It reports whether the transition is still moving (so the view underneath
+// stays visible) and whether a closing transition has finished and should
+// unmount.
+func (s *shell) stageTransition(c *ui.Context, scrim, panel ui.Element, w float32) (moving, done bool) {
+	hidden := stageHiddenPose(w)
+	st := &s.stage
+	if st.open {
+		p, sp := ui.Pose{}, ui.Pose{}
+		if st.entering == 0 {
+			p, sp = hidden, ui.Pose{Fade: 1}
+			c.Invalidate()
+		}
+		scrim.AnimatePose(sp, stageEnterAnim)
+		panel.AnimatePose(p, stageEnterAnim)
+		// The pose is sampled after the build, then advances in paint-only frames.
+		// Check it again after those frames so a paused song stops drawing below.
+		entering := st.entering < 2 || panel.Transitioning()
+		if entering {
+			st.entering = min(st.entering+1, 2)
+			c.After(80 * time.Millisecond)
+		}
+		return entering, false
+	}
+	// Closing: after at least one build with the exit pose committed, unmount
+	// once the pose finishes settling.
+	if st.closing >= 1 && !panel.Transitioning() {
+		st.shown = false
+		st.entering, st.closing = 0, 0
+		st.look = stageLook{}
 		c.Invalidate()
+		return false, true
 	}
-	panel.AnimatePose(p, k.spring(true))
-	// The pose is sampled after the build, then advances in paint-only frames.
-	// Check it again after those frames so a paused song stops drawing below.
-	entering := *builds < 2 || panel.Transitioning()
-	if entering {
-		*builds = min(*builds+1, 2)
-		c.After(100 * time.Millisecond)
-	}
-	return entering
+	scrim.AnimatePose(ui.Pose{Fade: 1}, stageExitAnim)
+	panel.AnimatePose(hidden, stageExitAnim)
+	st.closing = min(st.closing+1, 2)
+	c.After(60 * time.Millisecond)
+	return true, false
 }

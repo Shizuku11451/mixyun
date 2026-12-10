@@ -127,3 +127,83 @@ func TestStageOpensAndCloses(t *testing.T) {
 	}
 	settled(t, tt)
 }
+
+// TestStageTransitionClosesSmoothlyAndInterrupts checks that the full-screen
+// lyrics animate both in and out on phones (including in LayoutTiles), reveal
+// the view underneath during the close transition without blocking it, unmount
+// cleanly once settled, and reverse smoothly if re-opened mid-close.
+func TestStageTransitionClosesSmoothlyAndInterrupts(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	onPhone = true
+	for _, layout := range []settings.Layout{settings.LayoutBlend, settings.LayoutTiles} {
+		t.Run(string(layout), func(t *testing.T) {
+			s, _ := themed(t, "mix", layout)
+			tt := testerOf(t, s, 390, 844)
+			emptyText := s.lk.words(empty)
+			show(s, tt, "/stats")
+			if !tt.HasText(emptyText) {
+				t.Fatal("the page beneath the stage did not open")
+			}
+
+			// Open: starts below its resting place while revealing the page underneath.
+			s.stage.open = true
+			tt.Frame()
+			tt.Advance(16 * time.Millisecond)
+			mid, ok := tt.AccessByRole(ui.RoleDialog, locales.LyricsFullScreen())
+			if !ok {
+				t.Fatal("stage dialog not present while opening")
+			}
+			if !tt.HasText(emptyText) {
+				t.Error("the page underneath vanished before the stage finished opening")
+			}
+			tt.Advance(time.Second)
+			end, ok := tt.AccessByRole(ui.RoleDialog, locales.LyricsFullScreen())
+			if !ok || mid.Bounds.Y <= end.Bounds.Y {
+				t.Errorf("opening stage was at %v, resting at %v (%v)", mid.Bounds, end.Bounds, ok)
+			}
+			if tt.HasText(emptyText) {
+				t.Error("the page is still visible beneath the settled open stage")
+			}
+			settled(t, tt)
+
+			// Close: stays mounted while animating out, immediately revealing the
+			// page underneath and dropping dialog role/modality.
+			s.stage.open = false
+			tt.Frame()
+			tt.Advance(50 * time.Millisecond)
+			if !s.stage.shown {
+				t.Error("stage unmounted immediately instead of animating out")
+			}
+			if !tt.HasText(emptyText) {
+				t.Error("the page underneath did not reappear while closing the stage")
+			}
+			if _, stillDialog := tt.AccessByRole(ui.RoleDialog, locales.LyricsFullScreen()); stillDialog {
+				t.Error("closing stage kept RoleDialog instead of becoming inert")
+			}
+
+			// Re-open mid-close: smoothly reverses back to open and settles.
+			s.stage.open = true
+			tt.Frame()
+			tt.Advance(time.Second)
+			if !s.stage.open || !s.stage.shown {
+				t.Fatalf("re-opened mid-close: open=%v shown=%v", s.stage.open, s.stage.shown)
+			}
+			if tt.HasText(emptyText) {
+				t.Error("the page remained visible after re-opening mid-close")
+			}
+			settled(t, tt)
+
+			// Close completely and verify unmount + zero pending frames.
+			s.stage.open = false
+			tt.Frame()
+			tt.Advance(time.Second)
+			if s.stage.shown {
+				t.Error("stage stayed shown after close animation finished")
+			}
+			if !tt.HasText(emptyText) {
+				t.Error("the page did not return after closing the stage")
+			}
+			settled(t, tt)
+		})
+	}
+}

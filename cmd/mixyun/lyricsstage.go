@@ -47,6 +47,15 @@ const stageFade = 600 * time.Millisecond
 type stageState struct {
 	// open is set while the stage shows.
 	open bool
+	// shown stays set while the stage is on screen, including while it
+	// animates out after open becomes false.
+	shown bool
+	// entering counts initial builds after opening so the first frame starts
+	// at the hidden pose and the second launches the entrance animation.
+	entering int
+	// closing counts builds after open becomes false so the exit pose is
+	// committed before checking Transitioning() to unmount.
+	closing int
 	// look is what the stage was last built in. When it changes, the lines
 	// change height, and the line sung is centered again at once, not glided
 	// to.
@@ -61,6 +70,10 @@ type stageState struct {
 	// window narrower than a phone's.
 	scale float32
 }
+
+// lyricsBallOn reports whether the bouncing ball shows over the lyrics:
+// phones omit it in Settings, the preview, and the full-screen stage.
+func (s *shell) lyricsBallOn() bool { return !onPhone && s.set.LyricsBall }
 
 // lineScale is the scale of the stage's lines, 1 before the stage set one.
 func (st *stageState) lineScale() float32 {
@@ -115,9 +128,10 @@ func (s *shell) toggleStage() {
 // text and its ball are Settings'.
 func (s *shell) stageKeys(c *ui.Context) { s.runShortcuts(c) }
 
-// lyricStage shows the stage over the window, while it's open.
+// lyricStage shows the stage over the window while it is open, and keeps it
+// mounted until its closing transition finishes.
 func (s *shell) lyricStage(c *ui.Context, window ui.Element) {
-	if !s.stage.open {
+	if !s.stage.open && !s.stage.shown {
 		// Shown again, it centers the line sung at once.
 		s.stage.look = stageLook{}
 		return
@@ -125,75 +139,126 @@ func (s *shell) lyricStage(c *ui.Context, window ui.Element) {
 	cur, ok := s.st.Current()
 	if !ok || cur.Track.IsEpisode() {
 		// Nothing to show: an episode has its details, not lyrics.
-		s.stage.open = false
+		s.stage.open, s.stage.shown = false, false
+		s.stage.entering, s.stage.closing = 0, 0
+		s.stage.look = stageLook{}
 		return
+	}
+	w, h := c.Size()
+	if !s.stage.open && s.stage.look.w > 0 && (w != s.stage.look.w || h != s.stage.look.h) {
+		// The window resized or turned while closing: finish at once rather
+		// than reflowing a departing stage.
+		s.stage.shown = false
+		s.stage.entering, s.stage.closing = 0, 0
+		s.stage.look = stageLook{}
+		return
+	}
+	if s.stage.open {
+		if !s.stage.shown {
+			s.stage.shown = true
+			s.stage.entering = 0
+		}
+		s.stage.closing = 0
 	}
 	t, k := cur.Track, &s.lk
 	style := lyricStyleOf(s.set.LyricsStyle)
-	w, h := c.Size()
+	ball := s.lyricsBallOn()
 	s.stage.scale = stageScale(w)
-	// A style, a size, the ball or a window sets the height of the lines, so
-	// the line sung is no longer in the middle: center it again, at once, and
-	// let the user's scrolling go, which would hold it back.
-	if look := (stageLook{style.id, s.set.LyricsSize, s.set.LyricsBall, w, h}); look != s.stage.look {
-		s.stage.look = look
-		view := &s.lyricsView.stage
-		view.scrolled, view.userAt = -1, time.Time{}
+	if s.stage.open {
+		// A style, a size, the ball or a window sets the height of the lines, so
+		// the line sung is no longer in the middle: center it again, at once, and
+		// let the user's scrolling go, which would hold it back.
+		if look := (stageLook{style.id, s.set.LyricsSize, ball, w, h}); look != s.stage.look {
+			s.stage.look = look
+			view := &s.lyricsView.stage
+			view.scrolled, view.userAt = -1, time.Time{}
+		}
+		// Its lyrics refresh with the page, as the side panel's do.
+		s.collecting = true
+		defer func() { s.collecting = false }()
 	}
-	// Its lyrics refresh with the page, as the side panel's do.
-	s.collecting = true
-	defer func() { s.collecting = false }()
-	ui.DialogBase(c, &s.stage.open, func(back, panel ui.Element) {
-		// The panel fills the window, so that no click falls on the backdrop,
-		// which would close the stage.
-		panel.Size(w, h).Label(locales.LyricsFullScreen()).Clip()
-		if !s.enterStage(c, back, panel) {
-			// The stage covers the window once its entrance finishes. Keep the
-			// page laid out so it returns in place when the stage closes.
-			window.Invisible()
-		}
-		// The focus starts on a point that is nothing to press, without a
-		// ring, so that Enter, pressed by a user who opened the stage with
-		// its keys, doesn't press the close button, which would have the
-		// focus. Not the panel: DialogBase makes it clickable, and a click
-		// takes Space, which plays and pauses.
-		ui.Box(c.Key("stage-focus")).Absolute().Top(0).Left(0).Size(1, 1).Label(locales.LyricsFullScreen()).Focusable().AutoFocus().FocusRing(false)
-		s.stageGround(c, panel, t, style)
-		s.stageKeys(c)
-		top, _, bottom, _ := c.SafeArea()
-		if w < phoneWidth {
-			s.stageUpright(c, t, w, h, top, bottom, style)
-			s.stageClose(c, top+28)
-			return
-		}
-		margin := max(24, 0.03*w)
-		left := min(max(0.26*w, 190), 380)
-		cover := min(left, 0.42*h)
-		// A narrow window has room for the lyrics before the buttons and the
-		// covers of the queue.
-		controls, queue := w >= 600, w >= 760
-		ui.Row(c).Size(w, h).AlignItems(ui.Center).Padding(0, margin).Gap(max(20, 0.02*w)).Children(func() {
-			ui.Row(c).Shrink(0).AlignItems(ui.Start).Gap(16).Children(func() {
-				if controls {
-					s.stageControls(c, cover)
-				}
-				ui.Column(c).Width(left).Shrink(0).AlignItems(ui.Center).Gap(14).Children(func() {
-					s.stageCover(c, t, cover, style)
-					ui.Text(c, t.Title).FontSize(k.size(1)).FontWeight(700).TextColor(stageInk).TextAlign(ui.Center).MaxLines(2)
-					ui.Text(c, names(t.Artists)).FontSize(k.smallSize()).TextColor(stageDim).TextAlign(ui.Center).MaxLines(1)
-				})
-			})
-			ui.Column(c).Grow(1).MinWidth(0).Height(h).Children(func() {
-				s.lyricsWith(c, lyricsOptions{stage: &style})
-				// The ball flies over the lyrics, and past the list's edges.
-				ballOverlay(c, &s.stage.ball)
-			})
-			if queue {
-				s.stageQueue(c, h)
+	ui.Overlay(c, func() {
+		back := ui.Box(c.Key("lyric-stage-back")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Center()
+		if s.stage.open {
+			back.Modal()
+			back.Clicked()
+			if back.OverlayShortcut(0, ui.KeyEscape) {
+				s.stage.open = false
+				c.Invalidate()
 			}
+		} else {
+			back.PassThrough().IgnoreInput(true).AccessHidden(true)
+		}
+		back.Children(func() {
+			scrim := ui.Box(c.Key("lyric-stage-scrim")).Absolute().Fill().Background(ui.RGBA(0, 0, 0, 0.45)).PassThrough().ZIndex(-1)
+			panel := ui.Box(c.Key("lyric-stage-panel")).Size(w, h).Clip()
+			if s.stage.open {
+				panel.Role(ui.RoleDialog).Label(locales.LyricsFullScreen())
+			} else {
+				panel.PassThrough().IgnoreInput(true).AccessHidden(true)
+			}
+			transitioning, done := s.stageTransition(c, scrim, panel, w)
+			if done {
+				scrim.Hidden(true)
+				panel.Hidden(true)
+				return
+			}
+			if s.stage.open && !transitioning {
+				// The stage covers the window once its entrance finishes. Keep the
+				// page laid out so it returns in place when the stage closes.
+				scrim.Invisible()
+				window.Invisible()
+			}
+			panel.Children(func() {
+				if s.stage.open {
+					// The focus starts on a point that is nothing to press, without a
+					// ring, so that Enter, pressed by a user who opened the stage with
+					// its keys, doesn't press the close button, which would have the
+					// focus.
+					ui.Box(c.Key("stage-focus")).Absolute().Top(0).Left(0).Size(1, 1).Label(locales.LyricsFullScreen()).Focusable().AutoFocus().FocusRing(false)
+				}
+				s.stageGround(c, panel, t, style)
+				if s.stage.open {
+					s.stageKeys(c)
+				}
+				top, _, bottom, _ := c.SafeArea()
+				if w < phoneWidth {
+					s.stageUpright(c, t, w, h, top, bottom, style, ball)
+					s.stageClose(c, top+28)
+					return
+				}
+				margin := max(24, 0.03*w)
+				left := min(max(0.26*w, 190), 380)
+				cover := min(left, 0.42*h)
+				// A narrow window has room for the lyrics before the buttons and the
+				// covers of the queue.
+				controls, queue := w >= 600, w >= 760
+				ui.Row(c).Size(w, h).AlignItems(ui.Center).Padding(0, margin).Gap(max(20, 0.02*w)).Children(func() {
+					ui.Row(c).Shrink(0).AlignItems(ui.Start).Gap(16).Children(func() {
+						if controls {
+							s.stageControls(c, cover)
+						}
+						ui.Column(c).Width(left).Shrink(0).AlignItems(ui.Center).Gap(14).Children(func() {
+							s.stageCover(c, t, cover, style)
+							ui.Text(c, t.Title).FontSize(k.size(1)).FontWeight(700).TextColor(stageInk).TextAlign(ui.Center).MaxLines(2)
+							ui.Text(c, names(t.Artists)).FontSize(k.smallSize()).TextColor(stageDim).TextAlign(ui.Center).MaxLines(1)
+						})
+					})
+					ui.Column(c).Grow(1).MinWidth(0).Height(h).Children(func() {
+						s.lyricsWith(c, lyricsOptions{stage: &style})
+						if ball {
+							// The ball flies over the lyrics, and past the list's edges.
+							ballOverlay(c, &s.stage.ball)
+						}
+					})
+					if queue {
+						s.stageQueue(c, h)
+					}
+				})
+				s.stageClose(c, top+20)
+				s.stageDrag(c)
+			})
 		})
-		s.stageClose(c, top+20)
-		s.stageDrag(c)
 	})
 }
 
@@ -202,7 +267,7 @@ func (s *shell) lyricStage(c *ui.Context, window ui.Element) {
 // over the lyrics, which take the whole width. The cover's column of a
 // computer's stage would leave the lyrics a third of the width, a word or
 // two a line. It keeps clear of the system's bars, top and bottom.
-func (s *shell) stageUpright(c *ui.Context, t media.Track, w, h, top, bottom float32, style lyricStyle) {
+func (s *shell) stageUpright(c *ui.Context, t media.Track, w, h, top, bottom float32, style lyricStyle, ball bool) {
 	k := &s.lk
 	ui.Column(c).Size(w, h).Padding(top+20, 0, bottom, 0).Children(func() {
 		// The end leaves room for the close button (stageClose).
@@ -215,8 +280,10 @@ func (s *shell) stageUpright(c *ui.Context, t media.Track, w, h, top, bottom flo
 		})
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() {
 			s.lyricsWith(c, lyricsOptions{stage: &style})
-			// The ball flies over the lyrics, and past the list's edges.
-			ballOverlay(c, &s.stage.ball)
+			if ball {
+				// The ball flies over the lyrics, and past the list's edges.
+				ballOverlay(c, &s.stage.ball)
+			}
 		})
 	})
 }
@@ -294,6 +361,7 @@ func (s *shell) stageClose(c *ui.Context, top float32) {
 	b.Children(func() { ui.Icon(c, icon("close")).FontSize(18).TextColor(stageInk) })
 	if b.Clicked() {
 		s.stage.open = false
+		c.Invalidate()
 	}
 }
 
