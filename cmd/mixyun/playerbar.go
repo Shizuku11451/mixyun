@@ -181,9 +181,9 @@ func (s *shell) ratingButton(c *ui.Context, key, name, label string, on bool, si
 func (s *shell) setLiked(t media.Track, on bool) {
 	// A phone's tick, as the heart fills or empties (#910).
 	if on {
-		tick(feelLight)
+		s.tick(feelLight)
 	} else {
-		tick(feelSelection)
+		s.tick(feelSelection)
 	}
 	if on && s.a.IsDisliked(t.ID) {
 		s.p.Disliked(t.ID, false)
@@ -246,9 +246,11 @@ func (s *shell) transport(c *ui.Context) {
 	_, hasTrack := s.st.Current()
 	ui.Row(c).Gap(12).Children(func() {
 		if s.iconButton(c, "shuffle", "shuffle", locales.PlayerShuffle(), s.st.Shuffle, 18).Clicked() {
+			s.tick(feelSelection)
 			s.p.ToggleShuffle()
 		}
 		if s.roundButton(c, "previous", "previous", locales.PlayerPrevious(), false, false).Clicked() {
+			s.tick(feelLight)
 			s.p.Previous()
 		}
 		name, label := toggleOf(s.st)
@@ -257,9 +259,11 @@ func (s *shell) transport(c *ui.Context) {
 			main.Opacity(0.55 + 0.45*main.Loop("busy", 900*time.Millisecond, ui.EaseInOut))
 		}
 		if main.Clicked() {
+			s.tick(feelLight)
 			s.p.Toggle()
 		}
 		if s.roundButton(c, "next", "next", locales.PlayerNext(), false, false).Clicked() {
+			s.tick(feelLight)
 			s.p.Next()
 		}
 		rep, label := "repeat", locales.PlayerRepeatOff()
@@ -270,6 +274,7 @@ func (s *shell) transport(c *ui.Context) {
 			rep, label = "repeatOne", locales.PlayerRepeatOne()
 		}
 		if s.iconButton(c, "repeat", rep, label, s.st.Repeat != player.RepeatOff, 18).Clicked() {
+			s.tick(feelSelection)
 			s.p.CycleRepeat()
 		}
 	})

@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/locales"
 )
@@ -35,21 +33,23 @@ func TestPhoneAppearance(t *testing.T) {
 	if st := s.svc.Preferences.Get(); !st.ScheduleDarkMode || st.FollowSystem {
 		t.Fatalf("choosing schedule saved follow=%v, scheduled=%v", st.FollowSystem, st.ScheduleDarkMode)
 	}
-	label := locales.AppearanceDarkModeStart()
-	// The field is below its label inside the row.
-	r, ok := tt.Find(label)
+	if s.phone.darkWheelOpen != "dark-mode-start" {
+		t.Fatalf("scheduled dark mode did not open start wheel: %q", s.phone.darkWheelOpen)
+	}
+	// Tap hour 21 directly above 22, and scroll the minute wheel down to 30.
+	h21, ok := tt.Find("21")
 	if !ok {
-		t.Fatalf("no start time in %q", tt.Texts())
+		t.Fatalf("no hour 21 on wheel: %q", tt.Texts())
 	}
-	tap(s, tt, r.X+40, r.Y+r.H+24)
-	if active, _ := tt.TextInputActive(); !active {
-		t.Fatal("the tap did not focus the time input")
+	tap(s, tt, h21.X+h21.W/2, h21.Y+h21.H/2)
+	colon, ok := tt.Find(":")
+	if !ok {
+		t.Fatalf("no wheel separator: %q", tt.Texts())
 	}
-	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type("21:30")
-	tt.Key(0, ui.KeyEnter)
+	tt.Scroll(colon.X+colon.W+42, colon.Y+colon.H/2, 0, 30*timeWheelItemH)
+	tt.Advance(time.Second)
 	if got := s.svc.Preferences.Get().DarkModeStart; got != "21:30" {
-		t.Fatalf("start time saved as %q, draft %q", got, s.drafts["dark-mode-start"].text)
+		t.Fatalf("start time saved as %q, want 21:30", got)
 	}
 	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
 		renderTo(t, s, tt, dir, "phone-appearance-scheduled")
@@ -57,6 +57,15 @@ func TestPhoneAppearance(t *testing.T) {
 	tapOn(t, s, tt, s.lk.words(locales.AppearanceThemes()))
 	if path := s.router.Path(); path != phoneThemesPath || !tt.HasText(locales.AppearanceInLightMode()) || !tt.HasText(locales.AppearanceInDarkMode()) || !tt.HasText("Daylight") {
 		t.Fatalf("Themes opened %q with %q", path, tt.Texts())
+	}
+	// Themes sit two across on a phone.
+	anime, ok1 := tt.Find("Anime")
+	aurora, ok2 := tt.Find("Aurora")
+	if !ok1 || !ok2 {
+		t.Fatalf("missing Anime/Aurora cards: %q", tt.Texts())
+	}
+	if anime.Y != aurora.Y || aurora.X <= anime.X+anime.W {
+		t.Fatalf("themes should be 2 per row, got Anime=%v Aurora=%v", anime, aurora)
 	}
 	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
 		renderTo(t, s, tt, dir, "phone-appearance-themes")
@@ -95,4 +104,55 @@ func TestPhoneScheduleSwitchesThemeAtMinuteBoundary(t *testing.T) {
 	check("midnight")
 	tt.Advance(time.Minute)
 	check("daylight")
+}
+
+func TestPhoneAppearanceMenuPopover(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		theme string
+		glass bool
+	}{
+		{"light", "daylight", true},
+		{"dark", "mix", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const w, h = 390, 844
+			asDevice(t, "android", w, h)
+			s := newTestShell(t)
+			if _, err := s.svc.Preferences.Update(func(st *settings.Settings) {
+				st.Layout = settings.LayoutBlend
+				st.FollowSystem = false
+				st.Theme = tc.theme
+				st.FrostedGlass = tc.glass
+			}); err != nil {
+				t.Fatal(err)
+			}
+			s.refresh()
+			tt := testerOf(t, s, w, h)
+			tt.SetInsets(24, 0, 24, 0)
+			show(s, tt, settingsPath("appearance", ""))
+			btn, ok := tt.Find(s.lk.sentence(locales.AppearanceDisplayMode()))
+			if !ok {
+				t.Fatalf("no display mode button: %q", tt.Texts())
+			}
+			tap(s, tt, btn.X+btn.W/2, btn.Y+btn.H/2)
+			if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+				renderTo(t, s, tt, dir, "phone-appearance-menu-"+tc.name)
+			}
+			item, ok := tt.Find(locales.AppearanceScheduledDarkMode())
+			if !ok {
+				t.Fatalf("popover menu did not draw %q in window: %q", locales.AppearanceScheduledDarkMode(), tt.Texts())
+			}
+			if item.H < 44 {
+				t.Errorf("popover menu item height %v < 44", item.H)
+			}
+			if item.Y < btn.Y+btn.H {
+				t.Errorf("popover menu item %v is not below button %v", item, btn)
+			}
+			tap(s, tt, item.X+item.W/2, item.Y+item.H/2)
+			if !s.svc.Preferences.Get().ScheduleDarkMode {
+				t.Fatal("tapping popover menu item did not enable scheduled dark mode")
+			}
+		})
+	}
 }

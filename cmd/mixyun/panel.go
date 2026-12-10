@@ -232,7 +232,7 @@ func (s *shell) reorderable(row ui.Element, uid string, i int) {
 		from := slices.IndexFunc(s.st.Queue, func(it player.Item) bool { return it.UID == d.uid })
 		if from >= 0 && from != i {
 			s.p.Move(from, i)
-			tick(feelSelection)
+			s.tick(feelSelection)
 		}
 	}
 }
@@ -537,14 +537,25 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 			p.Padding(4, 24)
 		}
 		// Lines fade between their colours, the line sung now grows a
-		// little, and on the now playing page the lines around it blur
-		// the farther they are, while the lyrics follow the song.
+		// little, and on the now playing page and phone sheet the lines
+		// around it blur the farther they are, while the lyrics follow the
+		// song.
 		ink = p.AnimateColor("ink", ink, lyricsFade)
 		blur := float32(0)
 		if o.sheet {
 			// In the phone's now playing sheet, the line sung stands out by its
-			// size too (#1057).
+			// size too (#1057), and lines away from it blur progressively.
 			lineRank(c, p, synced && active >= 0 && !s.lyricPick.picking(t.ID), i, active, 24)
+			if synced && !readingLyrics(view) && !s.lyricPick.picking(t.ID) {
+				dist := i + 1
+				if active >= 0 {
+					dist = max(i-active, active-i)
+				}
+				if dist > 0 {
+					blur = sheetLyricsBlur * float32(min(dist, 4))
+				}
+			}
+			blur = p.AnimateTo("blur", blur, lyricsFade)
 		} else if synced {
 			scale := float32(lyricsAside)
 			if i == active {
@@ -575,9 +586,12 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 				}
 			})
 		}
-		if largePage {
+		if o.large {
 			p.Children(func() {
-				line := ui.Column(c).AlignSelf(ui.Start)
+				line := ui.Column(c)
+				if largePage {
+					line.AlignSelf(ui.Start)
+				}
 				lyricLineBlur(c, line, blur, i == active, drawLine)
 			})
 		} else {
@@ -590,6 +604,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		} else if synced && !s.st.Loading {
 			p.Cursor(ui.CursorPointer)
 			if p.Clicked() {
+				s.tick(feelSelection)
 				s.seekLine(line, shift)
 			}
 		}
@@ -608,7 +623,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// Lyrics the user scrolls, to read back say, stop following the song
 	// for a while, and never pull the page they're on.
 	list.HandleInput(func(ev ui.InputEvent) bool {
-		if ev.Kind == ui.InputScroll || ev.Kind == ui.InputPointerMove && ev.Button >= 0 {
+		if ev.Kind == ui.InputScroll && (!o.sheet || ev.DY != 0) || !o.sheet && ev.Kind == ui.InputPointerMove && ev.Button >= 0 {
 			view.userAt = lyricsNow()
 		}
 		return s.scrollsInside(ev)
@@ -633,8 +648,9 @@ var (
 )
 
 const (
-	lyricsAside = 0.96
-	lyricsBlur  = 0.6
+	lyricsAside     = 0.96
+	lyricsBlur      = 0.6
+	sheetLyricsBlur = 1.0
 )
 
 // lyricsLead is how far ahead of the position synced lyrics light up, at

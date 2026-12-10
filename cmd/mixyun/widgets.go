@@ -263,10 +263,10 @@ func (s *shell) pageHeader(c *ui.Context, title string, pivots []string, selecte
 	s.pageHeaderCounts(c, title, pivots, nil, selected)
 }
 
-// tabBarNames tells whether the phone's tabs name the page: a tab's first
-// page, which shows no heading of its own, to keep the room for what it
-// shows. Tests set it.
-var tabBarNames = func(s *shell, c *ui.Context) bool { return s.phone.on && !s.router.CanGoBack() }
+// tabBarNames tells whether the phone's tabs name the page in text: with
+// icon-only tabs they do not, so top-level tab pages keep their heading.
+// Tests set it.
+var tabBarNames = func(s *shell, c *ui.Context) bool { return false }
 
 // pageHeaderCounts is a page's header whose pivots count what they show:
 // counts[i], or nothing where it's below 0. On a tab's first page, which

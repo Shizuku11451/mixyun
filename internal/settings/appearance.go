@@ -118,6 +118,9 @@ type Appearance struct {
 	// player bar and the now playing sheet's cover buttons (#63). Off until
 	// frame times are measured on real hardware.
 	FrostedGlass bool `json:"frostedGlass"`
+	// Haptics plays subtle vibration feedback on phones for tabs, playback
+	// controls, likes, wheels and page swipes. On by default.
+	Haptics bool `json:"haptics"`
 	// PerformanceLog records slow frames after the next launch.
 	PerformanceLog bool `json:"performanceLog"`
 	// Panel is the side panel beside the pages: "queue", "lyrics" or
@@ -142,6 +145,7 @@ func defaultAppearance(goos string) Appearance {
 	a.Zoom = 1
 	a.CoverBackdrop = true
 	a.CoverBackdropVeil = 0.55
+	a.Haptics = true
 	return a
 }
 

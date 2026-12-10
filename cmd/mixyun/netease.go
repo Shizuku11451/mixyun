@@ -85,8 +85,16 @@ func (s *shell) neteaseLibrary(c *ui.Context) {
 		fetch(s, "netease:albums", none),
 		fetch(s, "netease:artists", noArtists),
 		func(c *ui.Context) {
-			s.sectionTitle(c, locales.NeteaseLiked())
 			liked := fetch(s, "netease:liked", col.NetEaseLiked)
+			var links func()
+			if liked.done && liked.err == nil && len(liked.value.Tracks) > 0 {
+				links = func() {
+					if s.link(c, "netease-sync-liked", locales.NeteaseSyncToLiked()) {
+						s.syncTracksToLiked(liked.value.Tracks, locales.NeteaseLiked())
+					}
+				}
+			}
+			s.sectionHead(c, locales.NeteaseLiked(), links)
 			switch {
 			case !liked.done:
 				s.loading(c)
@@ -96,6 +104,50 @@ func (s *shell) neteaseLibrary(c *ui.Context) {
 				s.trackList(c, "netease-liked", liked.value.Tracks, trackListOptions{art: true, album: true, empty: locales.NeteaseNoLiked()})
 			}
 		})
+}
+
+// syncTracksToLiked adds tracks from a NetEase playlist into Mixyun's Liked
+// songs in one batch and reports how many new tracks were added.
+func (s *shell) syncTracksToLiked(tracks []media.Track, title string) {
+	for _, t := range tracks {
+		if s.a.IsDisliked(t.ID) {
+			s.p.Disliked(t.ID, false)
+		}
+	}
+	go func() {
+		added, err := s.svc.Collection.LikeTracks(tracks)
+		s.update(func() {
+			if err != nil {
+				s.notes = append(s.notes, noticeOf(err))
+				return
+			}
+			s.tick(feelSuccess)
+			if added == 0 {
+				s.notes = append(s.notes, notice(locales.NeteaseSyncLikedNone(title)))
+			} else {
+				s.notes = append(s.notes, notice(locales.NeteaseSyncLikedDone(added, title)))
+			}
+		})
+	}()
+}
+
+// syncNetEasePlaylistToLiked fetches a NetEase playlist and syncs all of its
+// tracks into Mixyun's Liked songs.
+func (s *shell) syncNetEasePlaylistToLiked(id, title string) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		p, err := s.svc.Catalog.Playlist(ctx, id)
+		if err != nil {
+			s.update(func() { s.notes = append(s.notes, noticeOf(err)) })
+			return
+		}
+		name := title
+		if name == "" {
+			name = p.Title
+		}
+		s.update(func() { s.syncTracksToLiked(p.Tracks, name) })
+	}()
 }
 
 type neteaseQRState struct {

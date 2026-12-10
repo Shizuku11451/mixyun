@@ -243,11 +243,9 @@ func TestPhoneLayoutFollowsWidth(t *testing.T) {
 		}
 		// A tab, an icon alone, is labeled.
 		texts := slices.Compact(tt.Texts())
-		tabs := []string{"home", "roam", "library", "more"}
-		if has := slices.Contains(texts, "more") && slices.Contains(texts, "home"); has != c.phone {
+		tabs := []string{"home", "roam", "library", "settings"}
+		if has := len(texts) >= len(tabs) && slices.Equal(texts[len(texts)-len(tabs):], tabs); has != c.phone {
 			t.Errorf("%dx%d: the tabs show %v, want %v: %q", c.w, c.h, has, c.phone, texts)
-		} else if c.phone && !slices.Equal(texts[len(texts)-len(tabs):], tabs) {
-			t.Errorf("%dx%d: the window ends in %q, want the tabs %q", c.w, c.h, texts[len(texts)-len(tabs):], tabs)
 		}
 	}
 }
@@ -255,8 +253,8 @@ func TestPhoneLayoutFollowsWidth(t *testing.T) {
 // TestPhoneTabs goes from tab to tab of the phone's bar with a finger. A
 // tab starts the history afresh, with no way back to another; a page it
 // opens has a way back, in the window's own bar where the system shows
-// none, and keeps its tab lit. More lists the pages the bar has no room
-// for, and Home shows the search box.
+// none, and keeps its tab lit. Settings lists its pages followed by the
+// pages the bar has no room for, and Home shows the search box.
 func TestPhoneTabs(t *testing.T) {
 	for _, size := range testPhones {
 		w, h := size[0], size[1]
@@ -277,23 +275,36 @@ func TestPhoneTabs(t *testing.T) {
 			t.Errorf("%dx%d: a way back on a tab's first page", w, h)
 		}
 		tapTab(s, tt, w, h, 0, 3)
-		if s.router.Path() != morePath || s.phone.tab != 3 {
-			t.Fatalf("%dx%d: More's tab went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
+		if s.router.Path() != "/settings" || s.phone.tab != 3 || s.router.CanGoBack() {
+			t.Fatalf("%dx%d: Settings' tab went to %q, tab %d, back %v", w, h, s.router.Path(), s.phone.tab, s.router.CanGoBack())
 		}
-		for _, page := range []string{"explore", "podcasts", "stats", "marketplace", "settings"} {
-			if _, ok := tt.Find(page); !ok {
-				t.Errorf("%dx%d: More has no %s: %q", w, h, page, tt.Texts())
+		for _, pg := range phoneSettingsPages {
+			label := s.lk.words(s.lk.sentence(pg.name()))
+			if _, ok := tt.Find(label); !ok {
+				t.Errorf("%dx%d: Settings has no %q: %q", w, h, label, tt.Texts())
 			}
 		}
-		tapOn(t, s, tt, "settings")
-		if s.router.Path() != "/settings" || s.phone.tab != 3 {
-			t.Fatalf("%dx%d: More's settings went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
+		for _, page := range []string{"explore", "podcasts", "stats", "marketplace"} {
+			if _, ok := tt.Find(page); !ok {
+				t.Errorf("%dx%d: Settings has no %s: %q", w, h, page, tt.Texts())
+			}
+		}
+		tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsPhonePlayback())))
+		if s.router.Path() != "/settings/playback" || s.phone.tab != 3 {
+			t.Fatalf("%dx%d: Settings' Playback went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
 		}
 		tapOn(t, s, tt, locales.TopbarBack())
-		if s.router.Path() != morePath {
-			t.Fatalf("%dx%d: back from the settings went to %q", w, h, s.router.Path())
+		if s.router.Path() != "/settings" {
+			t.Fatalf("%dx%d: back from Playback went to %q", w, h, s.router.Path())
 		}
 		tapOn(t, s, tt, "stats")
+		if s.router.Path() != "/stats" || s.phone.tab != 3 {
+			t.Fatalf("%dx%d: Settings' stats went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
+		}
+		tapOn(t, s, tt, locales.TopbarBack())
+		if s.router.Path() != "/settings" {
+			t.Fatalf("%dx%d: back from stats went to %q", w, h, s.router.Path())
+		}
 		tapTab(s, tt, w, h, 0, 2)
 		if s.router.Path() != "/library" || s.phone.tab != 2 || s.router.CanGoBack() {
 			t.Errorf("%dx%d: Library's tab went to %q, tab %d, back %v", w, h, s.router.Path(), s.phone.tab, s.router.CanGoBack())
@@ -301,9 +312,9 @@ func TestPhoneTabs(t *testing.T) {
 	}
 }
 
-// TestPhoneMorePages lists in More the rail's pages the phone's bar has no
-// room for, with the podcasts, and no Explore while YouTube Music is off,
-// as the rail does. Roam has a tab of its own.
+// TestPhoneMorePages lists under Settings the rail's pages the phone's bar
+// has no room for, with the podcasts, and no Explore while YouTube Music is
+// off, as the rail does. Roam and Settings have tabs of their own.
 func TestPhoneMorePages(t *testing.T) {
 	s := newTestShell(t)
 	ids := func() (out []string) {
@@ -312,17 +323,21 @@ func TestPhoneMorePages(t *testing.T) {
 		}
 		return out
 	}
-	if got, want := ids(), []string{"explore", "podcasts", "stats", "marketplace", "settings"}; !slices.Equal(got, want) {
-		t.Errorf("More lists %q, want %q", got, want)
+	if got, want := ids(), []string{"explore", "podcasts", "stats", "marketplace"}; !slices.Equal(got, want) {
+		t.Errorf("morePages lists %q, want %q", got, want)
 	}
 	s.set.SourcesOff = []string{settings.SourceYouTubeMusic, settings.SourcePodcasts}
 	s.set.SidebarHidden = []string{"roam"}
-	if got, want := ids(), []string{"stats", "marketplace", "settings"}; !slices.Equal(got, want) {
-		t.Errorf("without YouTube Music, podcasts and Roam, More lists %q, want %q", got, want)
+	if got, want := ids(), []string{"stats", "marketplace"}; !slices.Equal(got, want) {
+		t.Errorf("without YouTube Music, podcasts and Roam, morePages lists %q, want %q", got, want)
 	}
 }
 
-func TestPhoneMoreShortcutsAbovePlayer(t *testing.T) {
+// TestPhoneSettingsStacksMorePages verifies that the Settings tab stacks the
+// Settings pages above the remaining pages (Explore, Podcasts, Stats,
+// Marketplace) in one scrollable view, keeps the last row clear of the
+// floating bars once scrolled, and redirects the legacy /more route.
+func TestPhoneSettingsStacksMorePages(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		w, h  int
@@ -342,42 +357,53 @@ func TestPhoneMoreShortcutsAbovePlayer(t *testing.T) {
 				t.Helper()
 				r, ok := tt.Find(label)
 				if !ok {
-					t.Fatalf("no %q on More: %q", label, tt.Texts())
+					t.Fatalf("no %q on Settings: %q", label, tt.Texts())
 				}
 				return r
 			}
-			for _, shortcut := range []struct {
+			tapTab(s, tt, tc.w, tc.h, bottom, 3)
+			if s.router.Path() != "/settings" {
+				t.Fatalf("Settings tab opened %q", s.router.Path())
+			}
+			if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+				renderTo(t, s, tt, dir, "phone-settings-"+tc.name)
+			}
+			storage := find(s.lk.words(s.lk.sentence(locales.SettingsPhoneStorage())))
+			explore := find(s.lk.words(locales.ExploreTitle()))
+			if storage.Y+storage.H >= explore.Y {
+				t.Fatalf("More group at %v should sit below Settings group ending at %v", explore, storage)
+			}
+			if tc.name == "compact" {
+				tt.Scroll(float32(tc.w)/2, 160, 0, 10_000)
+				tt.Advance(time.Second)
+				playerTop := float32(tc.h - bottom - phoneFoot)
+				market := find(s.lk.words(locales.RailMarketplace()))
+				if market.Y+market.H > playerTop {
+					t.Fatalf("Marketplace at %v did not scroll clear of the player at %v", market, playerTop)
+				}
+			}
+			for _, dest := range []struct {
 				label, path string
 			}{
 				{locales.RailStats(), "/stats"},
 				{locales.RailMarketplace(), "/marketplace"},
-				{locales.RailSettings(), "/settings"},
 			} {
 				tapTab(s, tt, tc.w, tc.h, bottom, 3)
-				if s.router.Path() != morePath {
-					t.Fatalf("More tab opened %q", s.router.Path())
+				if tc.name == "compact" {
+					tt.Scroll(float32(tc.w)/2, 160, 0, 10_000)
+					tt.Advance(time.Second)
 				}
-				label := s.lk.words(shortcut.label)
-				r := find(label)
-				playerTop := float32(tc.h - bottom - phoneFoot)
-				center := r.Y + r.H/2
-				if r.H < 48 || r.Y < top || playerTop-center > 3*r.H || r.Y+r.H+phoneFloat > playerTop {
-					t.Fatalf("%q at %v is outside thumb reach above the player at %v", label, r, playerTop)
-				}
-				if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" && shortcut.path == "/stats" {
-					renderTo(t, s, tt, dir, "phone-more-"+tc.name)
-				}
-				if tc.name == "compact" && shortcut.path == "/stats" {
-					fingerSwipe(tt, float32(tc.w)/2, 130, float32(tc.w)/2, top)
-					podcasts := find(s.lk.words(locales.LibraryPodcasts()))
-					if s.pageY() <= 0 || podcasts.Y < top || podcasts.Y+podcasts.H > r.Y || find(label) != r {
-						t.Fatalf("scroll = %v, Podcasts = %v, Stats moved from %v to %v", s.pageY(), podcasts, r, find(label))
-					}
-				}
+				label := s.lk.words(dest.label)
 				tapOn(t, s, tt, label)
-				if s.router.Path() != shortcut.path {
-					t.Fatalf("tapping %q opened %q, want %q", label, s.router.Path(), shortcut.path)
+				if s.router.Path() != dest.path {
+					t.Fatalf("tapping %q opened %q, want %q", label, s.router.Path(), dest.path)
 				}
+			}
+			// Legacy /more route redirects cleanly to /settings.
+			show(s, tt, morePath)
+			tt.Frame()
+			if s.router.Path() != "/settings" || s.phone.tab != 3 {
+				t.Fatalf("legacy %q landed on %q, tab %d", morePath, s.router.Path(), s.phone.tab)
 			}
 		})
 	}
@@ -406,7 +432,7 @@ func TestPhoneHeadsUnderTheTabs(t *testing.T) {
 	defer func(was func(*shell, *ui.Context) bool) { tabBarNames = was }(tabBarNames)
 	for _, page := range []struct{ path, title string }{
 		{"/settings", locales.SettingsTitle()},
-		{"/more", locales.PhoneTabMore()},
+		{"/roam", locales.RoamTitle()},
 	} {
 		bar(false)
 		show(s, tt, page.path)
@@ -544,21 +570,29 @@ func TestPhoneBarsFollowTheTheme(t *testing.T) {
 	}
 }
 
-// TestPhoneTabPageHasNoTopBar shows a tab's first page with no bar over it,
-// nor a heading, as the tabs name it; a page reached from it has the way
+// TestPhoneTabPageHasNoTopBar shows a tab's first page with no bar over it
+// while keeping its big page heading; a page reached from it has the way
 // back, and its heading.
 func TestPhoneTabPageHasNoTopBar(t *testing.T) {
 	asDevice(t, "android", 360, 800)
 	s := newTestShell(t)
 	tt := testerOf(t, s, 360, 800)
-	s.toTab(morePath)
+	s.toTab("/library")
 	tt.Frame()
-	if _, back := tt.Find(locales.TopbarBack()); back || !tabBarNames(s, nil) {
-		t.Errorf("More's tab shows the way back %v, its heading %v", back, !tabBarNames(s, nil))
+	if _, back := tt.Find(locales.TopbarBack()); back || !tt.HasText(s.lk.words(locales.RailLibrary())) {
+		t.Errorf("Library's tab shows the way back %v, heading %v", back, tt.HasText(s.lk.words(locales.RailLibrary())))
 	}
-	show(s, tt, "/settings")
-	if _, back := tt.Find(locales.TopbarBack()); !back || tabBarNames(s, nil) {
-		t.Errorf("Settings, reached from More, shows the way back %v, its heading %v", back, !tabBarNames(s, nil))
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-library")
+	}
+	s.toTab("/settings")
+	tt.Frame()
+	if _, back := tt.Find(locales.TopbarBack()); back || !tt.HasText(s.lk.words(locales.SettingsTitle())) {
+		t.Errorf("Settings' tab shows the way back %v, heading %v", back, tt.HasText(s.lk.words(locales.SettingsTitle())))
+	}
+	show(s, tt, "/stats")
+	if _, back := tt.Find(locales.TopbarBack()); !back {
+		t.Errorf("Stats, reached from Settings, shows no way back")
 	}
 }
 

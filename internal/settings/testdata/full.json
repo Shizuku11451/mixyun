@@ -24,6 +24,7 @@
   "coverBackdrop": false,
   "coverBackdropVeil": 0.7,
   "frostedGlass": true,
+  "haptics": false,
   "performanceLog": true,
   "panel": "lyrics",
   "lyricsPlain": true,

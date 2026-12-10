@@ -38,6 +38,36 @@ func TestLikes(t *testing.T) {
 	}
 }
 
+func TestLikeAll(t *testing.T) {
+	l := open(t)
+	a := tr("ne:1", media.SourceNetEase, "A")
+	b := tr("ne:2", media.SourceNetEase, "B")
+	c := tr("ne:3", media.SourceNetEase, "C")
+	if err := l.SetLiked(a, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.SetDisliked(c, true); err != nil {
+		t.Fatal(err)
+	}
+	added, err := l.LikeAll([]media.Track{b, a, c, b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added != 2 {
+		t.Fatalf("added = %d, want 2", added)
+	}
+	liked := l.Liked()
+	if len(liked) != 3 || liked[0].ID != "ne:2" || liked[1].ID != "ne:3" || liked[2].ID != "ne:1" {
+		t.Fatalf("liked order = %+v, want [ne:2 ne:3 ne:1]", liked)
+	}
+	if l.IsDisliked("ne:3") {
+		t.Error("LikeAll did not clear dislike on ne:3")
+	}
+	if again, err := l.LikeAll([]media.Track{a, b, c}); err != nil || again != 0 {
+		t.Fatalf("second LikeAll = (%d, %v), want (0, nil)", again, err)
+	}
+}
+
 func TestMixedPlaylists(t *testing.T) {
 	l := open(t)
 	p, err := l.CreatePlaylist("  Road trip ", "", []media.Track{tr("yt:a", media.SourceYouTube, "A")})

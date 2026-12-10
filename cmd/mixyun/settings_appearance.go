@@ -112,8 +112,16 @@ func (s *shell) themeCards(c *ui.Context) {
 	}
 	if len(cards) > 0 {
 		s.show(c, func() {
+			active := s.set.ActiveTheme(s.lk.systemDark)
+			if s.lk.phone {
+				ui.Grid(c).Columns(2).GapX(10).GapY(10).Margin(0, 0, s.lk.sections()).Children(func() {
+					for _, t := range cards {
+						s.themeCard(c, t, active == t.ID)
+					}
+				})
+				return
+			}
 			ui.Row(c).Wrap().Gap(10).Padding(14, 0).Children(func() {
-				active := s.set.ActiveTheme(s.lk.systemDark)
 				for _, t := range cards {
 					s.themeCard(c, t, active == t.ID)
 				}
@@ -158,6 +166,8 @@ func init() { addSettings(colorTypeRows, 20, (*shell).accentRows) }
 
 func init() { addSettings(colorTypeRows, 75, (*shell).frostedGlassRow) }
 
+func init() { addSettings(colorTypeRows, 76, (*shell).hapticsRow) }
+
 // frostedGlassRow toggles frosted glass on the phone's bars and now playing
 // sheet cover controls (#63).
 func (s *shell) frostedGlassRow(c *ui.Context) {
@@ -169,6 +179,19 @@ func (s *shell) frostedGlassRow(c *ui.Context) {
 			s.save()
 		}
 	}, "glass blur translucent")
+}
+
+// hapticsRow toggles vibration feedback on phones.
+func (s *shell) hapticsRow(c *ui.Context) {
+	if !onPhone {
+		return
+	}
+	s.row(c, locales.AppearanceHapticsTitle(), locales.AppearanceHapticsAbout(), func() {
+		if s.switchOf(c.Key("haptics"), &s.set.Haptics).Label(locales.AppearanceHapticsTitle()).Changed() {
+			s.save()
+			s.tick(feelLight)
+		}
+	}, "haptic vibration feedback tactile")
 }
 
 // accentRows choose where the accent colour comes from.
@@ -285,13 +308,15 @@ func (s *shell) themeCard(c *ui.Context, t addons.Theme, current bool) {
 	k := &s.lk
 	id, name := t.ID, t.Name
 	tk := s.cardLook(id)
-	card := s.buttonBase(c.Key("theme-"+id)).Width(200).Height(124).Column().AlignItems(ui.Start).Justify(ui.SpaceBetween).
+	card := s.buttonBase(c.Key("theme-"+id)).Column().AlignItems(ui.Start).Justify(ui.SpaceBetween).
 		Padding(14).Background(tk.bg).Border(1, tk.border).Label(name).Cursor(ui.CursorPointer)
-	if k.phone && onPhone {
-		card.FillWidth()
-	}
-	if k.cards {
-		card.Radius(k.radiusSm)
+	if k.phone {
+		card.Height(108).Radius(k.radiusSm + 4)
+	} else {
+		card.Width(200).Height(124)
+		if k.cards {
+			card.Radius(k.radiusSm)
+		}
 	}
 	if current {
 		card.Border(3, k.accent)
@@ -299,14 +324,21 @@ func (s *shell) themeCard(c *ui.Context, t addons.Theme, current bool) {
 	if card.Clicked() {
 		s.chooseTheme(id)
 	}
+	titleSize, swatch := k.size(1.5), float32(22)
+	if k.phone {
+		titleSize, swatch = k.size(1.15), 20
+	}
 	card.Children(func() {
-		ui.Text(c, name).FontSize(k.size(1.5)).FontWeight(tk.titleWeight()).Font(tk.display).TextColor(tk.text).SingleLine()
+		ui.Text(c, name).FontSize(titleSize).FontWeight(tk.titleWeight()).Font(tk.display).TextColor(tk.text).MinWidth(0).SingleLine()
 		ui.Row(c).Gap(4).Children(func() {
 			for i := range 4 {
-				ui.Box(c).Size(22, 22).Background(tk.tile(i))
+				b := ui.Box(c).Size(swatch, swatch).Background(tk.tile(i))
+				if k.phone {
+					b.Radius(4)
+				}
 			}
 		})
-		ui.Text(c, themeBy(t)).FontSize(k.captionSize()).TextColor(tk.muted).SingleLine()
+		ui.Text(c, themeBy(t)).FontSize(k.captionSize()).TextColor(tk.muted).MinWidth(0).SingleLine()
 	})
 }
 

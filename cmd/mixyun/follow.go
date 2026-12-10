@@ -27,11 +27,19 @@ func (s *shell) followsArtist(a media.Artist) bool {
 	return s.svc.Collection.FollowsArtist(a.ID) || s.followsOn(a)
 }
 
+// sourceSyncsLibrary reports whether Mixyun follows artists (and saves albums
+// or playlists) on source itself when the user is signed in there. Other
+// services (such as NetEase Cloud Music and Navidrome) follow artists in
+// Mixyun's own library.
+func sourceSyncsLibrary(source media.Source) bool {
+	return source == media.SourceYouTube || source == media.SourceSpotify
+}
+
 // followsOn reports whether the user follows the artist a on their
 // service, signed in there: as the artist's page tells, once it came, or
 // the artists followed there, as the library read them.
 func (s *shell) followsOn(a media.Artist) bool {
-	if !s.signedIn(a.Source) {
+	if !sourceSyncsLibrary(a.Source) || !s.signedIn(a.Source) {
 		return false
 	}
 	if page, ok := s.loads["artist:"+a.ID].(*loaded[media.Artist]); ok && page.done && page.err == nil {
@@ -47,7 +55,12 @@ func (s *shell) followsOn(a media.Artist) bool {
 // Stopping stops in both, where the user follows them. The page of a
 // says so at once, and goes back if the service refuses.
 func (s *shell) followArtist(a media.Artist, on bool) {
-	there := s.signedIn(a.Source) && (on || s.followsOn(a))
+	if on {
+		s.tick(feelLight)
+	} else {
+		s.tick(feelSelection)
+	}
+	there := sourceSyncsLibrary(a.Source) && s.signedIn(a.Source) && (on || s.followsOn(a))
 	if here := s.svc.Collection.FollowsArtist(a.ID); on && !there || !on && here {
 		if err := s.svc.Collection.SetArtistFollowed(a, on); err != nil {
 			s.notes = append(s.notes, noticeOf(err))

@@ -7,12 +7,22 @@ package main
 // back close it.
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/mobile"
 
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/locales"
 )
+
+// sheetPagerState holds the horizontal pager state of the now playing sheet.
+type sheetPagerState struct {
+	Page   int
+	offset ui.Point
+	width  float32
+	last   int
+}
 
 // The sheet's pages, in their order.
 const (
@@ -69,10 +79,14 @@ func (s *shell) nowSheetContent(c *ui.Context) {
 			for i, t := range titles {
 				words[i] = s.lk.words(t)
 			}
+			before := pg.Page
 			s.chips(c, words, nil, &pg.Page)
+			if pg.Page != before {
+				s.tick(feelSelection)
+			}
 		})
 	})
-	mobile.PageView(c, pg, sheetPages, func(i int) {
+	s.sheetPager(c, pg, sheetPages, func(i int) {
 		switch i {
 		case sheetPlaying:
 			s.sheetPlayingPage(c)
@@ -85,6 +99,67 @@ func (s *shell) nowSheetContent(c *ui.Context) {
 			})
 		}
 	}).Grow(1).MinHeight(0)
+}
+
+// sheetPager slides between the now playing sheet's pages without reading
+// DragOffset each frame, so MyGo translates the track on the compositor
+// without rebuilding all pages during the drag or settle spring. It snaps
+// across past a 25% threshold and updates Page immediately so rapid swipes
+// never stall on the previous page.
+func (s *shell) sheetPager(c *ui.Context, st *sheetPagerState, count int, page func(i int)) ui.Element {
+	box := ui.Box(c.Key("sheet-pager")).Clip().Role(ui.RoleGroup)
+	width := box.Bounds().W
+	if width <= 0 {
+		c.AnimationFrame()
+		return box
+	}
+	if count <= 0 {
+		return box
+	}
+	st.Page = max(0, min(st.Page, count-1))
+	box.Children(func() {
+		points := make([]ui.Point, count)
+		for i := range points {
+			points[i] = ui.Point{X: -float32(i) * width}
+		}
+		track := ui.Row(c.Key("sheet-pager-track")).Absolute().Left(0).Top(0).Bottom(0).Width(width * float32(count))
+		if st.width != width {
+			st.width = width
+			st.offset = points[st.Page]
+		}
+		if st.last != st.Page {
+			st.last = st.Page
+			st.offset = points[st.Page]
+		}
+		track.Draggable(&st.offset, ui.DraggableOptions{
+			Axis:      ui.Horizontal,
+			Bounds:    &ui.Rect{X: -float32(count-1) * width, W: float32(count-1) * width},
+			Animation: ui.Animation{Spring: ui.SpringOptions{Duration: 320 * time.Millisecond}},
+			Snap: func(p ui.Point) ui.Point {
+				origin := points[st.Page].X
+				delta := p.X - origin
+				to := st.Page
+				switch {
+				case delta <= -0.25*width && st.Page+1 < count:
+					to = st.Page + 1
+				case delta >= 0.25*width && st.Page > 0:
+					to = st.Page - 1
+				}
+				if to != st.Page {
+					s.tick(feelSelection)
+				}
+				st.Page, st.last = to, to
+				return points[to]
+			},
+		})
+		track.Children(func() {
+			for i := range count {
+				cell := ui.Box(c.Key(i)).Width(width).Shrink(0).FillHeight()
+				cell.Children(func() { page(i) })
+			}
+		})
+	})
+	return box
 }
 
 // sheetPlayingPage is the sheet's first page: the cover, the title and the

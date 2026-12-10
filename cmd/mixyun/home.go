@@ -185,7 +185,7 @@ func (s *shell) phoneHomeHeader(c *ui.Context, pivots []homeFilter, pick *int) {
 	ui.Row(c.Key("home-toolbar")).Padding(8, 0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
 		if len(pivots) > 1 {
 			label := pivots[*pick].label()
-			s.phoneMenuButton(c, "home-source", label, label).Menu(func(m *ui.Menu) {
+			s.phoneMenuButton(c, "home-source", label, label, func(m *ui.Menu) {
 				for i, f := range pivots {
 					if m.Item(f.label()).Checked(i == *pick).Chosen() {
 						*pick = i
