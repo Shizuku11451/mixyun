@@ -7,6 +7,7 @@ package main
 // tablet.
 
 import (
+	"math"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -35,13 +36,33 @@ const (
 	phoneFoot   = phoneBar + phoneTabH + 2*phoneFloat
 )
 
+// phoneTabDrag tracks a horizontal drag across the phone's bottom tab bar,
+// sliding its active pill smoothly between tabs before committing on release.
+type phoneTabDrag struct {
+	pressing bool
+	dragging bool
+	origin   int
+	startX   float32
+	dx, dy   float32
+	pos      float32
+	hover    int
+	releaseV float32
+}
+
+const (
+	phoneTabDragSlop  = 6
+	phoneTabFlickRate = 300
+	phoneTabMaxSpring = 18
+)
+
 // phoneState is what the main window keeps of the phone's layout.
 type phoneState struct {
 	// on is set while the frame lays the window out as a phone's.
 	on bool
 	// tab is the tab of the bar shown, which a page reached from any tab,
 	// as an album's, keeps.
-	tab int
+	tab     int
+	tabDrag phoneTabDrag
 	// foot is how tall the bars at the foot were as laid out last: the
 	// player bar and the tabs, which what floats over the pages, as the
 	// bar of the tracks picked, keeps above.
@@ -209,28 +230,111 @@ func (s *shell) phoneTopBar(c *ui.Context) {
 
 // phoneTabBar is the bar of the tabs along the window's foot, a pill that
 // floats over it: Home, Roam, Library and Settings, icons that their labels
-// name to a screen reader. A tab shows its page
-// afresh, as the first of the history, as a phone's tabs do: there is no
-// way back to another tab. The tab shown, tapped again, goes back to its
-// first page. The keyboard covers it, as it does the system's bars.
+// name to a screen reader. A tab shows its page afresh, as the first of the
+// history, as a phone's tabs do: there is no way back to another tab. The tab
+// shown, tapped again, goes back to its first page. Dragging horizontally
+// across the bar slides the active pill across tabs and switches on release.
+// The keyboard covers it, as it does the system's bars.
 func (s *shell) phoneTabBar(c *ui.Context) {
 	k := &s.lk
+	d := &s.phone.tabDrag
 	bar := s.floatingPill(ui.Row(c.Key("phone-tabs")), phoneTabH).Padding(4).Role(ui.RoleTabList)
 	if _, _, bottom, _ := c.SafeArea(); bottom > 120 {
+		*d = phoneTabDrag{}
 		bar.Hidden(true)
 		return
 	}
+	n := len(phoneTabs)
+	const pad = float32(4)
+	innerW := bar.Bounds().W - 2*pad
+	slotW := innerW / float32(n)
+
 	bar.Children(func() {
+		active := s.phone.tab
+		if d.dragging {
+			active = d.hover
+		}
 		for i, t := range phoneTabs {
 			on := i == s.phone.tab
 			ink := k.muted
+			if i == active {
+				ink = k.accent
+			}
 			item := s.buttonBase(c.Key("tab-" + t.path)).Grow(1).Basis(0).FillHeight().
 				Radius(k.round(phoneTabH - 8)).Role(ui.RoleTab).Label(k.words(t.label())).Checked(on)
-			if on {
-				ink = k.accent
-				item.Background(k.accent.Alpha(0.16))
+
+			dx, dy, held := item.Dragged()
+			lx, _, _ := item.PointerPosition()
+			canceled := item.PressCanceled()
+			vx, _, ended := item.DragEnded()
+
+			wasDragging := d.dragging && d.pressing && d.origin == i
+			switch {
+			case held:
+				if !d.pressing || d.origin != i {
+					d.pressing = true
+					d.dragging = false
+					d.origin = i
+					d.dx, d.dy = 0, 0
+					d.pos = float32(s.phone.tab)
+					d.hover = s.phone.tab
+					if slotW > 0 {
+						d.startX = float32(i)*slotW + lx - dx
+					}
+				}
+				d.dx += dx
+				d.dy += dy
+				if !d.dragging && slotW > 0 && abs32(d.dx) >= phoneTabDragSlop && abs32(d.dx) >= abs32(d.dy) {
+					d.dragging = true
+				}
+				if d.dragging && slotW > 0 {
+					curX := d.startX + d.dx
+					var grabOff float32
+					if d.origin == s.phone.tab {
+						grabOff = (d.startX - slotW/2) - float32(s.phone.tab)*slotW
+					}
+					blend := max(float32(0), 1-abs32(d.dx)/40)
+					rawX := (curX - slotW/2) - grabOff*blend
+					maxX := float32(n-1) * slotW
+					bandedX := ui.Rubberband(rawX, 0, maxX, slotW)
+					d.pos = bandedX / slotW
+					hover := max(0, min(n-1, int(math.Round(float64(d.pos)))))
+					if hover != d.hover {
+						d.hover = hover
+						s.tick(feelSelection)
+						c.AnimationFrame()
+					}
+					if i == d.hover {
+						ink = k.accent
+					} else {
+						ink = k.muted
+					}
+				}
+			case d.pressing && d.origin == i:
+				d.pressing = false
+				d.dragging = false
+				if wasDragging && !canceled && ended {
+					target := d.hover
+					if target == s.phone.tab && abs32(vx) > phoneTabFlickRate {
+						if vx > 0 && d.dx > 0 && target+1 < n {
+							target++
+						} else if vx < 0 && d.dx < 0 && target > 0 {
+							target--
+						}
+					}
+					if slotW > 0 {
+						d.releaseV = max(-phoneTabMaxSpring, min(vx/slotW, phoneTabMaxSpring))
+					}
+					if target != s.phone.tab {
+						if target != d.hover {
+							s.tick(feelSelection)
+						}
+						s.phone.tab = target
+						s.toTab(phoneTabs[target].path)
+					}
+				}
 			}
-			if item.Clicked() && (!on || s.router.Path() != t.path) {
+			if !wasDragging && item.Clicked() && (!on || s.router.Path() != t.path) {
 				s.tick(feelSelection)
 				s.phone.tab = i
 				s.toTab(t.path)
@@ -238,6 +342,42 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 			item.Children(func() {
 				ui.Icon(c, icon(t.icon)).FontSize(24).TextColor(ink)
 			})
+		}
+	})
+
+	var dragTarget float32
+	if d.dragging {
+		dragTarget = 1
+	}
+	dragMix := bar.AnimateTo("tab-pill-drag", dragTarget, ui.Animation{Duration: 140 * time.Millisecond, NonMotion: true})
+	var shownPos float32
+	if d.dragging {
+		shownPos = bar.Jump("tab-pill", d.pos)
+	} else {
+		shownPos = bar.AnimateTo("tab-pill", float32(s.phone.tab), ui.Animation{
+			Spring: ui.SpringOptions{Duration: 300 * time.Millisecond, Bounce: 0.14, Velocity: d.releaseV},
+		})
+		d.releaseV = 0
+	}
+	bar.Draw(func(p *ui.Painter, r ui.Rect) {
+		innerW := r.W - 2*pad
+		pillH := r.H - 2*pad
+		if innerW <= 0 || pillH <= 0 {
+			return
+		}
+		slotW := innerW / float32(n)
+		grow := 1.5 * dragMix
+		pill := ui.Rect{
+			X: r.X + pad + shownPos*slotW - grow,
+			Y: r.Y + pad - grow,
+			W: slotW + 2*grow,
+			H: pillH + 2*grow,
+		}
+		radius := k.round(pill.H)
+		alpha := float32(0.16) + 0.08*dragMix
+		p.Fill(pill, k.accent.Alpha(alpha), radius)
+		if dragMix > 0.01 {
+			p.Stroke(pill, k.accent.Alpha(0.18*dragMix), radius, 1)
 		}
 	})
 }

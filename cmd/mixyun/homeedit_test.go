@@ -214,8 +214,8 @@ func TestEditHomeHides(t *testing.T) {
 	}
 }
 
-// dragHomeRow drags the row of the shelf titled from onto the row of the
-// shelf titled onto, in the edit of Home.
+// dragHomeRow drags the grip handle of the row of the shelf titled from onto
+// the row of the shelf titled onto, in the edit of Home.
 func dragHomeRow(t *testing.T, s *shell, tt *ui.Tester, from, onto string) {
 	t.Helper()
 	a, ok := tt.Find(from + ", 网易云音乐")
@@ -223,7 +223,7 @@ func dragHomeRow(t *testing.T, s *shell, tt *ui.Tester, from, onto string) {
 	if !ok || !ok2 {
 		t.Fatalf("the edit doesn't list %q and %q: %q", from, onto, tt.Texts())
 	}
-	x := a.X + a.W/3
+	x := a.X + gripDragWidth/2
 	tt.Press(x, a.Y+a.H/2)
 	for step := float32(1); step <= 8; step++ {
 		tt.Move(x, a.Y+a.H/2+(b.Y-a.Y)*step/8)
@@ -256,6 +256,31 @@ func TestEditHomeDrags(t *testing.T) {
 	click(t, s, tt, "done")
 	if got, want := homeShelfOrder(tt, titles...), []string{"Shelf 1", "Shelf 0", "Shelf 2"}; !slices.Equal(got, want) {
 		t.Errorf("Home shows %q, want %q", got, want)
+	}
+}
+
+// TestEditHomeDragOnlyFromGrip ensures dragging over a shelf row's text does
+// not reorder shelves; only the left grip handle starts a drag.
+func TestEditHomeDragOnlyFromGrip(t *testing.T) {
+	s, tt := homeShell(t, shelves(3, 2))
+	titles := []string{"Shelf 0", "Shelf 1", "Shelf 2"}
+	openHomeEdit(t, s, tt, titles...)
+	a, ok := tt.Find("Shelf 2, 网易云音乐")
+	b, ok2 := tt.Find("Shelf 0, 网易云音乐")
+	if !ok || !ok2 {
+		t.Fatalf("the edit doesn't list shelves: %q", tt.Texts())
+	}
+	x := a.X + a.W/2
+	tt.Press(x, a.Y+a.H/2)
+	for step := float32(1); step <= 8; step++ {
+		tt.Move(x, a.Y+a.H/2+(b.Y-a.Y)*step/8)
+		tt.Frame()
+	}
+	tt.Release(x, b.Y+b.H/2)
+	s.drain()
+	tt.Frame()
+	if got := homeRowOrder(tt, titles...); !slices.Equal(got, titles) {
+		t.Errorf("dragging over row text reordered shelves to %q, want %q", got, titles)
 	}
 }
 

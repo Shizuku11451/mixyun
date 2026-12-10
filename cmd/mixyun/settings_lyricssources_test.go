@@ -52,7 +52,8 @@ func keptSources(s *shell) []string {
 	return keys
 }
 
-// dragSourceRow drags the row labelled from onto the row labelled onto.
+// dragSourceRow drags the grip handle of the row labelled from onto the row
+// labelled onto.
 func dragSourceRow(t *testing.T, s *shell, tt *ui.Tester, from, onto string) {
 	t.Helper()
 	a, ok := tt.Find(from)
@@ -60,7 +61,7 @@ func dragSourceRow(t *testing.T, s *shell, tt *ui.Tester, from, onto string) {
 	if !ok || !ok2 {
 		t.Fatalf("no rows %q and %q: %q", from, onto, tt.Texts())
 	}
-	x := a.X + a.W/3
+	x := a.X + gripDragWidth/2
 	tt.Press(x, a.Y+a.H/2)
 	for step := float32(1); step <= 8; step++ {
 		tt.Move(x, a.Y+a.H/2+(b.Y-a.Y)*step/8)
@@ -192,5 +193,95 @@ func TestLyricsSourcesLookAgain(t *testing.T) {
 	clickSwitch(t, s, tt, "Unison")
 	if l, ok := s.loads[key]; ok && l == any(kept) {
 		t.Error("the lyrics kept of the track that plays stay")
+	}
+}
+
+// TestLyricsSourcesDragOnlyFromGrip verifies that dragging or swiping over the
+// text area of a lyrics source row does not start a reorder (and scrolls the
+// page on touch screens), while dragging its left grip handle reorders it.
+func TestLyricsSourcesDragOnlyFromGrip(t *testing.T) {
+	s, tt := lyricsSourcesShell(t)
+	want := []string{"Better Lyrics, on", "Unison, on", "LRCLIB, on", "YouTube Music, on", "YouTube captions, on"}
+	a, ok := tt.Find("LRCLIB, on")
+	b, ok2 := tt.Find("Better Lyrics, on")
+	if !ok || !ok2 {
+		t.Fatalf("no source rows: %q", tt.Texts())
+	}
+	for _, x := range []float32{a.X + gripDragWidth + 6, a.X + a.W/2} {
+		tt.Press(x, a.Y+a.H/2)
+		for step := float32(1); step <= 8; step++ {
+			tt.Move(x, a.Y+a.H/2+(b.Y-a.Y)*step/8)
+			tt.Frame()
+		}
+		tt.Release(x, b.Y+b.H/2)
+		s.drain()
+		tt.Frame()
+		if got := sourceRowOrder(tt); !slices.Equal(got, want) {
+			t.Fatalf("dragging row text at x=%v reordered rows to %q, want %q", x, got, want)
+		}
+	}
+
+	// On a phone, swiping vertically over the row's text scrolls the settings
+	// page instead of grabbing the row, while dragging the grip handle reorders.
+	const w, h = 360, 800
+	asDevice(t, "android", w, h)
+	ps := newTestShell(t)
+	pt := testerOf(t, ps, w, h)
+	show(ps, pt, "/settings/lyrics")
+	if !reveal(pt, "LRCLIB, on") {
+		t.Fatalf("no LRCLIB row on phone: %q", pt.Texts())
+	}
+	// Scroll a bit further so Better Lyrics, Unison and LRCLIB all sit well
+	// above the floating bottom bars.
+	pt.Scroll(w/2, 200, 0, 120)
+	pt.Frame()
+	row, ok := pt.Find("LRCLIB, on")
+	if !ok {
+		t.Fatalf("no LRCLIB row on phone: %q", pt.Texts())
+	}
+	if row.Y < 48 || row.Y+row.H > float32(h)-phoneFoot {
+		t.Fatalf("LRCLIB row at %v is not inside the visible phone viewport", row)
+	}
+	scrollBefore := ps.here.scroll.Y
+	xText := row.X + gripDragWidth + 6
+	pt.FingerDown(xText, row.Y+row.H/2)
+	for step := float32(1); step <= 8; step++ {
+		pt.FingerMove(xText, row.Y+row.H/2-18*step)
+		pt.Frame()
+	}
+	pt.FingerUp(xText, row.Y+row.H/2-144)
+	ps.drain()
+	pt.Frame()
+	if got := sourceRowOrder(pt); !slices.Equal(got, want) {
+		t.Errorf("finger swipe on row text reordered rows to %q, want %q", got, want)
+	}
+	if ps.here.scroll.Y <= scrollBefore {
+		t.Errorf("finger swipe on row text did not scroll page: scroll.Y %v -> %v", scrollBefore, ps.here.scroll.Y)
+	}
+
+	// Scroll back so Better Lyrics and LRCLIB are both cleanly in view, then
+	// drag LRCLIB's left grip handle onto Better Lyrics with a finger.
+	pt.Scroll(w/2, 200, 0, -144)
+	pt.Frame()
+	from, ok := pt.Find("LRCLIB, on")
+	onto, ok2 := pt.Find("Better Lyrics, on")
+	if !ok || !ok2 {
+		t.Fatalf("rows not visible for grip drag: %q", pt.Texts())
+	}
+	if onto.Y < 48 || from.Y+from.H > float32(h)-phoneFoot {
+		t.Fatalf("rows %v -> %v outside visible viewport", from, onto)
+	}
+	xGrip := from.X + gripDragWidth/2
+	pt.FingerDown(xGrip, from.Y+from.H/2)
+	for step := float32(1); step <= 8; step++ {
+		pt.FingerMove(xGrip, from.Y+from.H/2+(onto.Y+onto.H/2-(from.Y+from.H/2))*step/8)
+		pt.Frame()
+	}
+	pt.FingerUp(xGrip, onto.Y+onto.H/2)
+	ps.drain()
+	pt.Frame()
+	wantReordered := []string{"lrclib", "betterlyrics", "unison", "youtube", "captions"}
+	if got := keptSources(ps); !slices.Equal(got, wantReordered) {
+		t.Errorf("finger drag on grip kept %q, want %q", got, wantReordered)
 	}
 }

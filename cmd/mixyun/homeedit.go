@@ -152,14 +152,10 @@ func (s *shell) homeEditor(c *ui.Context) {
 func (s *shell) homeEditRow(c *ui.Context, i int, e settings.HomeShelf, shown, full []settings.HomeShelf) {
 	k := &s.lk
 	from := homeSourceLabel(keySource(e.Key))
-	row := ui.Row(c.Key("home-row-"+e.Key)).Height(56).Padding(0, 8, 0, 16).Gap(12).Radius(k.radiusSm).
-		Background(k.surface2).Label(locales.HomeEditRowLabel(e.Title, from)).Focusable().Cursor(ui.CursorGrab)
+	row := ui.Row(c.Key("home-row-"+e.Key)).Height(56).Padding(0, 8, 0, 0).Gap(0).Radius(k.radiusSm).
+		Background(k.surface2).Label(locales.HomeEditRowLabel(e.Title, from)).Focusable()
 	if row.Hovered() {
 		row.Background(k.surface2.Mix(k.text, 0.06))
-	}
-	row.Drag(homeShelfDrag{e.Key})
-	if row.Dragging() {
-		row.Opacity(0.4)
 	}
 	if d, over := ui.DragOver[homeShelfDrag](row); over && d.key != e.Key {
 		// The accent's line shows where it goes: below, from above, and
@@ -171,6 +167,7 @@ func (s *shell) homeEditRow(c *ui.Context, i int, e settings.HomeShelf, shown, f
 		}
 	}
 	if d, ok := ui.Drop[homeShelfDrag](row); ok && d.key != e.Key {
+		s.tick(feelSelection)
 		s.setHomeShelves(movedOnto(full, d.key, e.Key))
 	}
 	step := func(to int) {
@@ -185,9 +182,10 @@ func (s *shell) homeEditRow(c *ui.Context, i int, e settings.HomeShelf, shown, f
 		s.home.focus = ""
 		row.Focus().ScrollIntoView()
 	}
+	var grip ui.Element
 	row.Children(func() {
-		s.grip(c)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+		grip = s.gripDrag(c, "home-grip-"+e.Key, homeShelfDrag{e.Key})
+		ui.Column(c).Grow(1).MinWidth(0).Padding(0, 12, 0, 2).Gap(2).IgnoreInput(true).Children(func() {
 			ui.Text(c, e.Title).FontSize(k.bodySize()).SingleLine().MinWidth(0)
 			ui.Text(c, from).FontSize(k.smallSize()).TextColor(k.muted).SingleLine()
 		})
@@ -199,6 +197,9 @@ func (s *shell) homeEditRow(c *ui.Context, i int, e settings.HomeShelf, shown, f
 			s.setHomeShelves(withHidden(full, e.Key, true))
 		}
 	})
+	if grip.Dragging() {
+		row.Opacity(0.4)
+	}
 }
 
 // homeHiddenRow is the row of the shelf e the user hid, which Show brings
@@ -216,16 +217,25 @@ func (s *shell) homeHiddenRow(c *ui.Context, e settings.HomeShelf, full []settin
 	})
 }
 
-// grip is the dots that tell a row drags.
-func (s *shell) grip(c *ui.Context) {
+// gripDragWidth is the width of the left drag handle on reorderable rows.
+const gripDragWidth = 36
+
+// gripDrag is the dots handle that starts dragging a reorderable row: only
+// pressing the handle drags, so swiping over the row's text scrolls the page.
+func (s *shell) gripDrag(c *ui.Context, key string, value any) ui.Element {
 	ink := s.lk.muted
-	ui.Box(c).Size(10, 16).Shrink(0).PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
+	handle := ui.Box(c.Key(key)).Width(gripDragWidth).AlignSelf(ui.Stretch).Shrink(0).Cursor(ui.CursorGrab)
+	handle.Drag(value)
+	handle.Draw(func(p *ui.Painter, r ui.Rect) {
+		x0 := r.X + 16
+		y0 := r.Y + (r.H-16)/2
 		for row := range 3 {
 			for col := range 2 {
-				p.Fill(ui.Rect{X: r.X + 1 + float32(col)*5, Y: r.Y + 2 + float32(row)*5, W: 3, H: 3}, ink, 1.5)
+				p.Fill(ui.Rect{X: x0 + 1 + float32(col)*5, Y: y0 + 2 + float32(row)*5, W: 3, H: 3}, ink, 1.5)
 			}
 		}
 	})
+	return handle
 }
 
 // fetchShelfChoices fetches what Add a shelf offers of the services the

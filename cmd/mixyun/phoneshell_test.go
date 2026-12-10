@@ -612,3 +612,130 @@ func TestPhoneNote(t *testing.T) {
 		}
 	}
 }
+
+// TestPhoneTabBarDrag drags horizontally across the phone's bottom navigation
+// bar to switch tabs smoothly, supports quick flicks, keeps subpages intact
+// when dragging back onto the starting tab, and cancels cleanly.
+func TestPhoneTabBarDrag(t *testing.T) {
+	const w, h = 360, 800
+	asDevice(t, "android", w, h)
+	s := newTestShell(t)
+	tt := testerOf(t, s, w, h)
+	show(s, tt, "/")
+
+	tabCenter := func(i int) (float32, float32) {
+		x := float32(w) * (float32(i) + 0.5) / float32(len(phoneTabs))
+		y := float32(h) - tabBarHeight()/2
+		return x, y
+	}
+	dragTabs := func(from, to int) {
+		x0, y := tabCenter(from)
+		x1, _ := tabCenter(to)
+		tt.FingerDown(x0, y)
+		tt.Frame()
+		for step := float32(1); step <= 8; step++ {
+			tt.FingerMove(x0+(x1-x0)*step/8, y)
+			tt.Frame()
+		}
+		tt.FingerUp(x1, y)
+		s.drain()
+		tt.Frame()
+		tt.Frame()
+		tt.Advance(500 * time.Millisecond)
+	}
+
+	// Drag from Home (0) across Roam (1) onto Library (2).
+	dragTabs(0, 2)
+	if s.router.Path() != "/library" || s.phone.tab != 2 || s.router.CanGoBack() {
+		t.Fatalf("drag 0->2 landed on %q, tab %d, back %v", s.router.Path(), s.phone.tab, s.router.CanGoBack())
+	}
+
+	// Drag from Library (2) onto Settings (3).
+	dragTabs(2, 3)
+	if s.router.Path() != "/settings" || s.phone.tab != 3 {
+		t.Fatalf("drag 2->3 landed on %q, tab %d", s.router.Path(), s.phone.tab)
+	}
+
+	// On a nested Settings subpage, dragging out and back to Settings does not
+	// accidentally pop back to /settings.
+	tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsPhonePlayback())))
+	if s.router.Path() != "/settings/playback" {
+		t.Fatalf("opened %q, want /settings/playback", s.router.Path())
+	}
+	x3, y := tabCenter(3)
+	x1, _ := tabCenter(1)
+	tt.FingerDown(x3, y)
+	tt.Frame()
+	for step := float32(1); step <= 4; step++ {
+		tt.FingerMove(x3+(x1-x3)*step/4, y)
+		tt.Frame()
+	}
+	for step := float32(1); step <= 4; step++ {
+		tt.FingerMove(x1+(x3-x1)*step/4, y)
+		tt.Frame()
+	}
+	tt.FingerUp(x3, y)
+	s.drain()
+	tt.Frame()
+	tt.Frame()
+	if s.router.Path() != "/settings/playback" || s.phone.tab != 3 {
+		t.Fatalf("drag out and back changed page to %q, tab %d", s.router.Path(), s.phone.tab)
+	}
+
+	// Starting a drag on a non-active tab (Roam) and dragging left to Home lands on Home.
+	dragTabs(1, 0)
+	if s.router.Path() != "/" || s.phone.tab != 0 {
+		t.Fatalf("drag 1->0 while on tab 3 landed on %q, tab %d", s.router.Path(), s.phone.tab)
+	}
+
+	// A canceled drag mid-way leaves the current tab untouched.
+	x0, _ := tabCenter(0)
+	x2, _ := tabCenter(2)
+	tt.FingerDown(x0, y)
+	tt.Frame()
+	for step := float32(1); step <= 6; step++ {
+		tt.FingerMove(x0+(x2-x0)*step/6, y)
+		tt.Frame()
+	}
+	tt.FingerCancel()
+	s.drain()
+	tt.Frame()
+	tt.Frame()
+	if s.router.Path() != "/" || s.phone.tab != 0 {
+		t.Fatalf("canceled drag switched to %q, tab %d", s.router.Path(), s.phone.tab)
+	}
+
+	// A quick short flick right on Home advances to Roam.
+	tt.FingerDown(x0, y)
+	tt.Frame()
+	tt.Advance(10 * time.Millisecond)
+	tt.FingerMove(x0+14, y)
+	tt.Frame()
+	tt.Advance(10 * time.Millisecond)
+	tt.FingerMove(x0+28, y)
+	tt.Frame()
+	tt.FingerUp(x0+28, y)
+	s.drain()
+	tt.Frame()
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond)
+	if s.router.Path() != "/roam" || s.phone.tab != 1 {
+		t.Fatalf("quick flick right landed on %q, tab %d, want /roam (1)", s.router.Path(), s.phone.tab)
+	}
+
+	// Mouse dragging across the bar in a narrow window also switches tabs.
+	tt.Press(x1, y)
+	tt.Frame()
+	for step := float32(1); step <= 8; step++ {
+		tt.Move(x1+(x3-x1)*step/8, y)
+		tt.Frame()
+	}
+	tt.Release(x3, y)
+	s.drain()
+	tt.Frame()
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond)
+	if s.router.Path() != "/settings" || s.phone.tab != 3 {
+		t.Fatalf("mouse drag 1->3 landed on %q, tab %d", s.router.Path(), s.phone.tab)
+	}
+}
