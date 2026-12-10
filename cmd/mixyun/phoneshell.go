@@ -12,7 +12,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/mobile"
 
 	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/locales"
@@ -51,12 +50,15 @@ type phoneState struct {
 	// opened over the page at sheetAt, and pages is its page.
 	sheet           bool
 	sheetAt         string
-	pages           mobile.PageState
+	pages           sheetPagerState
 	search          phoneSearchScroll
 	searchSubmitted bool
+	darkWheelOpen   string
+	darkWheels      map[string]*timeWheelState
 }
 
-// morePath is the page of the More tab.
+// morePath is the former path of the More tab, kept as a redirect to
+// Settings so restored phone sessions land cleanly.
 const morePath = "/more"
 
 // phoneTab is a tab of the phone's bar.
@@ -71,7 +73,7 @@ var phoneTabs = []phoneTab{
 	{locales.RailHome, "home", "/"},
 	{locales.RoamTitle, "shuffle", "/roam"},
 	{locales.RailLibrary, "library", "/library"},
-	{locales.PhoneTabMore, "more", morePath},
+	{locales.RailSettings, "settings", "/settings"},
 }
 
 // tabOf is the tab of the phone's bar the page at path belongs to, or -1
@@ -206,7 +208,7 @@ func (s *shell) phoneTopBar(c *ui.Context) {
 }
 
 // phoneTabBar is the bar of the tabs along the window's foot, a pill that
-// floats over it: Home, Roam, Library and More, icons that their labels
+// floats over it: Home, Roam, Library and Settings, icons that their labels
 // name to a screen reader. A tab shows its page
 // afresh, as the first of the history, as a phone's tabs do: there is no
 // way back to another tab. The tab shown, tapped again, goes back to its
@@ -229,6 +231,7 @@ func (s *shell) phoneTabBar(c *ui.Context) {
 				item.Background(k.accent.Alpha(0.16))
 			}
 			if item.Clicked() && (!on || s.router.Path() != t.path) {
+				s.tick(feelSelection)
 				s.phone.tab = i
 				s.toTab(t.path)
 			}
@@ -300,6 +303,7 @@ func (s *shell) phonePlayerBar(c *ui.Context) {
 				Label(locales.PlayerOpenNowPlaying()).Cursor(ui.CursorPointer)
 			open.ContextMenu(func(m *ui.Menu) { s.trackMenu(m, t) })
 			if open.Clicked() {
+				s.tick(feelLight)
 				s.openNowSheet()
 			}
 			open.Children(func() {
@@ -317,22 +321,23 @@ func (s *shell) phonePlayerBar(c *ui.Context) {
 			toggle.Opacity(0.55 + 0.45*toggle.Loop("busy", 900*time.Millisecond, ui.EaseInOut))
 		}
 		if toggle.Clicked() {
+			s.tick(feelLight)
 			s.p.Toggle()
 		}
 		if s.round(c, "next", "next", locales.PlayerNext(), false, !playing, 44, 20).Clicked() {
+			s.tick(feelLight)
 			s.p.Next()
 		}
 	})
 }
 
-// morePages are the pages of the More tab: those of the rail the phone's
-// bar has no room for, with the podcasts the library keeps, then the
-// plugins' pages.
+// morePages are the rail's pages that the phone's bar has no room for,
+// shown under Settings on a phone, with the podcasts the library keeps.
 func (s *shell) morePages() []navItem {
 	var pages []navItem
 	for _, n := range s.railPages() {
 		switch n.id {
-		case "home", "search", "roam", "library":
+		case "home", "search", "roam", "library", "settings":
 			continue
 		case "stats":
 			if !s.set.SourceOn(settings.SourcePodcasts) {
@@ -345,54 +350,27 @@ func (s *shell) morePages() []navItem {
 	return pages
 }
 
-// morePage keeps the main shortcuts in thumb reach above the player's
-// controls on phones. The other destinations can scroll independently.
-func (s *shell) morePage(c *ui.Context) {
+// phoneMoreGroup lists under Settings the rail's pages that the phone's
+// tab bar has no room for, and the plugins' pages.
+func (s *shell) phoneMoreGroup(c *ui.Context) {
 	pages := s.morePages()
-	var shortcuts []navItem
-	if s.phone.on && onPhone {
-		other := make([]navItem, 0, len(pages))
-		for _, n := range pages {
-			switch n.id {
-			case "stats", "marketplace", "settings":
-				shortcuts = append(shortcuts, n)
-			default:
-				other = append(other, n)
-			}
-		}
-		pages = other
-	}
 	plugins := s.plugins.SidebarItems()
-	s.pageScroll(c, func() {
-		s.pageHeader(c, locales.PhoneTabMore(), nil, nil)
-		if len(pages)+len(plugins) == 0 {
-			return
-		}
-		s.listGroup(c, func() {
-			for _, n := range pages {
-				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
-			}
-			for _, it := range plugins {
-				s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), it.Path)
-			}
-		})
-	})
-	if len(shortcuts) == 0 {
+	if len(pages)+len(plugins) == 0 {
 		return
 	}
-	// The bars at the foot float over the page, glass or not: the
-	// shortcuts stand clear above them.
-	ui.Column(c.Key("more-shortcuts")).Shrink(0).Padding(0, s.lk.gutter, phoneFoot).Children(func() {
-		s.listGroup(c, func() {
-			for _, n := range shortcuts {
-				s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
-			}
-		})
+	s.listGroup(c, func() {
+		for _, n := range pages {
+			s.listRow(c, "more-"+n.id, n.label(), icon(n.icon), n.path)
+		}
+		for _, it := range plugins {
+			s.listRow(c, "more-plugin-"+it.ID, it.Label, s.svgOf(it.Icon), it.Path)
+		}
 	})
 }
 
-// phoneMenuButton shows the current choice and opens a labeled menu.
-func (s *shell) phoneMenuButton(c *ui.Context, key, text, label string) ui.Element {
+// phoneMenuButton shows the current choice and opens a labeled menu styled
+// to match the phone's cards and floating controls.
+func (s *shell) phoneMenuButton(c *ui.Context, key, text, label string, build func(m *ui.Menu)) ui.Element {
 	k := &s.lk
 	button := s.buttonBase(c.Key(key)).Height(44).MinWidth(0).PaddingX(12).Gap(8).
 		Radius(k.round(44)).Background(k.selected).Label(label).Cursor(ui.CursorPointer)
@@ -400,7 +378,33 @@ func (s *shell) phoneMenuButton(c *ui.Context, key, text, label string) ui.Eleme
 		k.labelWeight(ui.Text(c, k.sentence(text)).FontSize(k.smallSize()).TextColor(k.selectedText).MinWidth(0).SingleLine())
 		ui.Icon(c, icon("chevronDown")).FontSize(16).TextColor(k.selectedText).Shrink(0)
 	})
-	return button
+	return button.PopoverMenuButton(build, s.phoneMenuOptions(button))
+}
+
+// phoneMenuOptions styles a phone's popover menu to match the app's rounded
+// cards and floating frosted surfaces.
+func (s *shell) phoneMenuOptions(anchor ui.Element) ui.PopoverMenuButtonOptions {
+	k := &s.lk
+	shade := float32(0.16)
+	if k.dark {
+		shade = 0.4
+	}
+	panelRadius := k.radiusSm + max(8, 0.75*k.gap)
+	itemRadius := max(k.radiusSm, panelRadius-6)
+	return ui.PopoverMenuButtonOptions{
+		Panel: func(panel ui.Element) {
+			panel.MinWidth(max(anchor.Bounds().W, 180)).Padding(6).Gap(2).Clip().Radius(panelRadius).
+				Background(col(over(nrgba(k.surface2), nrgba(k.bg)))).
+				Border(1, k.border).
+				NoShadow().Shadow(0, 6, 20, -6, ui.RGBA(0, 0, 0, shade))
+			if s.set.FrostedGlass {
+				panel.Material(s.phoneFrost())
+			}
+		},
+		Item: func(item ui.Element) {
+			item.MinHeight(44).Padding(10, 14).Radius(itemRadius)
+		},
+	}
 }
 
 // listGroup sets rows of a phone's list together in a card, a line

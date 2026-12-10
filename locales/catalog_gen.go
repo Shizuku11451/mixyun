@@ -1852,16 +1852,6 @@ func (msgs Messages) AppearanceDarkModeStart() string {
 	return Catalog.Format(msgs.locale, "appearanceDarkModeStart", nil)
 }
 
-// AppearanceDarkModeTimeFormat says "Enter a 24-hour time, such as 07:30."
-// in the language the app shows.
-func AppearanceDarkModeTimeFormat() string { return In(i18n.Locale()).AppearanceDarkModeTimeFormat() }
-
-// AppearanceDarkModeTimeFormat says "Enter a 24-hour time, such as 07:30."
-// in the language of msgs.
-func (msgs Messages) AppearanceDarkModeTimeFormat() string {
-	return Catalog.Format(msgs.locale, "appearanceDarkModeTimeFormat", nil)
-}
-
 // AppearanceDensity says "Density"
 // in the language the app shows.
 func AppearanceDensity() string { return In(i18n.Locale()).AppearanceDensity() }
@@ -1994,6 +1984,26 @@ func AppearanceGetMoreThemes() string { return In(i18n.Locale()).AppearanceGetMo
 // in the language of msgs.
 func (msgs Messages) AppearanceGetMoreThemes() string {
 	return Catalog.Format(msgs.locale, "appearanceGetMoreThemes", nil)
+}
+
+// AppearanceHapticsAbout says "Play subtle vibration feedback when tapping tabs, playback controls, likes and wheels."
+// in the language the app shows.
+func AppearanceHapticsAbout() string { return In(i18n.Locale()).AppearanceHapticsAbout() }
+
+// AppearanceHapticsAbout says "Play subtle vibration feedback when tapping tabs, playback controls, likes and wheels."
+// in the language of msgs.
+func (msgs Messages) AppearanceHapticsAbout() string {
+	return Catalog.Format(msgs.locale, "appearanceHapticsAbout", nil)
+}
+
+// AppearanceHapticsTitle says "Haptic feedback"
+// in the language the app shows.
+func AppearanceHapticsTitle() string { return In(i18n.Locale()).AppearanceHapticsTitle() }
+
+// AppearanceHapticsTitle says "Haptic feedback"
+// in the language of msgs.
+func (msgs Messages) AppearanceHapticsTitle() string {
+	return Catalog.Format(msgs.locale, "appearanceHapticsTitle", nil)
 }
 
 // AppearanceIconsOnlySidebar says "Icons only in the sidebar"
@@ -14426,6 +14436,38 @@ func (msgs Messages) NeteaseNoLiked() string {
 	return Catalog.Format(msgs.locale, "neteaseNoLiked", nil)
 }
 
+// NeteaseSyncLikedDone says "Synced {count, plural, one {# song} other {# songs}} from {title} to Liked."
+// in the language the app shows.
+func NeteaseSyncLikedDone(count int, title string) string {
+	return In(i18n.Locale()).NeteaseSyncLikedDone(count, title)
+}
+
+// NeteaseSyncLikedDone says "Synced {count, plural, one {# song} other {# songs}} from {title} to Liked."
+// in the language of msgs.
+func (msgs Messages) NeteaseSyncLikedDone(count int, title string) string {
+	return Catalog.Format(msgs.locale, "neteaseSyncLikedDone", map[string]any{"count": count, "title": title})
+}
+
+// NeteaseSyncLikedNone says "All songs in {title} are already in Liked."
+// in the language the app shows.
+func NeteaseSyncLikedNone(title string) string { return In(i18n.Locale()).NeteaseSyncLikedNone(title) }
+
+// NeteaseSyncLikedNone says "All songs in {title} are already in Liked."
+// in the language of msgs.
+func (msgs Messages) NeteaseSyncLikedNone(title string) string {
+	return Catalog.Format(msgs.locale, "neteaseSyncLikedNone", map[string]any{"title": title})
+}
+
+// NeteaseSyncToLiked says "Sync to Liked"
+// in the language the app shows.
+func NeteaseSyncToLiked() string { return In(i18n.Locale()).NeteaseSyncToLiked() }
+
+// NeteaseSyncToLiked says "Sync to Liked"
+// in the language of msgs.
+func (msgs Messages) NeteaseSyncToLiked() string {
+	return Catalog.Format(msgs.locale, "neteaseSyncToLiked", nil)
+}
+
 // NotchDescription says "While a track is loaded, the black around the camera shows its cover, and bars that move with the music. Click it for…"
 // in the language the app shows.
 func NotchDescription() string { return In(i18n.Locale()).NotchDescription() }
@@ -15516,24 +15558,6 @@ func PhoneMusicSettingsGroup() string { return In(i18n.Locale()).PhoneMusicSetti
 // computer.
 func (msgs Messages) PhoneMusicSettingsGroup() string {
 	return Catalog.Format(msgs.locale, "phoneMusicSettingsGroup", nil)
-}
-
-// PhoneTabMore says "More"
-// in the language the app shows.
-//
-// On a phone, the last tab of the bar at the foot of the window, and the
-// title of its page, which lists the pages the bar has no room for:
-// Explore, Podcasts, Stats, Marketplace and Settings.
-func PhoneTabMore() string { return In(i18n.Locale()).PhoneTabMore() }
-
-// PhoneTabMore says "More"
-// in the language of msgs.
-//
-// On a phone, the last tab of the bar at the foot of the window, and the
-// title of its page, which lists the pages the bar has no room for:
-// Explore, Podcasts, Stats, Marketplace and Settings.
-func (msgs Messages) PhoneTabMore() string {
-	return Catalog.Format(msgs.locale, "phoneTabMore", nil)
 }
 
 // PlaybackActiveDevice says "The active device"

@@ -220,6 +220,42 @@ func TestFollowArtistFromTile(t *testing.T) {
 	}
 }
 
+// TestFollowNetEaseArtistWhenSignedIn follows a NetEase Cloud Music artist in
+// Mixyun's own library even while signed in to NetEase, rather than failing
+// with "artists of netease cannot be followed".
+func TestFollowNetEaseArtistWhenSignedIn(t *testing.T) {
+	s := newTestShell(t)
+	s.loads["accounts"] = &loaded[app.AccountsStatus]{done: true, value: app.AccountsStatus{
+		NetEase: app.NetEaseAccount{SignedIn: true},
+	}}
+	artist := media.Artist{
+		ID:        "ne:6452",
+		Source:    media.SourceNetEase,
+		Name:      "ChiliChill",
+		TopTracks: []media.Track{{ID: "ne:1", Source: media.SourceNetEase, Title: "Song", Artists: []media.Ref{{ID: "ne:6452", Name: "ChiliChill"}}}},
+		Albums:    []media.Album{},
+		Singles:   []media.Album{},
+		Related:   []media.Ref{},
+	}
+	s.loads["artist:"+artist.ID] = &loaded[media.Artist]{done: true, value: artist}
+	tt := tester(t, s)
+	show(s, tt, "/artist/"+artist.ID)
+	click(t, s, tt, "follow")
+	s.drain()
+	tt.Frame()
+	if !s.svc.Collection.FollowsArtist(artist.ID) || !headSays(tt, "following") {
+		t.Fatalf("following NetEase artist while signed in failed: follows=%v notes=%v texts=%q",
+			s.svc.Collection.FollowsArtist(artist.ID), s.notes, tt.Texts())
+	}
+	click(t, s, tt, "following")
+	s.drain()
+	tt.Frame()
+	if s.svc.Collection.FollowsArtist(artist.ID) || !headSays(tt, "follow") {
+		t.Fatalf("unfollowing NetEase artist failed: follows=%v texts=%q",
+			s.svc.Collection.FollowsArtist(artist.ID), tt.Texts())
+	}
+}
+
 // TestNewReleasesShelf shows the new releases of the artists followed on
 // Home, those of the service the pivot chooses, and in Library › Artists,
 // each with the day it came out or its year; before this run's look, as

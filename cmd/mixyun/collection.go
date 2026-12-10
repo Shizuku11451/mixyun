@@ -36,6 +36,10 @@ type headProps struct {
 	keptLabel string
 	onKeep    func(on bool)
 	keeping   bool
+	// action is an extra button beside Play and Shuffle, such as syncing a
+	// NetEase playlist into Mixyun's Liked songs.
+	actionLabel string
+	action      func()
 	// download downloads the collection, if set.
 	download *downloadHead
 	menu     func(m *ui.Menu)
@@ -131,6 +135,9 @@ func (s *shell) collectionHead(c *ui.Context, h headProps) {
 					if s.button(c, "head-keep", label, *h.keep).Disabled(h.keeping).Clicked() {
 						h.onKeep(!*h.keep)
 					}
+				}
+				if h.action != nil && s.button(c, "head-action", h.actionLabel, false).Clicked() {
+					h.action()
 				}
 				if h.download != nil && s.anyDownloadable(h.download.tracks) {
 					s.downloadButton(c, h.download)
@@ -266,7 +273,7 @@ func (s *shell) albumPage(c *ui.Context, page string) {
 			download: d,
 			menu:     s.withDownload(s.withShare(s.collectionMenu(a.Title, a.Tracks, a.URL, a.Source, ""), albumShare(a)), d),
 		}
-		if s.signedIn(a.Source) {
+		if sourceSyncsLibrary(a.Source) && s.signedIn(a.Source) {
 			h.keep, h.keepLabel, h.keptLabel, h.keeping = &res.value.Saved, locales.LibrarySave(), locales.LibrarySaved(), s.keeping[key]
 			h.onKeep = func(on bool) {
 				s.keep(key, string(a.Source)+":albums", a.Title, &res.value.Saved, on, func(ctx context.Context) error {
@@ -351,13 +358,29 @@ func (s *shell) playlistPage(c *ui.Context, id string) {
 				s.deleteYouTubeItem(m, p)
 			}
 		}
+		var syncLiked func()
+		if !local && p.Source == media.SourceNetEase && len(tracks) > 0 {
+			syncLiked = func() {
+				s.whenRead(r, "sync-liked", func(t []media.Track) { s.syncTracksToLiked(t, p.Title) })
+			}
+			base := menu
+			menu = func(m *ui.Menu) {
+				base(m)
+				if m.Item(locales.NeteaseSyncToLiked()).Chosen() {
+					syncLiked()
+				}
+			}
+		}
 		h := headProps{title: p.Title, art: p.Artwork, source: p.Source, facts: facts, description: p.Description, download: d, menu: menu}
+		if syncLiked != nil {
+			h.actionLabel, h.action = locales.NeteaseSyncToLiked(), syncLiked
+		}
 		h.moving = local
 		if len(tracks) > 0 {
 			h.play = func() { s.whenRead(r, "plays", func(t []media.Track) { s.p.PlayAll(t, false) }) }
 			h.shuffle = func() { s.whenRead(r, "shuffles", s.shuffled) }
 		}
-		if !local && !p.Editable && s.signedIn(p.Source) {
+		if !local && !p.Editable && sourceSyncsLibrary(p.Source) && s.signedIn(p.Source) {
 			h.keep, h.keepLabel, h.keptLabel, h.keeping = &res.value.Saved, locales.LibrarySave(), locales.LibrarySaved(), s.keeping[key]
 			h.onKeep = func(on bool) {
 				s.keep(key, string(p.Source)+":playlists", p.Title, &res.value.Saved, on, func(ctx context.Context) error {

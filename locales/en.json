@@ -313,7 +313,6 @@
   "appearanceColourFileSetsColours": "Your colour file sets the colours. The theme sets the type, corners and effects.",
   "appearanceDarkModeEnd": "Dark mode ends",
   "appearanceDarkModeStart": "Dark mode starts",
-  "appearanceDarkModeTimeFormat": "Enter a 24-hour time, such as 07:30.",
   "appearanceDensity": "Density",
   "appearanceDensityComfortable": "comfortable",
   "appearanceDensityCompact": "compact",
@@ -327,6 +326,8 @@
   "appearanceFrostedGlassAbout": "Blurs the page under the bottom tabs, the player bar and the cover buttons in the now playing sheet. May use more battery.",
   "appearanceFrostedGlassTitle": "Frosted glass",
   "appearanceGetMoreThemes": "get more themes",
+  "appearanceHapticsAbout": "Play subtle vibration feedback when tapping tabs, playback controls, likes and wheels.",
+  "appearanceHapticsTitle": "Haptic feedback",
   "appearanceIconsOnlySidebar": "Icons only in the sidebar",
   "appearanceIconsOnlySidebarDescription": "The sidebar shows its pages as icons. It does in narrow windows too, until you unfold it there.",
   "appearanceInDarkMode": "In dark mode",
@@ -4082,6 +4083,26 @@
   "nativeCrashTitle": "mixmusic quit unexpectedly",
   "neteaseLiked": "Liked on NetEase Cloud Music",
   "neteaseNoLiked": "No liked songs on NetEase Cloud Music.",
+  "neteaseSyncLikedDone": "Synced {count, plural, one {# song} other {# songs}} from {title} to Liked.",
+  "@neteaseSyncLikedDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "neteaseSyncLikedNone": "All songs in {title} are already in Liked.",
+  "@neteaseSyncLikedNone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "neteaseSyncToLiked": "Sync to Liked",
   "notchDescription": "While a track is loaded, the black around the camera shows its cover, and bars that move with the music. Click it for the player and the lyrics, over any app and on every Space.",
   "notchPanelClosePlayer": "Close the player",
   "notchPanelInstrumental": "This track is instrumental.",
@@ -4351,10 +4372,6 @@
   "phoneMusicSettingsGroup": "Music on this device",
   "@phoneMusicSettingsGroup": {
     "description": "Title of the group of Settings › Storage, on a phone or a tablet, for the songs in the device's own folder, as computerSettingsGroup is on a computer."
-  },
-  "phoneTabMore": "More",
-  "@phoneTabMore": {
-    "description": "On a phone, the last tab of the bar at the foot of the window, and the title of its page, which lists the pages the bar has no room for: Explore, Podcasts, Stats, Marketplace and Settings."
   },
   "playbackActiveDevice": "The active device",
   "playbackAutoplay": "Autoplay",

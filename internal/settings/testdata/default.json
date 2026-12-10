@@ -20,6 +20,7 @@
   "coverBackdrop": true,
   "coverBackdropVeil": 0.55,
   "frostedGlass": false,
+  "haptics": true,
   "performanceLog": false,
   "panel": "queue",
   "lyricsPlain": false,

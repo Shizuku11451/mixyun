@@ -148,6 +148,40 @@ func (l *Library) SetLiked(t media.Track, liked bool) error {
 	return err
 }
 
+// LikeAll adds every track of tracks that is not yet liked to Liked in one
+// update, preserving tracks' order ahead of existing liked songs, and takes
+// back any dislikes on them. It returns how many tracks were added.
+func (l *Library) LikeAll(tracks []media.Track) (added int, err error) {
+	err = l.file.Update(func(d *Data) error {
+		have := make(map[string]bool, len(d.Liked))
+		for _, x := range d.Liked {
+			have[x.ID] = true
+		}
+		var fresh []media.Track
+		freshIDs := map[string]bool{}
+		for _, t := range tracks {
+			if t.ID == "" || have[t.ID] || freshIDs[t.ID] {
+				continue
+			}
+			freshIDs[t.ID] = true
+			fresh = append(fresh, t)
+		}
+		if len(fresh) == 0 {
+			return nil
+		}
+		added = len(fresh)
+		d.Liked = append(fresh, d.Liked...)
+		if len(d.Disliked) > 0 {
+			d.Disliked = slices.DeleteFunc(d.Disliked, func(x media.Track) bool { return freshIDs[x.ID] })
+		}
+		return nil
+	})
+	if added > 0 {
+		l.indexDisliked()
+	}
+	return added, err
+}
+
 // Disliked returns the disliked tracks, the last disliked first.
 func (l *Library) Disliked() []media.Track {
 	return orEmpty(l.file.Get().Disliked)

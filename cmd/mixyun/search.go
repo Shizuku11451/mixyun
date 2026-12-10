@@ -288,7 +288,7 @@ func (s *shell) searchFilters(c *ui.Context, q string, scopes []int, pivots []st
 			if s.searchPivot == 0 {
 				label = locales.SearchAllResults()
 			}
-			s.phoneMenuButton(c, "search-type", label, label).Menu(func(m *ui.Menu) {
+			s.phoneMenuButton(c, "search-type", label, label, func(m *ui.Menu) {
 				for i, name := range pivots {
 					if i == 0 {
 						name = locales.SearchAllResults()
@@ -304,7 +304,7 @@ func (s *shell) searchFilters(c *ui.Context, q string, scopes []int, pivots []st
 			if s.phone.on {
 				all[allScope] = locales.SearchAllServices()
 				label := all[s.searchScope]
-				s.phoneMenuButton(c, "search-source", label, locales.SearchServices()+" · "+label).Menu(func(m *ui.Menu) {
+				s.phoneMenuButton(c, "search-source", label, locales.SearchServices()+" · "+label, func(m *ui.Menu) {
 					for _, scope := range scopes {
 						if m.Item(all[scope]).Checked(scope == s.searchScope).Chosen() {
 							s.searchScope = scope

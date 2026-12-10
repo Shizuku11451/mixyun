@@ -1,6 +1,8 @@
 package main
 
 import (
+	"image"
+	"os"
 	"testing"
 	"time"
 
@@ -321,5 +323,89 @@ func TestPhoneLyricsRank(t *testing.T) {
 	tt.Advance(time.Second)
 	if w, was := width(box(11)), width(box(10)); !near(w, 1) || !near(was, restScale) {
 		t.Errorf("at line 11, lines 10 and 11 are drawn at %v and %v of their size, want %v and 1", was, w, restScale)
+	}
+}
+
+// TestPhoneLyricsBlur blurs inactive synced lyric lines in the phone's now
+// playing sheet while following the song, and clears the blur once the user
+// scrolls to read.
+func TestPhoneLyricsBlur(t *testing.T) {
+	s, tt, _ := sheetLyricsAt(t, 20)
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, s, tt, dir, "phone-sheet-lyrics")
+	}
+	far, ok := tt.Find("Line number 14")
+	if !ok {
+		t.Fatalf("no line 14: %q", tt.Texts())
+	}
+	blurred := tt.Image()
+	// Scrolling manually enters reading mode, clearing the blur so lines are crisp.
+	tt.Scroll(far.X+far.W/2, far.Y+far.H/2, 0, 1)
+	tt.Advance(time.Second)
+	crisp := tt.Image()
+	far2, ok := tt.Find("Line number 14")
+	if !ok {
+		t.Fatalf("no line 14 after scroll: %q", tt.Texts())
+	}
+	// Compare peak contrast inside line 14: the blurred image spreads ink out
+	// so its peak pixel luminance deviates less from background than crisp.
+	bg := crisp.RGBAAt(4, int(far2.Y)+4)
+	peak := func(img *image.RGBA, r ui.Rect) int {
+		best := 0
+		for y := int(r.Y); y < int(r.Y+r.H); y++ {
+			for x := int(r.X) + 20; x < int(r.X)+160; x++ {
+				p := img.RGBAAt(x, y)
+				d := absInt(int(p.R)-int(bg.R)) + absInt(int(p.G)-int(bg.G)) + absInt(int(p.B)-int(bg.B))
+				if d > best {
+					best = d
+				}
+			}
+		}
+		return best
+	}
+	if pb, pc := peak(blurred, far), peak(crisp, far2); pb >= pc {
+		t.Errorf("line 14 was not blurred while following (peak contrast blurred=%d, crisp=%d)", pb, pc)
+	}
+}
+
+func absInt(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+// TestPhoneLyricsSheetSwipe verifies that a moderate horizontal swipe on the
+// lyrics sheet crosses cleanly without marking lyrics as user-scrolled, and
+// consecutive swipes mid-transition continue on to the next page.
+func TestPhoneLyricsSheetSwipe(t *testing.T) {
+	s, tt, _ := sheetLyricsAt(t, 20)
+	// A moderate ~35% swipe left crosses cleanly from Lyrics to Up next.
+	fingerSwipe(tt, 280, 500, 140, 500)
+	if s.phone.pages.Page != sheetQueue {
+		t.Fatalf("35%% swipe left from lyrics landed on page %d, want queue (%d)", s.phone.pages.Page, sheetQueue)
+	}
+	if readingLyrics(&s.lyricsView.sheet) {
+		t.Errorf("horizontal pager swipe on lyrics falsely triggered reading mode")
+	}
+	// Two consecutive swipes right without waiting for the first spring to stop
+	// cross from Up next -> Lyrics -> Now playing without stalling on Lyrics.
+	quickSwipe := func(x0, x1 float32) {
+		tt.FingerDown(x0, 500)
+		for i := float32(1); i <= 6; i++ {
+			tt.FingerMove(x0+(x1-x0)*i/6, 500)
+			tt.Advance(16 * time.Millisecond)
+		}
+		tt.FingerUp(x1, 500)
+		tt.Advance(48 * time.Millisecond)
+	}
+	quickSwipe(120, 280)
+	if s.phone.pages.Page != sheetLyrics {
+		t.Fatalf("first quick swipe right landed on page %d, want lyrics (%d)", s.phone.pages.Page, sheetLyrics)
+	}
+	quickSwipe(120, 280)
+	settle(tt)
+	if s.phone.pages.Page != sheetPlaying {
+		t.Fatalf("second quick swipe right mid-transition landed on page %d, want playing (%d)", s.phone.pages.Page, sheetPlaying)
 	}
 }

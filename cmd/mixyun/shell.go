@@ -36,6 +36,11 @@ func (s *shell) view(c *ui.Context) {
 	s.keepSpotifyPlaylists()
 	s.keepYouTubeSongs()
 	c.SetTheme(&s.lk.theme)
+	if onPhone {
+		c.SetMenuPresentation(ui.PopoverMenus)
+	} else {
+		c.SetMenuPresentation(ui.SystemMenus)
+	}
 	s.toasts(c)
 	s.fileToast(c)
 	s.runShortcuts(c)
@@ -200,8 +205,11 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 		r.Title(locales.StatsTitle())
 		s.statsPage(c)
 	case r.Match(morePath):
-		r.Title(locales.PhoneTabMore())
-		s.morePage(c)
+		if s.router.Path() == morePath {
+			s.router.Replace("/settings")
+		}
+		r.Title(locales.SettingsTitle())
+		s.settingsPage(c, "", r.Query("q"))
 	case r.Match("/plugin/{plugin}/{page}"):
 		s.pluginPage(c, "/plugin/"+r.Param("plugin")+"/"+r.Param("page"))
 		s.titleByHead(r)

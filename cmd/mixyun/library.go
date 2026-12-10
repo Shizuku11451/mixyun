@@ -149,7 +149,7 @@ func (s *shell) libraryPage(c *ui.Context, tab string) {
 // phoneLibraryIndex shows the library's sections as tiles two across, in
 // groups: each its icon, bare as the rail's, over its name.
 func (s *shell) phoneLibraryIndex(c *ui.Context, ids []string) {
-	s.phoneLibraryHeading(c, locales.RailLibrary())
+	s.pageHeader(c, locales.RailLibrary(), nil, nil)
 	k := &s.lk
 	for _, group := range phoneLibraryGroups {
 		var visible []string
