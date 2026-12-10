@@ -92,6 +92,7 @@ func (s *shell) lyricPreview(c *ui.Context) {
 	n := len(lines)
 	active := int(pos / previewLineFor)
 	state := &player.State{Playing: true, Position: pos, Speed: 1}
+	ball := s.lyricsBallOn()
 	box.Children(func() {
 		ui.Column(c).Height(previewHeight).Justify(ui.Center).Padding(0, 14).Children(func() {
 			for d := -1; d <= 1; d++ {
@@ -106,18 +107,22 @@ func (s *shell) lyricPreview(c *ui.Context) {
 				}
 				v := stageLineView{
 					style: style, scale: previewScale, text: lines[line%n], key: "preview-" + strconv.Itoa(line%n),
-					opacity: style.opacity(dist), blur: style.blurAt(dist), state: state, ball: s.set.LyricsBall,
+					opacity: style.opacity(dist), blur: style.blurAt(dist), state: state, ball: ball,
 				}
 				if d == 0 {
 					v.words, v.active = previewWordsOf(line), true
-					v.rig, v.line, v.motion = &ls.previewBall, line, s.set.LyricsBallMotion
-					next := previewWordsOf(line + 1)
-					v.next = ballNext{ok: true, text: lines[(line+1)%n], word: next[0]}
+					if ball {
+						v.rig, v.line, v.motion = &ls.previewBall, line, s.set.LyricsBallMotion
+						next := previewWordsOf(line + 1)
+						v.next = ballNext{ok: true, text: lines[(line+1)%n], word: next[0]}
+					}
 				}
 				s.stageLineView(c, v)
 			}
 		})
-		// The ball flies over the lines, inside the preview.
-		ballOverlay(c, &ls.previewBall)
+		if ball {
+			// The ball flies over the lines, inside the preview.
+			ballOverlay(c, &ls.previewBall)
+		}
 	})
 }

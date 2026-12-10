@@ -472,7 +472,7 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	}
 	// The ball, and the room each line keeps for it, are for synced lyrics with
 	// words timed: the others have no ball to keep room for.
-	ball := o.stage != nil && s.set.LyricsBall && synced && slices.ContainsFunc(ly.Lines, func(l lyrics.Line) bool { return len(l.Words) > 0 })
+	ball := o.stage != nil && s.lyricsBallOn() && synced && slices.ContainsFunc(ly.Lines, func(l lyrics.Line) bool { return len(l.Words) > 0 })
 	n := len(ly.Lines) + 1
 	list := ui.List(c.Key("lyrics-"+where+"-"+t.ID), &view.list, n, func(i int) {
 		if i == len(ly.Lines) {

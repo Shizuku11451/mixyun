@@ -41,7 +41,11 @@ func (s *shell) lyricStyleSettings(c *ui.Context) {
 			s.set.LyricsStyle = settings.LyricStyles[style]
 			s.save()
 		}
-		s.found(c, locales.LyricStyleSettingsPreview(), locales.LyricStyleSettingsPreviewDesc(), func() { s.lyricPreview(c) })
+		previewDesc := locales.LyricStyleSettingsPreviewDesc()
+		if onPhone {
+			previewDesc = locales.LyricsFullScreen()
+		}
+		s.found(c, locales.LyricStyleSettingsPreview(), previewDesc, func() { s.lyricPreview(c) })
 		s.row(c, locales.LyricStyleSettingsSize(), locales.LyricStyleSettingsSizePercent(int(s.set.LyricsSize*100+0.5)), func() {
 			// The slider goes by whole percents: stepping from 0.6 to 1.8 by 0.1
 			// reaches 1.8000000000000003, past its end, which it steps back from.
@@ -51,29 +55,31 @@ func (s *shell) lyricStyleSettings(c *ui.Context) {
 				s.save()
 			}
 		}, "font")
-		s.row(c, locales.LyricStyleSettingsBall(), locales.LyricStyleSettingsBallDesc(), func() {
-			if s.switchOf(c.Key("lyric-ball"), &s.set.LyricsBall).Label(locales.LyricStyleSettingsBallShow()).Changed() {
-				s.save()
-			}
-		}, "karaoke")
-		if s.set.LyricsBall {
-			// How the ball goes from a line to the next: one motion, or a
-			// different one for each line.
-			labels, chosen := make([]string, len(ballMotions)), ""
-			for i, m := range ballMotions {
-				labels[i] = m.name()
-				if m.id == s.set.LyricsBallMotion {
-					chosen = m.name()
+		if !onPhone {
+			s.row(c, locales.LyricStyleSettingsBall(), locales.LyricStyleSettingsBallDesc(), func() {
+				if s.switchOf(c.Key("lyric-ball"), &s.set.LyricsBall).Label(locales.LyricStyleSettingsBallShow()).Changed() {
+					s.save()
 				}
-			}
-			s.row(c, locales.LyricStyleSettingsBallMotion(), ballMotionOf(s.set.LyricsBallMotion).about(), func() {
-				if s.selectOf(c.Key("lyric-ball-motion"), &chosen, labels).Width(200).Label(locales.LyricStyleSettingsBallMotionLabel()).Changed() {
-					if i := slices.Index(labels, chosen); i >= 0 {
-						s.set.LyricsBallMotion = ballMotions[i].id
-						s.save()
+			}, "karaoke")
+			if s.set.LyricsBall {
+				// How the ball goes from a line to the next: one motion, or a
+				// different one for each line.
+				labels, chosen := make([]string, len(ballMotions)), ""
+				for i, m := range ballMotions {
+					labels[i] = m.name()
+					if m.id == s.set.LyricsBallMotion {
+						chosen = m.name()
 					}
 				}
-			}, "boomerang", "loop", "motion", "animation")
+				s.row(c, locales.LyricStyleSettingsBallMotion(), ballMotionOf(s.set.LyricsBallMotion).about(), func() {
+					if s.selectOf(c.Key("lyric-ball-motion"), &chosen, labels).Width(200).Label(locales.LyricStyleSettingsBallMotionLabel()).Changed() {
+						if i := slices.Index(labels, chosen); i >= 0 {
+							s.set.LyricsBallMotion = ballMotions[i].id
+							s.save()
+						}
+					}
+				}, "boomerang", "loop", "motion", "animation")
+			}
 		}
 		s.row(c, locales.LyricsFullScreen(), locales.LyricStyleSettingsStageDesc(), func() {
 			if s.button(c, "lyric-stage-show", locales.LyricStyleSettingsStageShow(), false).Clicked() {
