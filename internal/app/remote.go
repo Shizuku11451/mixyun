@@ -101,6 +101,9 @@ type remoteState struct {
 	// server runs while remote control is on, announced until unannounce.
 	server     *remote.Server
 	unannounce func()
+	// localServer listens on loopback for mixyun-tui using this computer's own
+	// identity, even when LAN remote control is off.
+	localServer *remote.Server
 	// code is the code this computer shows while another pairs with it.
 	code *RemoteCode
 	// The computers found, and when a look last ran.
@@ -450,14 +453,51 @@ func (a *App) stopRemote() {
 	}
 }
 
+// StartLocalRemote starts a loopback-only remote.Server authenticated with
+// this computer's own identity so mixyun-tui can attach as a remote control
+// without pairing or enabling LAN remote control.
+func (a *App) StartLocalRemote() (string, error) {
+	id, err := a.identity(true)
+	if err != nil {
+		return "", err
+	}
+	r := &a.remote
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.localServer != nil {
+		return "", nil
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", err
+	}
+	o := a.remoteOptions()
+	srv := &remote.Server{
+		Identity: id,
+		Name:     o.Name,
+		Host:     localRemoteHost{remoteHost: remoteHost{a}, self: id.Fingerprint()},
+		Timing:   o.Timing,
+	}
+	go func() {
+		if err := srv.Serve(ln); err != nil {
+			log.Printf("mixmusic: local remote control: %v", err)
+		}
+	}()
+	r.localServer = srv
+	return ln.Addr().String(), nil
+}
+
 // closeRemote stops remote control on both sides, as MixMusic quits.
 func (a *App) closeRemote() {
 	a.stopRemote()
 	r := &a.remote
 	r.mu.Lock()
-	ctl, p := r.control, r.pairing
-	r.control, r.pairing = nil, nil
+	ctl, p, localSrv := r.control, r.pairing, r.localServer
+	r.control, r.pairing, r.localServer = nil, nil, nil
 	r.mu.Unlock()
+	if localSrv != nil {
+		localSrv.Close()
+	}
 	if ctl != nil {
 		ctl.close()
 	}

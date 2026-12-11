@@ -322,6 +322,47 @@ jobs:
           path: release/*
           if-no-files-found: error
 
+  # Terminal client (cmd/mixyun-tui), shipped as its own standalone archive
+  # for Linux, macOS and Windows (pure Go, no MyGo/GTK/WebView).
+  tui:
+    needs: check
+    name: TUI (mixyun-tui)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Go's modules
+        run: bash .github/scripts/retry.sh 45 go mod download
+      - name: Build and archive mixyun-tui
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          mkdir -p tui-release
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            stage="$(mktemp -d)"
+            bin="mixyun-tui"
+            [ "$os" = "windows" ] && bin="mixyun-tui.exe"
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$stage/$bin" ./cmd/mixyun-tui
+            if [ "$os" = "windows" ]; then
+              (cd "$stage" && zip -q "$GITHUB_WORKSPACE/tui-release/mixyun-tui-$v-$os-$arch.zip" "$bin")
+            else
+              tar -C "$stage" -czf "tui-release/mixyun-tui-$v-$os-$arch.tar.gz" "$bin"
+            fi
+            rm -rf "$stage"
+          done
+          ls -lh tui-release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TUI
+          path: tui-release/*
+          if-no-files-found: error
+
   # The Android app, as four APKs for phones and tablets (#1012): one of
   # every ABI, for whoever doesn't know their chip, and one of each ABI,
   # smaller, as Android names them: arm64-v8a, armeabi-v7a and x86_64.
@@ -513,8 +554,8 @@ jobs:
   # whose job failed: an outage of Flathub, or of a library's source, then
   # holds back no other download. Run the failed jobs again to add it.
   release:
-    needs: [build, flatpak, android]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [build, tui, flatpak, android]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.tui.result == 'success' }}
     name: Publish the release
     runs-on: ubuntu-latest
     steps:

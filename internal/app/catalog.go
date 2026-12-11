@@ -1,22 +1,21 @@
 package app
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log"
-	"math"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/fzn0x/mixmusic/internal/core/catalog"
+	"github.com/fzn0x/mixmusic/internal/core/lyricssources"
 	"github.com/fzn0x/mixmusic/internal/localfiles"
 	"github.com/fzn0x/mixmusic/internal/match"
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/internal/player"
-	"github.com/fzn0x/mixmusic/internal/settings"
 	"github.com/fzn0x/mixmusic/internal/spotify"
 	"github.com/fzn0x/mixmusic/internal/youtube"
 	"github.com/fzn0x/mixmusic/lyrics"
@@ -40,7 +39,7 @@ type SearchResponse struct {
 }
 
 func emptyResults() media.SearchResults {
-	return media.SearchResults{Tracks: []media.Track{}, Videos: []media.Track{}, Albums: []media.Album{}, Artists: []media.Artist{}, Playlists: []media.Playlist{}}
+	return catalog.EmptyResults()
 }
 
 // Search searches NetEase Cloud Music, and Spotify when the user signed in, and
@@ -57,45 +56,22 @@ func (c *Catalog) Search(ctx context.Context, query string) (SearchResponse, err
 // the user signed in: an AI assistant's searches aren't the user's own. It
 // fails only when every service searched did.
 func (c *Catalog) search(ctx context.Context, query string) (SearchResponse, error) {
-	query = strings.TrimSpace(query)
-	res := SearchResponse{YouTube: emptyResults(), NetEase: emptyResults(), Spotify: emptyResults(), SpotifySignedIn: c.a.spotify.SignedIn(), Errors: []string{}}
-	if query == "" {
-		return res, nil
-	}
-	var (
-		wg                  sync.WaitGroup
-		neErr, ytErr, spErr error
-	)
-	// The services the user turned off aren't asked.
-	set := c.a.settings.Get()
-	ne, yt := set.SourceOn(settings.SourceNetEase), set.SourceOn(settings.SourceYouTubeMusic)
-	sp := res.SpotifySignedIn && set.SourceOn(settings.SourceSpotify)
-	if ne {
-		wg.Go(func() { res.NetEase, neErr = c.a.netease.Search(ctx, query) })
-	}
-	if yt {
-		wg.Go(func() { res.YouTube, ytErr = c.a.youtube.SearchAll(ctx, query) })
-	}
-	if sp {
-		wg.Go(func() { res.Spotify, spErr = c.a.spotify.Search(ctx, query, c.a.spotifyUserID(ctx)) })
-	}
-	wg.Wait()
-	if neErr != nil {
-		res.NetEase = emptyResults()
-		res.Errors = append(res.Errors, neErr.Error())
-	}
-	if ytErr != nil {
-		res.YouTube = emptyResults()
-		res.Errors = append(res.Errors, ytErr.Error())
-	}
-	if spErr != nil {
-		res.Spotify = emptyResults()
-		res.Errors = append(res.Errors, spErr.Error())
-	}
-	if err := cmp.Or(neErr, ytErr, spErr); err != nil && (neErr != nil || !ne) && (ytErr != nil || !yt) && (spErr != nil || !sp) {
-		return res, err
-	}
-	return res, nil
+	coreRes, err := catalog.Search(ctx, query, catalog.SearchFuncs{
+		Settings:        c.a.settings.Get(),
+		SpotifySignedIn: c.a.spotify.SignedIn(),
+		NetEase:         c.a.netease.Search,
+		YouTube:         c.a.youtube.SearchAll,
+		Spotify: func(ctx context.Context, q string) (media.SearchResults, error) {
+			return c.a.spotify.Search(ctx, q, c.a.spotifyUserID(ctx))
+		},
+	})
+	return SearchResponse{
+		YouTube:         coreRes.YouTube,
+		NetEase:         coreRes.NetEase,
+		Spotify:         coreRes.Spotify,
+		SpotifySignedIn: coreRes.SpotifySignedIn,
+		Errors:          coreRes.Errors,
+	}, err
 }
 
 // SearchYouTube searches YouTube itself, not its music catalog: the videos
@@ -136,20 +112,7 @@ func (c *Catalog) Suggestions(ctx context.Context, input string) (media.Suggesti
 // mergeSuggestions takes the suggestions of each in turn, the first's
 // leading, keeping one of the searches that differ only in case.
 func mergeSuggestions(lists ...media.Suggestions) media.Suggestions {
-	var searches [][]string
-	var items [][]media.Item
-	for _, l := range lists {
-		searches, items = append(searches, l.Searches), append(items, l.Items)
-	}
-	out := media.Suggestions{Searches: []string{}, Items: interleave(math.MaxInt, items...)}
-	seen := map[string]bool{}
-	for _, v := range interleave(math.MaxInt, searches...) {
-		if k := strings.ToLower(strings.TrimSpace(v)); k != "" && !seen[k] {
-			seen[k] = true
-			out.Searches = append(out.Searches, v)
-		}
-	}
-	return out
+	return catalog.MergeSuggestions(lists...)
 }
 
 // SpotifyHome returns Spotify's shelves of the home page, made of the
@@ -597,14 +560,7 @@ func (c *Catalog) videoID(t media.Track) string {
 // lyricsQuery asks for a track: its title without what YouTube adds, as
 // "(Official Video)", and its first artist.
 func lyricsQuery(t media.Track) lyrics.Query {
-	q := lyrics.Query{Title: match.CleanTitle(t.Title), Duration: time.Duration(t.DurationMs) * time.Millisecond}
-	if len(t.Artists) > 0 {
-		q.Artist = t.Artists[0].Name
-	}
-	if t.Album != nil {
-		q.Album = t.Album.Name
-	}
-	return q
+	return lyricssources.Query(t)
 }
 
 // lyricsError is why a track's lyrics don't show, in the words the lyrics
@@ -709,25 +665,11 @@ func (c *Catalog) neteaseLyrics(ctx context.Context, track media.Track) (lyrics.
 		log.Printf("mixmusic: the lyrics of %s, on NetEase Cloud Music: %v", track.ID, err)
 		return lyrics.Lyrics{}, false
 	}
-	// Its placeholder LRC of an instrumental is no lyrics to show.
-	if found.PureMusic {
-		return lyrics.Lyrics{Instrumental: true, Lines: []lyrics.Line{}, Source: neteaseLyricsSource}, true
-	}
-	// Word by word when NetEase has them so, which light as they're sung.
-	lines := lyrics.ParseYRC(found.YRC)
-	if len(lines) < 2 {
-		lines = lyrics.ParseLRC(found.LRC)
-	}
-	if len(lines) < 2 {
-		return lyrics.Lyrics{}, false
-	}
-	l := lyrics.Lyrics{Synced: true, Lines: lines, Source: neteaseLyricsSource}
-	l.Language = lyrics.GuessLanguage(l.Lines)
-	return l, true
+	return lyricssources.ParseNetEase(found)
 }
 
 // neteaseLyricsSource names NetEase Cloud Music as the source of lyrics.
-const neteaseLyricsSource = "NetEase Cloud Music"
+const neteaseLyricsSource = lyricssources.NetEaseSource
 
 // neteaseTranslation returns NetEase Cloud Music's own translation of
 // its lyrics l of a track into Chinese, the one language it has them in,
@@ -747,23 +689,13 @@ func (c *Catalog) neteaseTranslation(ctx context.Context, track media.Track, l l
 	if err != nil {
 		return lyrics.Translation{}, false
 	}
-	// Those timed as the lines shown: as the lyrics word by word, or as
-	// the LRC, which start their lines a little apart.
-	meaning, roman := found.Translation, found.Roman
-	if len(l.Lines) > 0 && l.Lines[0].Words != nil {
-		meaning, roman = cmp.Or(found.YRCTranslation, meaning), cmp.Or(found.YRCRoman, roman)
-	}
-	meanings, romans := lyrics.AlignLRC(l.Lines, meaning), lyrics.AlignLRC(l.Lines, roman)
-	tr := lyrics.Translation{From: l.Language, To: to, Lines: make([]lyrics.TranslatedLine, len(l.Lines))}
+	tr, _ := lyricssources.AlignNetEaseTranslation(found, l, to)
 	some := false
-	for i, line := range l.Lines {
-		if meanings[i] != line.Text {
-			tr.Lines[i].Text = meanings[i]
+	for _, line := range tr.Lines {
+		if line.Text != "" {
+			some = true
+			break
 		}
-		if romans[i] != line.Text {
-			tr.Lines[i].Romanized = romans[i]
-		}
-		some = some || tr.Lines[i].Text != ""
 	}
 	return tr, some
 }

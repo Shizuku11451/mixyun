@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 
+	"github.com/fzn0x/mixmusic/internal/core/engine"
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/internal/netease"
 	"github.com/fzn0x/mixmusic/internal/settings"
@@ -26,12 +27,7 @@ const neteaseSecret = "netease-session"
 // says: lossless (FLAC) at best, of which NetEase gives the most the
 // account may have, 320 kbit/s MP3 to one who isn't a member; 128 kbit/s
 // MP3 to save data.
-func neteaseLevel(q stream.Quality) string {
-	if q == stream.QualitySaver {
-		return "standard"
-	}
-	return "lossless"
-}
+func neteaseLevel(q stream.Quality) string { return engine.NetEaseLevel(q) }
 
 // neteaseLevelNow is neteaseLevel, but when data saver comes only of the
 // metered connection (SaverOnMetered), as a phone's mobile data, NetEase
@@ -265,21 +261,7 @@ func (s *Accounts) NetEaseQRCheck(ctx context.Context, key string) (netease.QRSt
 // neteaseStream finds the audio of a song in quality, as the resolver
 // asks.
 func (a *App) neteaseStream(ctx context.Context, songID string, quality stream.Quality) (stream.Stream, error) {
-	level := a.neteaseLevelNow(quality)
-	au, err := a.netease.SongAudio(ctx, songID, level)
-	if errors.Is(err, netease.ErrUnavailable) && level == "lossless" {
-		// Unchecked that NetEase gives less to an account that may not
-		// have lossless: what it gave before is asked for then.
-		au, err = a.netease.SongAudio(ctx, songID, "exhigh")
-	}
-	if err != nil {
-		return stream.Stream{}, err
-	}
-	mime := "audio/mpeg"
-	if au.Type == "flac" {
-		mime = "audio/flac"
-	}
-	return stream.Stream{URL: au.URL, MimeType: mime, Size: au.Size, Bitrate: float64(au.Bitrate) / 1000, Expires: au.Expires}, nil
+	return engine.ResolveNetEaseStream(ctx, a.netease, songID, a.neteaseLevelNow(quality))
 }
 
 // neteaseSearcher is NetEase as the matcher searches it, in YouTube Music's
@@ -305,17 +287,7 @@ func (s neteaseSearcher) Search(ctx context.Context, query string, filter youtub
 // streamKey returns the key the proxy knows a track's audio by: a
 // video's ID, or a NetEase song's key.
 func streamKey(t media.Track) (string, error) {
-	source, native, err := media.ParseID(t.ID)
-	if err != nil {
-		return "", err
-	}
-	switch source {
-	case media.SourceNetEase:
-		return stream.NetEaseKey(native), nil
-	case media.SourceNavidrome:
-		return stream.NavidromeKey(native), nil
-	}
-	return native, nil
+	return engine.StreamKey(t)
 }
 
 // NetEasePlaylists returns the playlists the user made and saved on NetEase

@@ -117,6 +117,12 @@ jobs:
         run: go run ./tools/gotest ./...
         env:
           OPUS_TESTVECTORS: ${{ runner.os == 'Linux' && format('{0}/opus-vectors/opus_newvectors', runner.temp) || '' }}
+      - name: Build mixyun-tui
+        if: env.CHECKS == 'full'
+        shell: bash
+        run: |
+          go build -o "${RUNNER_TEMP}/mixyun-tui" ./cmd/mixyun-tui
+          go test ./cmd/mixyun-tui -run TestNoMyGoOrGUIDeps -count=1
       # The tests of the packages that read what changed: the website's
       # tools for site/ and the docs, internal/colorfile for docs/themes.md,
       # tools/changelog for its fragments.

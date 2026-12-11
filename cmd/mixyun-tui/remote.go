@@ -1,0 +1,329 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/fzn0x/mixmusic/internal/core/catalog"
+	"github.com/fzn0x/mixmusic/internal/core/lyricssources"
+	"github.com/fzn0x/mixmusic/internal/core/paths"
+	"github.com/fzn0x/mixmusic/internal/core/secrets"
+	"github.com/fzn0x/mixmusic/internal/media"
+	"github.com/fzn0x/mixmusic/internal/netease"
+	"github.com/fzn0x/mixmusic/internal/player"
+	"github.com/fzn0x/mixmusic/internal/remote"
+	"github.com/fzn0x/mixmusic/internal/romanize"
+	"github.com/fzn0x/mixmusic/internal/settings"
+	"github.com/fzn0x/mixmusic/internal/tui"
+	"github.com/fzn0x/mixmusic/lyrics"
+)
+
+type remoteKeyFile struct {
+	Seed []byte `json:"seed"`
+}
+
+// RemoteBackend implements tui.Backend as a lightweight remote controller of a
+// running Mixyun desktop instance over internal/remote using this computer's
+// own Ed25519 identity (no pairing step, no second player or library copy).
+type RemoteBackend struct {
+	dirs    paths.Dirs
+	set     settings.Settings
+	session *remote.Session
+
+	lyricsOnce   sync.Once
+	lrclib       *lyrics.Client
+	unison       *lyrics.Unison
+	betterLyrics *lyrics.BetterLyrics
+}
+
+// NewRemoteBackend connects to a running desktop Mixyun's local remote server
+// at addr using this computer's own identity from the shared credential store.
+func NewRemoteBackend(ctx context.Context, dirs paths.Dirs, addr string) (*RemoteBackend, error) {
+	id, err := loadLocalIdentity(dirs.Data)
+	if err != nil {
+		return nil, fmt.Errorf("loading local remote identity: %w", err)
+	}
+	host, _ := os.Hostname()
+	if host == "" {
+		host = "mixyun-tui"
+	}
+	dialer := remote.Dialer{
+		Identity: id,
+		Name:     host + " (TUI)",
+	}
+	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	sess, err := dialer.Connect(dialCtx, addr, id.Fingerprint())
+	if err != nil {
+		return nil, fmt.Errorf("connecting to desktop Mixyun at %s: %w", addr, err)
+	}
+
+	set := settings.Default()
+	if b, err := os.ReadFile(filepath.Join(dirs.Data, "settings.json")); err == nil {
+		if parsed, err := settings.Decode(b); err == nil {
+			set = parsed.Clean()
+		}
+	}
+
+	return &RemoteBackend{
+		dirs:    dirs,
+		set:     set,
+		session: sess,
+	}, nil
+}
+
+func loadLocalIdentity(dataDir string) (*remote.Identity, error) {
+	st := secrets.JSON[remoteKeyFile]{
+		Store: secrets.NewStore(dataDir, secrets.KeyRemote, "remote-key.json", "remote-key.dpapi"),
+	}
+	k, err := st.Load()
+	if err != nil {
+		return nil, err
+	}
+	return remote.IdentityOf(k.Seed)
+}
+
+func (r *RemoteBackend) Settings() settings.Settings { return r.set }
+
+func (r *RemoteBackend) Snapshot() tui.Snapshot {
+	st, at, ok := r.session.State()
+	snap := tui.Snapshot{
+		RemoteMode: true,
+		RemoteName: r.session.Name(),
+		CapturedAt: at,
+		Speed:      1,
+		Index:      -1,
+	}
+	if !ok {
+		if err := r.session.Err(); err != nil {
+			snap.Error = err.Error()
+		}
+		return snap
+	}
+	snap.Playing = st.Playing
+	snap.Loading = st.Loading
+	snap.Live = st.Live
+	snap.Position = time.Duration(st.PositionMs) * time.Millisecond
+	snap.Duration = time.Duration(st.DurationMs) * time.Millisecond
+	snap.Volume = st.Volume
+	snap.Muted = st.Muted
+	snap.Shuffle = st.Shuffle
+	snap.Repeat = player.Repeat(st.Repeat)
+
+	if st.Track != nil {
+		t := trackFromRemote(*st.Track)
+		snap.Track = &t
+		snap.Index = 0
+		snap.Queue = append(snap.Queue, tui.QueueItem{UID: st.Track.Entry, Track: t})
+	}
+	for _, nt := range st.Next {
+		snap.Queue = append(snap.Queue, tui.QueueItem{UID: nt.Entry, Track: trackFromRemote(nt)})
+	}
+	if err := r.session.Err(); err != nil {
+		snap.Error = err.Error()
+	}
+	return snap
+}
+
+func trackFromRemote(rt remote.Track) media.Track {
+	artists := make([]media.Ref, len(rt.Artists))
+	for i, name := range rt.Artists {
+		artists[i] = media.Ref{Name: name}
+	}
+	var album *media.Ref
+	if rt.Album != "" {
+		album = &media.Ref{Name: rt.Album}
+	}
+	id := rt.Entry
+	if id == "" {
+		id = rt.Title + ":" + rt.Album
+	}
+	return media.Track{
+		ID:      id,
+		Source:  media.Source(rt.Source),
+		Title:   rt.Title,
+		Artists: artists,
+		Album:   album,
+	}
+}
+
+func (r *RemoteBackend) Subscribe(fn func()) (cancel func()) {
+	unsub := r.session.Watch(fn)
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-r.session.Done():
+			fn()
+		case <-done:
+		}
+	}()
+	return func() {
+		close(done)
+		unsub()
+	}
+}
+
+func (r *RemoteBackend) Toggle() {
+	st, _, ok := r.session.State()
+	if ok && st.Playing {
+		_ = r.session.Do(remote.Command{Op: remote.OpPause})
+	} else {
+		_ = r.session.Do(remote.Command{Op: remote.OpPlay})
+	}
+}
+
+func (r *RemoteBackend) Next()     { _ = r.session.Do(remote.Command{Op: remote.OpNext}) }
+func (r *RemoteBackend) Previous() { _ = r.session.Do(remote.Command{Op: remote.OpPrevious}) }
+func (r *RemoteBackend) Seek(pos time.Duration) {
+	_ = r.session.Do(remote.Command{Op: remote.OpSeek, PositionMs: pos.Milliseconds()})
+}
+
+func (r *RemoteBackend) ChangeVolume(delta float64) {
+	st, _, _ := r.session.State()
+	v := min(max(st.Volume+delta, 0), 1)
+	_ = r.session.Do(remote.Command{Op: remote.OpVolume, Volume: v})
+}
+
+func (r *RemoteBackend) ToggleMute()    { _ = r.session.Do(remote.Command{Op: remote.OpMute}) }
+func (r *RemoteBackend) ToggleShuffle() { _ = r.session.Do(remote.Command{Op: remote.OpShuffle}) }
+func (r *RemoteBackend) CycleRepeat()   { _ = r.session.Do(remote.Command{Op: remote.OpRepeat}) }
+
+func (r *RemoteBackend) PlayEntry(uid string) {
+	_ = r.session.Do(remote.Command{Op: remote.OpPlayEntry, Entry: uid})
+}
+
+func (r *RemoteBackend) MoveEntry(uid, toUID string) {
+	_ = r.session.Do(remote.Command{Op: remote.OpMove, Entry: uid, To: toUID})
+}
+
+func (r *RemoteBackend) RemoveEntry(uid string) {
+	_ = r.session.Do(remote.Command{Op: remote.OpRemove, Entry: uid})
+}
+
+func (r *RemoteBackend) ClearUpcoming() {
+	_ = r.session.Do(remote.Command{Op: remote.OpClear})
+}
+
+func (r *RemoteBackend) PlayTracks([]media.Track, int) {}
+func (r *RemoteBackend) Enqueue(media.Track)           {}
+func (r *RemoteBackend) IsLiked(string) bool           { return false }
+func (r *RemoteBackend) ToggleLike(context.Context, media.Track) (bool, error) {
+	return false, errors.New("unsupported in remote mode")
+}
+func (r *RemoteBackend) LikedTracks() []media.Track        { return nil }
+func (r *RemoteBackend) MixyunPlaylists() []media.Playlist { return nil }
+func (r *RemoteBackend) ServicePlaylists(context.Context) ([]tui.ServicePlaylistGroup, error) {
+	return nil, nil
+}
+func (r *RemoteBackend) History() []media.Track { return nil }
+func (r *RemoteBackend) PlaylistTracks(context.Context, string) ([]media.Track, error) {
+	return nil, nil
+}
+func (r *RemoteBackend) AlbumTracks(context.Context, string) ([]media.Track, error) {
+	return nil, nil
+}
+func (r *RemoteBackend) ArtistTracks(context.Context, string) ([]media.Track, error) {
+	return nil, nil
+}
+func (r *RemoteBackend) Search(context.Context, string) (catalog.SearchResponse, error) {
+	return catalog.SearchResponse{}, nil
+}
+
+func (r *RemoteBackend) Lyrics(ctx context.Context, t media.Track) (tui.LyricsBundle, error) {
+	r.lyricsOnce.Do(func() {
+		ua := tuiUserAgent()
+		r.lrclib = lyrics.New(ua)
+		r.unison = lyrics.NewUnison(ua)
+		r.betterLyrics = lyrics.NewBetterLyrics(ua)
+	})
+	q := lyricssources.Query(t)
+	lookups := map[string]lyricssources.Lookup{
+		settings.LyricsBetterLyrics: func(ctx context.Context, _ media.Track, q lyrics.Query) (lyrics.Lyrics, error) {
+			if !r.betterLyrics.Asks(q) {
+				return lyrics.Lyrics{}, lyricssources.ErrNotAsked
+			}
+			return r.betterLyrics.Get(ctx, q)
+		},
+		settings.LyricsUnison: func(ctx context.Context, _ media.Track, q lyrics.Query) (lyrics.Lyrics, error) {
+			return r.unison.Get(ctx, q)
+		},
+		settings.LyricsLRCLIB: func(ctx context.Context, _ media.Track, q lyrics.Query) (lyrics.Lyrics, error) {
+			return r.lrclib.Get(ctx, q)
+		},
+	}
+	l, err := lyricssources.Ask(ctx, t, q, r.set.Lyrics, lookups)
+	if err != nil {
+		return tui.LyricsBundle{}, err
+	}
+	return buildLyricsBundle(ctx, l, r.set, r.unison, nil), nil
+}
+
+func (r *RemoteBackend) AccountStatuses(context.Context) []tui.AccountStatus { return nil }
+func (r *RemoteBackend) StartNetEaseQR(context.Context) (tui.QRLogin, error) {
+	return tui.QRLogin{}, errors.New("unsupported in remote mode")
+}
+func (r *RemoteBackend) CheckNetEaseQR(context.Context, string) (netease.QRStatus, string, error) {
+	return 0, "", errors.New("unsupported in remote mode")
+}
+
+func (r *RemoteBackend) Flush() error {
+	r.session.Close()
+	return nil
+}
+
+func buildLyricsBundle(ctx context.Context, l lyrics.Lyrics, set settings.Settings, unison *lyrics.Unison, neteaseTr *lyrics.Translation) tui.LyricsBundle {
+	b := tui.LyricsBundle{
+		Lyrics:   l,
+		OffsetMs: set.Lyrics.LyricsOffset,
+	}
+	lang := l.Language
+	if lang == "" {
+		lang = lyrics.GuessLanguage(l.Lines)
+	}
+	// Romanization according to settings.Lyrics.LyricsRomanize.
+	if how, ok := set.Lyrics.LyricsRomanize[lang]; ok && (how == settings.RomanizeUnder || how == settings.RomanizeOnly) {
+		b.RomanizeOnly = how == settings.RomanizeOnly
+		rom := make([]string, len(l.Lines))
+		for i, ln := range l.Lines {
+			if neteaseTr != nil && i < len(neteaseTr.Lines) && neteaseTr.Lines[i].Romanized != "" {
+				rom[i] = neteaseTr.Lines[i].Romanized
+			} else if r := romanize.Line(ln.Text, lang); r != "" {
+				rom[i] = r
+			}
+		}
+		b.Romanized = rom
+	}
+	// Translation according to settings.Lyrics.LyricsTranslate.
+	if slices.Contains(set.Lyrics.LyricsTranslate, lang) {
+		if neteaseTr != nil && len(neteaseTr.Lines) == len(l.Lines) {
+			tr := make([]string, len(l.Lines))
+			for i, tl := range neteaseTr.Lines {
+				tr[i] = tl.Text
+			}
+			b.Translations = tr
+		} else if unison != nil {
+			to := set.Translation.LyricsTranslateTo
+			if to == "" {
+				to = "en"
+			}
+			rawLines := make([]string, len(l.Lines))
+			for i, ln := range l.Lines {
+				rawLines[i] = ln.Text
+			}
+			if res, err := unison.Translate(ctx, rawLines, to, lang, ""); err == nil && len(res.Lines) == len(l.Lines) {
+				tr := make([]string, len(l.Lines))
+				for i, tl := range res.Lines {
+					tr[i] = tl.Text
+				}
+				b.Translations = tr
+			}
+		}
+	}
+	return b
+}

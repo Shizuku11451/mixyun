@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
+	"github.com/fzn0x/mixmusic/internal/core/engine"
 	"github.com/fzn0x/mixmusic/internal/listenbrainz"
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/internal/stream"
@@ -95,18 +95,7 @@ func (s *Accounts) NavidromeLogout(ctx context.Context) error {
 // ask the server to transcode (format, maxBitRate) when people want to
 // save data on it.
 func (a *App) navidromeStream(ctx context.Context, songID string) (stream.Stream, error) {
-	song, err := a.navidrome.Song(ctx, songID)
-	if err != nil {
-		return stream.Stream{}, err
-	}
-	u, err := a.navidrome.StreamURL(songID)
-	if err != nil {
-		return stream.Stream{}, err
-	}
-	// The address doesn't expire: a while keeps the resolver from asking
-	// the server again at each seek.
-	return stream.Stream{URL: u, MimeType: song.ContentType, Size: song.Size, Duration: time.Duration(song.Duration) * time.Second,
-		Bitrate: float64(song.BitRate), Expires: time.Now().Add(6 * time.Hour)}, nil
+	return engine.ResolveNavidromeStream(ctx, a.navidrome, songID)
 }
 
 // NavidromeAlbums returns the albums of the user's Navidrome library.
