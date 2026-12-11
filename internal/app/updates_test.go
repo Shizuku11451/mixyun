@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,7 +13,9 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/fzn0x/mixmusic/internal/store"
+	"github.com/fzn0x/mixmusic/locales"
 )
 
 func TestNewerVersion(t *testing.T) {
@@ -186,14 +189,15 @@ func TestLatestRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Release{
-		Version:  "0.3.0",
-		Newer:    true,
-		Date:     "2026-10-21T10:00:00Z",
-		Notes:    "Playlists of your own, and an About page that shows the newest version.",
-		Page:     "https://github.com/fzn0x/mixmusic/releases/tag/v0.3.0",
-		Download: "https://example.com/arm64.deb",
-		File:     "mixmusic-0.3.0-linux-arm64.deb",
-		manifest: "https://example.com/v0.3.0/update-arm64.json",
+		Version:     "0.3.0",
+		Newer:       true,
+		Date:        "2026-10-21T10:00:00Z",
+		Notes:       "Playlists of your own, and an About page that shows the newest version.",
+		Page:        "https://github.com/fzn0x/mixmusic/releases/tag/v0.3.0",
+		Download:    "https://example.com/arm64.deb",
+		File:        "mixmusic-0.3.0-linux-arm64.deb",
+		Installable: true,
+		manifest:    "https://example.com/v0.3.0/update-arm64.json",
 	}
 	if r != want {
 		t.Errorf("latestRelease = %+v, want %+v", r, want)
@@ -225,6 +229,15 @@ func TestLatestRelease(t *testing.T) {
 	}
 	if !r.Newer || r.Download != "" || r.File != "" {
 		t.Errorf("latestRelease of an Arm64 Flatpak, which has no bundle = %+v", r)
+	}
+
+	// A release without an update manifest for this architecture is not installable.
+	r, err = latestRelease(context.Background(), srv.Client(), srv.URL, "archive", "386", "0.2.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Installable || r.manifest != "" {
+		t.Errorf("latestRelease without a manifest = %+v, want Installable=false", r)
 	}
 }
 
@@ -303,7 +316,8 @@ func TestSummary(t *testing.T) {
 
 func TestDecideUpdate(t *testing.T) {
 	on := true
-	newer := Release{Version: "0.5.0", Newer: true}
+	newer := Release{Version: "0.5.0", Newer: true, Installable: true}
+	noManifest := Release{Version: "0.5.0", Newer: true}
 	for _, c := range []struct {
 		name       string
 		r          Release
@@ -312,10 +326,12 @@ func TestDecideUpdate(t *testing.T) {
 		canInstall bool
 		want       updateAction
 	}{
-		{"up to date", Release{Version: "0.4.0"}, updatePrefs{}, "", true, updateNothing},
+		{"up to date", Release{Version: "0.4.0", Installable: true}, updatePrefs{}, "", true, updateNothing},
 		{"asks", newer, updatePrefs{AutomaticChecks: &on}, "", true, updateOffer},
 		{"installs without asking", newer, updatePrefs{AutomaticDownloads: true}, "", true, updateInstall},
 		{"offers a copy that cannot install", newer, updatePrefs{AutomaticDownloads: true}, "", false, updateOffer},
+		{"offers when release has no update manifest", noManifest, updatePrefs{AutomaticDownloads: true}, "", true, updateOffer},
+		{"skipped without update manifest", noManifest, updatePrefs{AutomaticDownloads: true, SkippedVersion: "0.5.0"}, "", true, updateNothing},
 		{"installed already", newer, updatePrefs{}, "0.5.0", true, updateNothing},
 		{"newer than the one installed", newer, updatePrefs{}, "0.4.1", true, updateOffer},
 		{"skipped", newer, updatePrefs{SkippedVersion: "0.5.0"}, "", true, updateNothing},
@@ -324,6 +340,55 @@ func TestDecideUpdate(t *testing.T) {
 		if got := decideUpdate(c.r, c.p, c.installed, c.canInstall); got != c.want {
 			t.Errorf("%s: decideUpdate = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// TestCheckTaggedNoManifest turns a missing platform update manifest into
+// a plain localized error instead of exposing MyGo's raw 404 (#98).
+func TestCheckTaggedNoManifest(t *testing.T) {
+	noManifestBody := `{
+		"tag_name": "v0.9.0",
+		"html_url": "https://github.com/Shizuku11451/mixyun/releases/tag/v0.9.0",
+		"assets": [
+			{"name": "mixmusic-0.9.0-linux-amd64.tar.gz", "browser_download_url": "https://example.com/archive.tar.gz"}
+		]
+	}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(noManifestBody))
+	}))
+	defer srv.Close()
+
+	a := &App{}
+	raw404 := errors.New("mygo: checking for updates: GET https://github.com/Shizuku11451/mixyun/releases/latest/download/update-linux-amd64.json: 404 Not Found")
+	up, err := a.checkTaggedFrom(context.Background(), srv.Client(), srv.URL, raw404)
+	if !errors.Is(err, errNoUpdateManifest) {
+		t.Fatalf("checkTaggedFrom without manifest = %v, want errNoUpdateManifest", err)
+	}
+	prev := i18n.Locale()
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return prev }) })
+	for _, lang := range []string{"en", "zh-Hans"} {
+		i18n.SetLocaleFunc(func() string { return lang })
+		shown := updateCheckError(up, err)
+		if shown == nil || shown.Error() != locales.UpdatesNoManifest() {
+			t.Errorf("%s: updateCheckError = %v, want %q", lang, shown, locales.UpdatesNoManifest())
+		}
+		if strings.Contains(shown.Error(), "404") || strings.Contains(shown.Error(), "mygo:") {
+			t.Errorf("%s: updateCheckError leaks raw error: %q", lang, shown.Error())
+		}
+	}
+
+	// If the GitHub API fails (e.g. rate-limited), a 404 from MyGo still maps
+	// to errNoUpdateManifest, while other failures are kept.
+	rateLimited := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "rate limited", http.StatusForbidden)
+	}))
+	defer rateLimited.Close()
+	if _, err := a.checkTaggedFrom(context.Background(), rateLimited.Client(), rateLimited.URL, raw404); !errors.Is(err, errNoUpdateManifest) {
+		t.Errorf("rate-limited with raw 404 = %v, want errNoUpdateManifest", err)
+	}
+	raw504 := errors.New("mygo: checking for updates: GET https://example.com/update.json: 504 Gateway Timeout")
+	if _, err := a.checkTaggedFrom(context.Background(), rateLimited.Client(), rateLimited.URL, raw504); err != raw504 {
+		t.Errorf("rate-limited with raw 504 = %v, want raw504", err)
 	}
 }
 

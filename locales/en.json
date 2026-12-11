@@ -7174,6 +7174,10 @@
   },
   "updatesLooking": "Looking for a newer version…",
   "updatesNewest": "This is the newest version",
+  "updatesNoManifest": "This release has no automatic update for your system. Download the new version from the release page instead.",
+  "@updatesNoManifest": {
+    "description": "Shown when a copy that normally updates itself finds a newer release with no update manifest for this platform and no direct download file, or if installing it fails because the manifest is missing."
+  },
   "updatesOffers": " A new version offers its download.",
   "updatesOut": "Mixyun {version} is out",
   "@updatesOut": {
@@ -7231,6 +7235,15 @@
   "updatesReplaceFlathub": "Your software center, such as GNOME Software or KDE Discover, installs it from Flathub with your other updates, once Flathub has built it, or run flatpak update. Your library and settings stay.",
   "updatesReplaceFlatpak": "Open {file} with your software center, or run flatpak install ./{file}. Your library and settings stay.",
   "@updatesReplaceFlatpak": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesReplaceNoManifest": "This release has no automatic update for your system: download {file} to update. Your library and settings stay.",
+  "@updatesReplaceNoManifest": {
+    "description": "Shown when a copy that normally updates itself finds a newer release with no update manifest for this platform, offering the manual download {file} instead.",
     "placeholders": {
       "file": {
         "type": "String"

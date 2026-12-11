@@ -177,7 +177,7 @@ const enableMessage = "Plugins can control the player, change your library and r
 func dialogCases(s *shell) []dialogCase {
 	u := s.svc.System.Updates()
 	act := downloadLabel(u.Kind)
-	if u.Enabled {
+	if canInstallRelease(u, testOffer) {
 		act = "install 9.9.9"
 	}
 	named, ran := "", false
