@@ -365,7 +365,7 @@ passes on what the controls ask, and what the audio session tells:
   for good, and `ACTION_AUDIO_BECOMING_NOISY` pauses it. A media
   session's notification needs no `POST_NOTIFICATIONS`, which Android 13
   exempts it from, so MixMusic asks for none. Its small icon is
-  `res/drawable/ic_stat_mixmusic.xml`, `brand/mark.svg`'s path in white
+  `res/drawable/ic_stat_mixmusic.xml`, `brand/mark.svg`'s paths in white
   on transparent, which Android tints as it does every app's (#1073).
 
 The phone shows the track only as what it shows changes: it moves the
@@ -410,14 +410,8 @@ from the start, so that each phone's task keeps out of that file:
   the songs on the phone (`READ_MEDIA_AUDIO`) and multicast DNS
   (`CHANGE_WIFI_MULTICAST_STATE`). MyGo declares the network and
   notifications itself.
-- **Icons** (#908): Android's adaptive icon (`adaptiveIcon`) is the rings
-  on transparency over the black of the icon's tile, which launchers mask
-  to their shape, and the same black shows while MixMusic starts
-  (`splash`), under the icon; iOS shows the rings centred on black
-  (`launchScreen`). `go run ./tools/phoneicons` draws both images,
-  `brand/android-foreground.png` and `brand/launch.png`, from
-  `brand/icon.png`, taking the rings out of its black tile by their colour,
-  and its test keeps them as it draws them. The rings span 0.56 of the
-  foreground, inside the middle 72 of its 108 that launchers show, and
-  inside the circle they may mask that to. The phone's tabs draw
-  MixMusic's own icons (#889).
+- **Icons** (#908): Android's adaptive icon and iOS's launch screen show
+  Mixyun's cloud and headphones over navy. `go run ./tools/phoneicons`
+  renders `brand/mark.svg` into `brand/android-foreground.png` and
+  `brand/launch.png`. The Android foreground has transparent padding
+  around the mark so launchers can apply their own mask.

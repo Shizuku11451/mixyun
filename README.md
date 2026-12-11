@@ -1,7 +1,7 @@
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <img src="brand/icon.png" width="112" height="112" alt="混云的图标：黑色背景上的两个粉色圆环和一个播放按钮" />
+  <img src="brand/icon.png" width="112" height="112" alt="混云图标，深蓝底上的天蓝耳机和奶白云朵" />
 </p>
 
 <h1 align="center">混云 Mixyun</h1>

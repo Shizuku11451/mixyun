@@ -1,7 +1,7 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <img src="brand/icon.png" width="112" height="112" alt="MixMusic's icon: two pink rings and a play button on black" />
+  <img src="brand/icon.png" width="112" height="112" alt="Mixyun icon with sky-blue headphones and an ivory cloud on navy" />
 </p>
 
 <h1 align="center">Mixyun</h1>
