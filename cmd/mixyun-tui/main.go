@@ -23,7 +23,7 @@ import (
 	"github.com/fzn0x/mixmusic/internal/tui"
 )
 
-const version = "0.9.0"
+const version = "0.9.1"
 
 func main() {
 	showVersion := flag.Bool("version", false, "print mixyun-tui version and exit")

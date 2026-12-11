@@ -6,6 +6,30 @@ All notable changes to MixMusic are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-11
+
+### Added
+
+- `mixyun-tui`: a terminal interface for Mixyun built from the same Go core, library, credentials, and lyrics sources without MyGo or a GPU, with remote-control attachment when the desktop app is running, NetEase QR sign-in in half-block characters, synced word-by-word lyrics, and Linux MPRIS support (#66, #105).
+- Roam cards now show blurred representative artwork backgrounds (#103).
+- One-click sync of a NetEase Cloud Music playlist into Mixyun's Liked songs, and following NetEase and Navidrome artists in your Mixyun library (#99).
+- Configurable haptic feedback toggle in Settings › Appearance on phones (#99).
+- Horizontal drag-and-flick switching with a sliding active pill indicator on the phone bottom navigation bar (#102).
+
+### Changed
+
+- On phones, merged the More tab into Settings (Home, Roam, Library, Settings), drew themed frosted popover menus, replaced scheduled dark mode text inputs with a scroll wheel picker, laid out theme cards two per row, and smoothed lyrics sheet swiping and progressive blur (#99).
+- On phones, hid the bouncing ball in full-screen lyrics and animated full-screen stage opening and closing with spring transitions (#100).
+- Restricted drag-to-reorder on lyrics sources and Home rows to their left grip handles so swiping over text scrolls cleanly on touch screens (#102).
+
+### Fixed
+
+- Desktop updates now use Mixyun's own signing key, and fall back to
+  offering the manual download with a plain explanation when a release
+  has no update manifest for the current platform; copies up to v0.9.0
+  need one manual download, after which updates install themselves (#98, #104).
+- On phones, exporting covers now uses the system save dialog (`Dialog.SaveCopy`) with fallback artwork when NetEase's unparameterized URL fails (#101).
+
 ## [0.9.0] - 2026-12-09
 
 ### Added
@@ -2419,7 +2443,8 @@ player, for macOS, Windows and Linux.
 - Apps for macOS 12 and later (Apple silicon and Intel), Windows 10 and 11,
   and Linux, on x64 and Arm64.
 
-[Unreleased]: https://github.com/Shizuku11451/mixyun/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Shizuku11451/mixyun/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/Shizuku11451/mixyun/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Shizuku11451/mixyun/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Shizuku11451/mixyun/compare/v0.7.4...v0.8.0
 [0.7.4]: https://github.com/fzn0x/mixmusic/compare/v0.7.2...v0.7.4
