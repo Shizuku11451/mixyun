@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/fzn0x/mixmusic/internal/audio"
+	"github.com/fzn0x/mixmusic/internal/core/engine"
 	"github.com/fzn0x/mixmusic/internal/media"
 	"github.com/fzn0x/mixmusic/internal/player"
 	"github.com/fzn0x/mixmusic/internal/settings"
@@ -58,31 +59,14 @@ func (a *App) applyEngine(s settings.Settings) {
 	if e == nil {
 		return
 	}
-	// The volume's curve, on which Spotify in MixMusic plays too
-	// (hereDevice.gain).
-	e.SetVolumeCurve(s.VolumeCurve)
-	var gains [len(audio.Bands)]float64
-	copy(gains[:], s.Equalizer.Gains)
-	e.SetEqualizer(s.Equalizer.Enabled, gains, s.Equalizer.Preamp)
-	e.SetPEQ(HeadphoneEQ(s.HeadphoneEQ), s.HeadphoneEQ.Attenuation)
-	e.SetNormalize(s.Normalize)
-	e.SetLoudness(s.Loudness)
-	e.SetReplayGain(audio.ReplayGainMode(s.ReplayGain))
-	e.SetSurround(s.Surround)
+	engine.ApplySettings(e, s)
 	a.applyOutputDevice(e, s.OutputDevice)
 }
 
 // HeadphoneEQ is the headphone profile h plays, nil when it's off or no
 // longer reads as one.
 func HeadphoneEQ(h settings.HeadphoneEQ) *audio.PEQ {
-	if !h.Enabled {
-		return nil
-	}
-	p, err := audio.ParsePEQ(h.Profile)
-	if err != nil {
-		return nil
-	}
-	return &p
+	return engine.HeadphoneEQ(h)
 }
 
 // commandGoPlayer has the native interface's player do what the tray, the

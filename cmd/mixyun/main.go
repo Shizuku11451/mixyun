@@ -3,6 +3,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,6 +16,7 @@ import (
 	"github.com/fzn0x/mixmusic/brand"
 	"github.com/fzn0x/mixmusic/builtin"
 	"github.com/fzn0x/mixmusic/internal/app"
+	"github.com/fzn0x/mixmusic/internal/core/datalock"
 	"github.com/fzn0x/mixmusic/internal/diag"
 	"github.com/fzn0x/mixmusic/internal/sysproxy"
 )
@@ -71,6 +74,33 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	var dataLock *datalock.Lock
+	if !onPhone {
+		var holder datalock.Info
+		dataLock, holder, err = datalock.Acquire(dataDir, datalock.KindDesktop)
+		if errors.Is(err, datalock.ErrLocked) {
+			msg := "Mixyun's data folder is already in use by another process."
+			if holder.Kind == datalock.KindTUI {
+				msg = fmt.Sprintf("mixyun-tui (PID %d) is currently playing from this data folder.\nQuit mixyun-tui before opening Mixyun.", holder.PID)
+			}
+			fmt.Fprintln(os.Stderr, msg)
+			mygo.App.WhenReady(func() {
+				mygo.Dialog.Message(mygo.MessageOptions{
+					Type:    mygo.MessageWarning,
+					Title:   "Mixyun",
+					Message: msg,
+				})
+				mygo.App.Quit()
+			})
+			_ = mygo.App.Run()
+			return
+		}
+		if err != nil {
+			log.Printf("mixyun: acquiring data lock: %v", err)
+		} else {
+			defer dataLock.Close()
+		}
+	}
 	cacheDir, err := mygo.App.Path(mygo.PathCache)
 	if err != nil {
 		log.Fatal(err)
@@ -103,7 +133,20 @@ func main() {
 	mygo.App.OnSecondInstance(a.SecondInstance)
 	mygo.App.OnActivate(a.Activate)
 	mygo.App.OnOpenURL(a.HandleURL)
-	mygo.App.WhenReady(a.Start)
+	mygo.App.WhenReady(func() {
+		a.Start()
+		if dataLock != nil {
+			go func() {
+				if addr, err := a.StartLocalRemote(); err == nil && addr != "" {
+					if err := dataLock.SetRemoteAddr(addr); err != nil {
+						log.Printf("mixyun: publishing local remote address: %v", err)
+					}
+				} else if err != nil {
+					log.Printf("mixyun: starting local remote control: %v", err)
+				}
+			}()
+		}
+	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

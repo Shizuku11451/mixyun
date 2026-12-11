@@ -171,7 +171,8 @@ func (h remoteHost) State() remote.State {
 // on to, each with its entry's UID, which the commands on the queue name.
 func remoteStateOf(st player.State) remote.State {
 	out := remote.State{Playing: st.Playing || st.Waiting && st.WillPlay, Loading: st.Loading, Live: st.Live,
-		PositionMs: st.Position.Milliseconds(), DurationMs: st.Duration.Milliseconds(), Volume: st.Volume, Muted: st.Muted}
+		PositionMs: st.Position.Milliseconds(), DurationMs: st.Duration.Milliseconds(), Volume: st.Volume, Muted: st.Muted,
+		Shuffle: st.Shuffle, Repeat: string(st.Repeat)}
 	cur, ok := st.Current()
 	if !ok {
 		return out
@@ -195,7 +196,7 @@ func remoteStateOf(st player.State) remote.State {
 // remoteTrackOf is t as a state tells it: its cover only where it has one
 // online, which the other computer can fetch.
 func remoteTrackOf(t media.Track) remote.Track {
-	out := remote.Track{Title: t.Title, Artwork: largeArtwork(t.Artwork)}
+	out := remote.Track{Title: t.Title, Source: string(t.Source), Artwork: largeArtwork(t.Artwork)}
 	for _, ar := range t.Artists {
 		out.Artists = append(out.Artists, ar.Name)
 	}
@@ -224,6 +225,12 @@ func (h remoteHost) Do(c remote.Command) {
 		p.Seek(time.Duration(c.PositionMs) * time.Millisecond)
 	case remote.OpVolume:
 		p.SetVolume(c.Volume)
+	case remote.OpMute:
+		p.ToggleMute()
+	case remote.OpShuffle:
+		p.ToggleShuffle()
+	case remote.OpRepeat:
+		p.CycleRepeat()
 	case remote.OpPlayEntry:
 		p.PlayEntry(c.Entry)
 	case remote.OpRemove:
@@ -242,4 +249,18 @@ func (h remoteHost) Watch(fn func()) func() {
 		return func() {}
 	}
 	return p.Subscribe(func(player.Event) { fn() })
+}
+
+// localRemoteHost accepts connections only from this computer's own identity
+// (used by mixyun-tui running beside the desktop app), without requiring
+// pairing or LAN remote control to be enabled.
+type localRemoteHost struct {
+	remoteHost
+	self remote.Fingerprint
+}
+
+func (h localRemoteHost) Allowed(fp remote.Fingerprint) bool { return fp == h.self }
+
+func (h localRemoteHost) Pairing(remote.PairRequest) (remote.PairEnd, error) {
+	return remote.PairEnd{}, remote.ErrOff
 }

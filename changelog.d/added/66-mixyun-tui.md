@@ -1,0 +1,1 @@
+- `mixyun-tui`: a terminal interface for Mixyun built from the same Go core, library, credentials, and lyrics sources without MyGo or a GPU, with remote-control attachment when the desktop app is running, NetEase QR sign-in in half-block characters, synced word-by-word lyrics, and Linux MPRIS support.

@@ -20,6 +20,9 @@ type State struct {
 	// Volume is from 0 to 1, without Muted.
 	Volume float64 `json:"volume"`
 	Muted  bool    `json:"muted,omitempty"`
+	// Shuffle and Repeat mirror the player's playback modes.
+	Shuffle bool   `json:"shuffle,omitempty"`
+	Repeat  string `json:"repeat,omitempty"`
 	// Next are the tracks after the one that plays, MaxNext at most.
 	Next []Track `json:"next,omitempty"`
 }
@@ -33,6 +36,7 @@ type Track struct {
 	Title   string   `json:"title"`
 	Artists []string `json:"artists,omitempty"`
 	Album   string   `json:"album,omitempty"`
+	Source  string   `json:"source,omitempty"`
 	Artwork string   `json:"artwork,omitempty"`
 	// Entry names the track's entry in the queue, for the commands on the
 	// queue: an older MixMusic tells none.
@@ -47,6 +51,9 @@ const (
 	OpPrevious = "previous"
 	OpSeek     = "seek"
 	OpVolume   = "volume"
+	OpMute     = "mute"
+	OpShuffle  = "shuffle"
+	OpRepeat   = "repeat"
 )
 
 // The commands on the queue, which a computer whose welcome tells
@@ -86,7 +93,7 @@ type Command struct {
 // protocol doesn't have.
 func (c Command) clean() (Command, bool) {
 	switch c.Op {
-	case OpPlay, OpPause, OpNext, OpPrevious, OpClear:
+	case OpPlay, OpPause, OpNext, OpPrevious, OpClear, OpMute, OpShuffle, OpRepeat:
 		return Command{Op: c.Op}, true
 	case OpPlayEntry, OpRemove:
 		e := cleanEntry(c.Entry)
@@ -127,11 +134,17 @@ func cleanState(s State) State {
 	}
 	s.Volume = min(max(s.Volume, 0), 1)
 	s.PositionMs, s.DurationMs = max(s.PositionMs, 0), max(s.DurationMs, 0)
+	switch s.Repeat {
+	case "off", "all", "one":
+	default:
+		s.Repeat = ""
+	}
 	return s
 }
 
 func cleanTrack(t Track) Track {
 	t.Title, t.Album = cleanText(t.Title, 300), cleanText(t.Album, 300)
+	t.Source = cleanToken(t.Source, 32)
 	if len(t.Artists) > 10 {
 		t.Artists = t.Artists[:10]
 	}
