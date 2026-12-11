@@ -6,14 +6,14 @@
 
 <h1 align="center">混云 Mixyun</h1>
 
-<p align="center"><strong>网易云音乐、YouTube Music 和 Spotify，放进同一个播放器。</strong></p>
+<p align="center"><strong>网易云音乐、YouTube Music、Spotify、本地音乐和 Navidrome，放进同一个播放器。</strong></p>
 
-<p align="center">适用于 macOS、Windows 和 Linux 的桌面音乐播放器：中文界面，逐字歌词，无损音质，悬浮歌词、刘海歌词和任务栏歌词。</p>
+<p align="center">适用于 macOS、Windows、Linux 和 Android 的原生音乐播放器，另提供纯 Go 终端客户端 <code>mixyun-tui</code>：中文界面、无损无缝播放、逐字歌词与翻译、多端同步，以及悬浮、刘海和任务栏歌词。</p>
 
 <p align="center">
   <a href="https://github.com/Shizuku11451/mixyun/releases/latest"><img src="https://img.shields.io/github/v/release/Shizuku11451/mixyun" alt="最新版本" /></a>
   <a href="https://github.com/Shizuku11451/mixyun/actions/workflows/ci.yml"><img src="https://github.com/Shizuku11451/mixyun/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS、Windows 和 Linux" />
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-lightgrey" alt="macOS、Windows、Linux 和 Android" />
   <a href="#许可证"><img src="https://img.shields.io/badge/license-MIT%20or%20GPL--3.0-blue" alt="MIT 或 GPL-3.0" /></a>
 </p>
 
@@ -27,50 +27,66 @@
   <img src="docs/mixyun/now-playing.webp" alt="混云的正在播放页：播放 secret base，封面的颜色铺满窗口，右边日文歌词逐字亮起，每行下面是中文翻译，封面下标着 FLAC 24 位 44.1 kHz" />
 </p>
 
-> 混云源自 [MixMusic](https://github.com/fzn0x/mixmusic)，一个把 YouTube Music 和 Spotify 放在一起的播放器。混云在它的基础上加了网易云音乐、简体中文界面，以及更多面向中文用户的歌词功能，现在独立开发，不再跟随 MixMusic。感谢 MixMusic 的作者和贡献者。
+> 混云源自 [MixMusic](https://github.com/fzn0x/mixmusic)，一个把 YouTube Music 和 Spotify 放在一起的播放器。混云在它的基础上加入网易云音乐、Navidrome、简体中文界面、更多面向中文用户的桌面与全屏歌词功能、GitHub 私有仓库多端同步、Android 手机端与终端客户端 `mixyun-tui`，现已独立开发，不再跟随 MixMusic。感谢 MixMusic 的作者和贡献者。
 
 ## 功能
 
-### 三个服务，一个播放器
+### 多源合一，一个播放器
 
-- **一个搜索框搜三边**：网易云音乐排在前面，YouTube Music 和 Spotify 的结果跟在后面，每条都标着来自哪个服务；边打字边给出歌曲、歌手、专辑和歌单的联想。
-- **一个播放队列，混合歌单**：不同服务的歌可以排进同一个队列、存进同一个歌单（混合歌单），也可以把某个服务的歌单导入进来。
-- **网易云音乐**：登录后用自己的歌单和喜欢的音乐；按标签漫游，或按你喜欢的歌漫游（心动模式），队列播完自动续上。音质可选，最高无损 FLAC（需要账号有相应权限）。
-- **YouTube Music**：不登录也能播放；登录后有首页推荐、喜欢的歌曲和播放记录，还有播客。SponsorBlock 标出的片段可以自动跳过。
-- **Spotify**：在混云里直接播放（需要 Premium，Windows 和 macOS），通过 Spotify Connect 控制手机或音箱，或者用 YouTube Music 上的同一首录音来播放，不需要 Premium。
-- **下载和本地音乐**：网易云音乐的歌按原格式（MP3 或 FLAC）下载，离线也能听；也能播放电脑里的 MP3、FLAC、WAV、M4A、Opus 和 Vorbis 文件。
+- **一个搜索框搜遍所有来源**：同时搜索网易云音乐、YouTube Music、Spotify 和本地音乐，并可切换到 **YouTube** 搜索普通视频（Live、翻唱、教程、直播等）直接收听音频；结果标明来源，支持输入联想以及按播放量、最新等排序。
+- **一个播放队列，混合歌单**：不同服务的歌曲可以排进同一个队列、存进同一个歌单（混合歌单），也可以导入各服务的歌单；在 `设置 › 音乐来源` 可按需关闭不用的音源，保持界面清爽。
+- **网易云音乐**：支持扫码、手机号验证码登录（Android 端可直接唤起网易云音乐 App 授权）；查看每日推荐（跨天自动刷新）和个人歌单，支持将歌单一键同步到混云的"喜欢的歌曲"并关注歌手；按标签/语种/年代/曲风（带代表封面背景的卡片）或心动模式漫游，队列播完自动续上；音质可选，最高无损 FLAC（需要账号有相应权限）。
+- **YouTube Music**：不登录也能直接播放；登录后有首页推荐、喜欢的歌曲、歌单和播放记录，以及播客（支持章节和字幕文字稿）。可开启 SponsorBlock 自动跳过非音乐、赞助、前奏等片段并在进度条上高亮标注。
+- **Spotify**：在混云里直接播放（需要 Premium，Windows 和 macOS），通过 Spotify Connect 控制手机或音箱，或者自动匹配 YouTube Music 上的同一首录音来播放（不需要 Premium）。
+- **Navidrome 自建音乐库**：在 `设置 › 账户` 连接个人 Navidrome（Subsonic API）服务器，浏览专辑和歌手、关注歌手，并以原始音质直接播放。
+- **本地音乐与离线收听**：监听电脑文件夹并增量扫描，支持 MP3、FLAC、WAV、M4A（AAC-LC）、Opus 和 Vorbis；支持直接打开 `.cue` 分轨文件无缝播放整轨 FLAC；内置标签与封面编辑器，自动合并同曲多版本（如 FLAC 与 MP3 合并显示并优先播放无损）；网易云音乐可按原格式（MP3 或 FLAC）下载离线收听，YouTube Music 播放过的歌曲自动进入可设容量的离线缓存。
 
 ### 歌词
 
-- **逐字歌词**：有逐字时间轴的歌，一个字一个字地亮起来。歌词来源可以自己选择和排序：网易云音乐、LRCLIB、YouTube 字幕等。
-- **歌词翻译**：优先用网易云音乐里听众写的中文翻译；没有时用机器翻译，可以选 Unison，也可以接入任意兼容 OpenAI 接口的大模型服务（内置十一个服务商预设）。
-- **日文罗马音**：日文歌词可以在每行下面显示罗马音。
-- **全屏歌词**：歌词铺满窗口，背景是模糊的封面，右侧一列封面显示队列里正在播放的那首。
-- **悬浮歌词窗口**（macOS 和 Windows）：浮在其他应用上面唱当前这一句，长句会随演唱滚动，可以锁定位置；没有边框和背景，只有带描边的歌词，鼠标移上去才显示底色和播放控制。
-- **刘海歌词**（macOS）：在屏幕刘海周围显示歌词和播放器，换行时平滑滚动。
-- **任务栏歌词**（Windows）：在任务栏上逐字显示歌词和翻译，点封面展开一个小播放器。
+- **逐字歌词与多源排序**：支持逐字时间轴高亮；在 `设置 › 歌词` 自由开关并拖动排序歌词来源（网易云音乐、Better Lyrics、Unison、LRCLIB、YouTube Music、YouTube 字幕），可开启"优先逐字歌词"；本地音乐直接读取文件内嵌歌词或同名 `.lrc`（含增强逐字 LRC），离线也能显示。
+- **MV 歌词自动对齐与手动微调**：播放 YouTube MV 时在本机比对原曲与视频音频，自动校准前奏/片尾偏移并缓存；支持单曲和全局歌词时间微调（方便补偿蓝牙耳机延迟）。
+- **歌词翻译**：优先使用网易云音乐里听众写的中文翻译；没有时用机器翻译，可选 Unison，或接入任意兼容 OpenAI 接口的大模型服务（内置 OpenAI、OpenRouter、Gemini、DeepSeek、Groq、Mistral、xAI、Together AI、NVIDIA NIM、Ollama、LM Studio 等 11 个预设以及自定义接口），中英混排句仅翻译外语部分。
+- **日文罗马音与多语言转写**：日文歌词在本机分词生成罗马音（kagome），同时支持韩文、俄文、泰文、印地语、希腊语等二十余种文字在本机转写为拉丁字母（不上传歌词）。
+- **全屏歌词与分享卡片**：内置 6 种排版样式（Spotlight、Glow、Focus、Simple、Bold、Calm）和字号调节，背景为模糊封面，右侧一列显示队列封面；桌面端支持逐字跳动小球与多种换行轨迹；支持勾选多行歌词一键保存为方形或竖版分享图片卡片。
+- **悬浮歌词窗口**（macOS 和 Windows）：无边框无背景，纯描边歌词浮在其他应用上面，支持逐字高亮、长句滚动和锁定位置，鼠标移上去才显示底色和播放控制。
+- **刘海歌词**（macOS）：围绕屏幕刘海显示播放器和平滑滚动的歌词。
+- **任务栏歌词**（Windows）：在任务栏逐字显示歌词和翻译，平滑滚动换行，点封面展开一个小播放器。
 - **菜单栏歌词**（macOS）：在菜单栏显示正在唱的那一句。
 
-### 声音
+### 音频引擎与声音
 
-- 淡入淡出、响度均衡，十段均衡器和预设。
-- 正在播放页显示当前音质，还有可视化效果。
-- 投屏到 Chromecast 等设备，选择输出设备。
+- **纯 Go 自研音频引擎**：内置 Opus、AAC-LC、AC-3 / E-AC-3、FLAC、MP3、WAV、Vorbis 解码与高质量重采样，无需安装 FFmpeg。
+- **无损与高阶音频**：本地文件无缝播放（Gapless，含 `.cue` 分轨）、ReplayGain 单曲/专辑响度平衡（防削波），以及 macOS 指定输出设备时的 FLAC 原采样率直出（不重采样）。
+- **十段均衡器与耳机校准（AutoEq）**：内置多套音效预设，并支持导入 AutoEq / Equalizer APO 格式的 `ParametricEQ.txt` 参数均衡文件，实时绘制频响曲线并在可能削波时提醒。
+- **播放调节与输出**：淡入淡出、响度均衡、音量平滑、0.5×–3× 变速不变调（歌曲与播客分别记忆）、5.1 环绕声（支持多声道直出或按标准下混立体声）；正在播放页显示当前音质、输出设备和音频处理链路，支持封面频谱可视化、动态 GIF 封面、自由切换输出设备以及投屏到 Chromecast / Nest 设备。
 
-### 和朋友一起听
+### Android 手机端
 
-- **房间**：开一个房间，朋友用房间码或邀请链接加入，同一个局域网或者通过互联网都可以；房主可以让访客点歌、控制播放，或者把房主交给别人。
-- **Last.fm 和 ListenBrainz**：记录听过的歌，离线时的记录联网后补发，喜欢的歌可以同步为"喜爱"。
-- **Discord 状态**：在 Discord 个人资料上显示正在听的歌。
+- **专为触屏设计的界面**：底部悬浮药丸导航栏（**首页、漫游、音乐库、设置**，支持横向拖动和轻滑切页）和悬浮播放条（支持毛玻璃磨砂效果），点播放条滑出正在播放页，左右滑动切换封面 / MV 视频、歌词和队列；搜索栏随结果滚动自动收起。
+- **手势与交互**：歌曲行支持左滑/右滑快捷喜欢、下一首播放或加入队列，下拉刷新页面，支持可开关的触觉反馈；全屏歌词支持随手机横屏自动旋转。
+- **系统与本地集成**：锁屏、通知栏、蓝牙与耳机线控播放，来电或拔出耳机自动暂停，切到后台自动保存当前页面和队列；授权后直接播放手机 `Music` 文件夹里的本地歌曲；通过系统分享面板分享链接、封面或歌词卡片。
+- **省流量与便捷登录**：支持移动数据自动降质（省流量模式）和默认仅 Wi-Fi 下载；网易云音乐支持直接唤起手机 App 授权登录，Spotify 在内置窗口完成授权；外观支持跟随系统或按每日时间段自动切换深浅色。
+
+### 终端客户端（`mixyun-tui`）
+
+- **轻量纯终端运行**：基于同一套 Go 核心构建，不依赖 GPU、GTK 或 WebView，共享电脑版的音乐库、设置、系统钥匙串凭据和歌词来源。
+- **独立播放 / 自动联动**：电脑版未运行时可独立解码播放（Linux 支持 MPRIS 媒体控制）；电脑版正在运行时自动作为本地遥控器接入，无需额外配置。
+- **终端专属体验**：支持在终端内直接用半块字符渲染网易云音乐登录二维码，提供同步逐字歌词、队列管理、搜索、账户管理和全键盘操作（按 `?` 查看快捷键）。
+
+### 多端同步、备份与一起听
+
+- **GitHub 私有仓库多端同步**：在 `设置 › 通用 › 同步`（或首次启动引导）绑定自己的 GitHub 私有仓库，启动、修改和退出时自动按条目合并同步设置、音乐库、混合歌单、听歌历史、播客进度、队列和插件，无需第三方服务器。
+- **一键备份与恢复**：在 `设置 › 通用 › 备份` 将设置、音乐库、播放记录、队列和插件打包导出为单个备份文件，换电脑一键恢复（不含登录凭据）。
+- **一起听（房间）**：开一个房间，朋友用 6 位房间码或邀请链接加入，支持同一局域网，也支持通过 UPnP / NAT-PMP / PCP 穿透互联网点对点直连；房主可控制访客点歌与播控权限，或将房主移交他人。
+- **Last.fm、ListenBrainz 与 Discord**：记录听过的歌，离线记录联网后补发，支持自建 ListenBrainz 兼容服务（如 Maloja），喜欢的歌可同步为"喜爱"；在 Discord 个人资料显示正在听的歌。
 
 ### 按你的习惯来
 
-- **布局和主题**：四种布局、十几套主题，深色和浅色各选一套，强调色可以取自正在播放的封面；支持社区主题和插件。
-- **键盘优先**：所有命令都能设置快捷键，全局快捷键在别的应用前台时也能用，还有命令面板（<kbd>Ctrl</kbd> <kbd>K</kbd>）。
-- **迷你播放器**：小窗口置顶，可以展开队列。
-- **统计**：播放热力图、年度回顾、常听的语言和曲风，以及每个服务各播了多少首。
-- **远程控制和 AI 助手**：在局域网里用另一台设备控制播放；支持 MCP 协议的 AI 助手可以查询和控制播放。
-- **中文界面**：界面完整翻译成简体中文，设置按主题分区排列。
+- **首次启动引导与高度自定义**：新安装提供分步引导；4 种桌面布局（Blend、Expressive、Crate、Tiles）、14 套内置主题（深色和浅色分别选择，支持跟随系统/定时切换深浅色、封面取色、正在播放页全窗模糊封面背景、无边框窗口与外部配色文件），支持社区市场一键安装主题和插件。
+- **键盘优先与脚本集成**：所有命令均可自定义快捷键，支持全局快捷键、命令面板（<kbd>Ctrl</kbd> <kbd>K</kbd>）和置顶迷你播放器；支持命令行播控参数（如 `Mixyun --next`）和 `mixmusic://` 链接，方便接入 Stream Deck 或快捷键脚本。
+- **统计与直播组件**：播放热力图、年度回顾、常听的语言和曲风，以及各服务播放分布；内置仅限本机的 OBS 直播歌曲浮层（HTTP / SSE）服务。
+- **局域网远程控制与 AI 助手（MCP）**：同局域网多台设备配对互控与队列接力；开启本地 MCP 服务后，Claude Desktop、Claude Code、Cursor、VS Code 等 AI 助手可直接查询和控制播放。
+- **中文界面**：界面完整翻译成简体中文，桌面端设置按 12 个主题分区排列并支持实时搜索。
 
 ## 截图
 
@@ -80,7 +96,7 @@
     <td><img src="docs/mixyun/lyrics-stage.webp" alt="全屏歌词：左边是封面和播放按钮，中间逐字歌词和中文翻译，右侧一列是队列里的封面" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>一个搜索框搜三个服务</sub></td>
+    <td align="center"><sub>一个搜索框搜多个服务</sub></td>
     <td align="center"><sub>全屏歌词</sub></td>
   </tr>
   <tr>
@@ -107,12 +123,13 @@
 | --- | --- |
 | macOS 12 及以上（Apple 芯片和 Intel） | `mixmusic-版本号-macos-universal.dmg` |
 | Windows 10 / 11（x64 和 ARM64） | `mixmusic-版本号-windows-架构-setup.exe`，或免安装的 `-portable.zip` |
-| Debian / Ubuntu | `.deb` |
-| Fedora / openSUSE | `.rpm` |
-| 任意 Linux（x64 和 ARM64） | `.AppImage`、`.flatpak` 或 `.tar.gz` |
-| Android 8 及以上（手机） | `mixyun-版本号-android.apk`，所有芯片通用；或对应芯片、更小的 APK：`-arm64-v8a.apk`（2017 年以来几乎所有手机）、`-armeabi-v7a.apk`（较旧和低价的手机） |
+| Debian / Ubuntu（x64 和 ARM64） | `.deb` |
+| Fedora / openSUSE（x64 和 ARM64） | `.rpm` |
+| 任意 Linux（x64 和 ARM64） | `.AppImage`、`.flatpak`，或 `.tar.gz` 配合 `install.sh` |
+| Android 8 及以上（手机和平板） | `mixyun-版本号-android.apk`（全架构通用）；或对应芯片、更小的 APK：`-arm64-v8a.apk`（2017 年以来几乎所有手机）、`-armeabi-v7a.apk`（较旧和低价手机）、`-x86_64.apk`（Chromebook / 模拟器） |
+| 终端客户端（Linux / macOS / Windows，x64 和 ARM64） | `mixyun-tui-版本号-系统-架构.tar.gz`（Windows 为 `.zip`） |
 
-> 安装包文件名暂时沿用 `mixmusic-` 开头，装好后应用名就是混云（Mixyun）。
+> 桌面端安装包文件名暂时沿用 `mixmusic-` 开头，装好后应用名就是混云（Mixyun）。
 
 **macOS 首次打开**：应用还没有经过 Apple 公证，第一次需要在 系统设置 › 隐私与安全性 里点"仍要打开"，或者在终端运行：
 
@@ -122,20 +139,23 @@ xattr -dr com.apple.quarantine /Applications/Mixyun.app
 
 **Windows 首次打开**：安装包还没有签名，如果 SmartScreen 弹出警告，点"更多信息" › "仍要运行"。
 
-**Android 安装**：在手机上用浏览器下载 APK，下载完点开安装。第一次安装时 Android 会提示"出于安全考虑，已禁止安装未知来源的应用"，点"设置"，允许这个浏览器安装应用，再返回继续安装。新版本直接覆盖安装，音乐库和设置都会保留；有新版本时，设置 › 关于 会提示，并给出新 APK 的下载按钮。手机界面在底部显示首页、搜索、音乐库和更多，点播放条可打开正在播放、歌词和队列。
+**Android 安装**：在手机上用浏览器下载 APK，下载完点开安装。第一次安装时 Android 会提示"出于安全考虑，已禁止安装未知来源的应用"，点"设置"，允许这个浏览器安装应用，再返回继续安装。新版本使用同一签名直接覆盖安装，音乐库和设置都会保留；有新版本时，`设置 › 关于` 会提示并提供对应架构的 APK 下载按钮。
 
-装好后电脑版会自动检查并安装更新。
+装好后桌面端会自动检查并安装更新（若当前平台的发布包没有自动更新清单，则会提示手动下载）。
 
-## 账号（都是可选的）
+## 账户（都是可选的）
 
-在 设置 › 账号 登录：
+在 `设置 › 账户` 登录：
 
-- **网易云音乐**：自己的歌单、喜欢的音乐和心动模式；VIP 账号可以播放更高音质。
-- **YouTube Music**：在 Google 自己的页面登录，用自己的首页、喜欢的歌曲、歌单和播放记录。不登录也能搜索和播放。
-- **Spotify**：自己的音乐库；在混云里直接播放需要 Premium。
-- **Last.fm、ListenBrainz**：记录听歌。
+- **网易云音乐**：支持扫码、手机号验证码登录，Android 端支持直接唤起网易云音乐 App 授权；登录后可用自己的歌单、喜欢的音乐和心动模式，VIP 账号可播放更高音质。
+- **YouTube Music**：在 Google 官方页面登录，使用自己的首页、喜欢的歌曲、歌单和播放记录。不登录也能搜索和播放。
+- **Spotify**：使用自己的音乐库；在混云里直接播放需要 Premium 及自建 Spotify App（配置步骤见 [docs/spotify.md](docs/spotify.md)）。
+- **Navidrome**：填入个人服务器地址、用户名和密码，浏览并原品质播放自建音乐库。
+- **Last.fm、ListenBrainz**：记录听歌，并可将喜欢的歌曲同步为"喜爱"。
 
 ## 从源码构建
+
+### 桌面端
 
 需要 [Go](https://go.dev/dl/) 1.27.3 或更高版本、[Bun](https://bun.sh) 1.2 或更高版本，以及 Git：
 
@@ -147,11 +167,29 @@ bun run dev     # 开发模式运行
 bun run build   # 构建安装包，输出到 build/
 ```
 
-Linux 还需要 GTK、PulseAudio、WebKitGTK 等运行库，详见[英文 README](README.en.md#linux)。
+Linux 运行还需要 GTK 3、PulseAudio（或 PipeWire / ALSA）、WebKitGTK 4.1 等运行库，详见[英文 README](README.en.md#linux)。
+
+### 终端客户端（`mixyun-tui`）
+
+仅需 Go 1.27.3 或更高版本，无需 Bun 或图形库：
+
+```sh
+go run ./cmd/mixyun-tui
+# 或编译二进制：
+go build -o mixyun-tui ./cmd/mixyun-tui
+```
+
+### Android
+
+需要 Android SDK、NDK 和 JDK 17+，构建方式详见 [docs/architecture/phones.md](docs/architecture/phones.md)：
+
+```sh
+bun run build -- -platform android/arm64
+```
 
 ## 隐私
 
-混云没有自己的账号体系和服务器，也不做统计和遥测。登录信息保存在系统钥匙串里，只发给对应的音乐服务。歌词翻译选了大模型时，歌词会发给你填写的服务；API 密钥只通过 HTTPS 发送（本机地址除外）。
+混云没有自己的账号体系和服务器，也不做统计和遥测。登录凭据和同步令牌保存在系统钥匙串里，只发给对应的服务；本地音乐文件不会上传。GitHub 多端同步只连接你自己的私有仓库；一起听房间和局域网远程控制均为点对点直连；OBS 直播浮层与 MCP AI 助手仅监听本机 `127.0.0.1`。歌词翻译选了大模型时，歌词会发给你填写的服务，API 密钥只通过 HTTPS 发送（本机地址除外）。
 
 ## 许可证
 
