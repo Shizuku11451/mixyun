@@ -142,11 +142,10 @@ func (s *shell) rail(c *ui.Context) {
 	})
 }
 
-// brandMark is MixMusic's mark, the pink rings with a play button of its
-// icon, and brandPink their colour.
+// brandMark is Mixyun's cloud-and-headphones mark.
 var (
-	brandMark = mustSVG(brand.Mark)
-	brandPink = ui.RGB(0xe6, 0x00, 0x7e)
+	brandMark      = mustSVG(brand.Mark)
+	brandRailImage = ui.NewBitmap(brandMark.Image(104, 104, nil))
 )
 
 // mustSVG parses an SVG MixMusic ships.
@@ -219,7 +218,7 @@ func (s *shell) brand(c *ui.Context, collapsed bool, inner float32) float32 {
 func (s *shell) logo(c *ui.Context, room float32) {
 	k := &s.lk
 	// The mark keeps its pink in every theme, as the app's icon does.
-	ui.Icon(c, brandMark).Size(26, 26).Shrink(0).TextColor(brandPink)
+	ui.Image(c, brandRailImage).Size(26, 26).Shrink(0)
 	size := s.wordmarkSize(c, room)
 	ui.Text(c, "mixyun").FontSize(size).FontWeight(k.displayWeight()).Font(k.display).LetterSpacing(k.tracking(-0.03, size)).
 		SingleLine().Grow(1).MinWidth(0)
