@@ -24792,6 +24792,24 @@ func (msgs Messages) UpdatesNewest() string {
 	return Catalog.Format(msgs.locale, "updatesNewest", nil)
 }
 
+// UpdatesNoManifest says "This release has no automatic update for your system. Download the new version from the release page instead."
+// in the language the app shows.
+//
+// Shown when a copy that normally updates itself finds a newer release with
+// no update manifest for this platform and no direct download file, or if
+// installing it fails because the manifest is missing.
+func UpdatesNoManifest() string { return In(i18n.Locale()).UpdatesNoManifest() }
+
+// UpdatesNoManifest says "This release has no automatic update for your system. Download the new version from the release page instead."
+// in the language of msgs.
+//
+// Shown when a copy that normally updates itself finds a newer release with
+// no update manifest for this platform and no direct download file, or if
+// installing it fails because the manifest is missing.
+func (msgs Messages) UpdatesNoManifest() string {
+	return Catalog.Format(msgs.locale, "updatesNoManifest", nil)
+}
+
 // UpdatesOffers says " A new version offers its download."
 // in the language the app shows.
 func UpdatesOffers() string { return In(i18n.Locale()).UpdatesOffers() }
@@ -24902,6 +24920,26 @@ func UpdatesReplaceFlatpak(file string) string { return In(i18n.Locale()).Update
 // in the language of msgs.
 func (msgs Messages) UpdatesReplaceFlatpak(file string) string {
 	return Catalog.Format(msgs.locale, "updatesReplaceFlatpak", map[string]any{"file": file})
+}
+
+// UpdatesReplaceNoManifest says "This release has no automatic update for your system: download {file} to update. Your library and settings stay."
+// in the language the app shows.
+//
+// Shown when a copy that normally updates itself finds a newer release with
+// no update manifest for this platform, offering the manual download {file}
+// instead.
+func UpdatesReplaceNoManifest(file string) string {
+	return In(i18n.Locale()).UpdatesReplaceNoManifest(file)
+}
+
+// UpdatesReplaceNoManifest says "This release has no automatic update for your system: download {file} to update. Your library and settings stay."
+// in the language of msgs.
+//
+// Shown when a copy that normally updates itself finds a newer release with
+// no update manifest for this platform, offering the manual download {file}
+// instead.
+func (msgs Messages) UpdatesReplaceNoManifest(file string) string {
+	return Catalog.Format(msgs.locale, "updatesReplaceNoManifest", map[string]any{"file": file})
 }
 
 // UpdatesReplaceOther says "Mixyun can't write where it is installed, so it can't replace itself: run {file}. Your library and settings stay."

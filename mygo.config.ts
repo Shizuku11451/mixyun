@@ -27,7 +27,7 @@ export default defineConfig({
   // the key whose public half is here (the secret one is the
   // MYGO_UPDATER_PRIVATE_KEY secret of the release workflow).
   updates: {
-    publicKey: "y/g7m+MircfXqdGupUFNygznyyR/Y41D1YAOYw41ISU=",
+    publicKey: "/RvgrC9+wFaQcdvUYTn2t8tvqG1By3RljBbJWIItThc=",
     github: "Shizuku11451/mixyun",
   },
   // The release workflow signs with the certificate of its secrets, which

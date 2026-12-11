@@ -280,7 +280,7 @@ func TestUpdateOffer(t *testing.T) {
 	tt := tester(t, s)
 	u := s.svc.System.Updates()
 	act := downloadLabel(u.Kind)
-	if u.Enabled {
+	if canInstallRelease(u, *s.offer) {
 		act = "install 9.9.9"
 	}
 	for _, text := range []string{"mixmusic 9.9.9 is out", "what's new", "later", "skip this version", act} {
@@ -1635,7 +1635,7 @@ func TestAboutRelease(t *testing.T) {
 	show(s, tt, "/settings/about")
 	u := s.svc.System.Updates()
 	act := downloadLabel(u.Kind)
-	if u.Enabled {
+	if canInstallRelease(u, s.loads["release"].(*loaded[app.Release]).value) {
 		act = "install 9.9.9"
 	}
 	for _, text := range []string{"Mixyun 9.9.9 is out", "Out since 12 Oct 2026.", "what's new", "check again", act, "contribute"} {

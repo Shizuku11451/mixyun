@@ -18,6 +18,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/netproxy"
+
+	"github.com/fzn0x/mixmusic/locales"
 )
 
 // releasesAPI answers with the newest release of MixMusic.
@@ -139,12 +141,13 @@ const (
 // decideUpdate tells what to do of release r, under the user's choices p,
 // when installed is the version installed to run at the next start and
 // canInstall tells whether this copy can replace itself: install it when
-// the user chose so, else offer it, unless they skipped it.
+// the user chose so and the release has an update manifest for this
+// platform, else offer it, unless they skipped it.
 func decideUpdate(r Release, p updatePrefs, installed string, canInstall bool) updateAction {
 	switch {
 	case !r.Newer || r.Version == installed:
 		return updateNothing
-	case p.AutomaticDownloads && canInstall:
+	case p.AutomaticDownloads && canInstall && r.Installable:
 		return updateInstall
 	case r.Version == p.SkippedVersion:
 		return updateNothing
@@ -273,6 +276,9 @@ type Release struct {
 	Download string `json:"download"`
 	// File is the name of that file.
 	File string `json:"file"`
+	// Installable is whether the release carries an update manifest for
+	// this platform, so a copy that updates itself can install it.
+	Installable bool `json:"installable"`
 	// manifest is the address of the release's update manifest for this
 	// platform, update-<os>-<arch>.json, under the release's own tag; ""
 	// when the release has none.
@@ -286,6 +292,10 @@ func (s *System) LatestRelease(ctx context.Context) (Release, error) {
 	return latestRelease(ctx, http.DefaultClient, releasesAPI, installKind(), runtime.GOARCH, s.a.version())
 }
 
+// errNoUpdateManifest reports that the newest release has no update manifest
+// for this platform.
+var errNoUpdateManifest = errors.New("release has no update manifest for this platform")
+
 // installUpdate installs the newest version, telling progress, when not
 // nil, how far its download went.
 func (a *App) installUpdate(ctx context.Context, progress func(done, total int64)) (string, error) {
@@ -297,14 +307,8 @@ func (a *App) installUpdate(ctx context.Context, progress func(done, total int64
 	if err != nil && !errors.Is(err, mygo.ErrUpdatesDisabled) {
 		up, err = a.checkTagged(ctx, err)
 	}
-	switch {
-	case errors.Is(err, mygo.ErrUpdatesDisabled):
-		return "", errors.New("this copy of Mixyun cannot replace its own files: download the new version instead")
-	case err != nil:
+	if err := updateCheckError(up, err); err != nil {
 		return "", err
-	case up == nil:
-		// GitHub lists a release before its update files are uploaded.
-		return "", errors.New("no update is ready to install yet; try again in a few minutes")
 	}
 	if err := up.Install(ctx, progress); err != nil {
 		return "", err
@@ -319,25 +323,59 @@ func (a *App) installUpdate(ctx context.Context, progress func(done, total int64
 	return up.Version, nil
 }
 
+// updateCheckError turns an updater check result into an error in plain
+// words when the update cannot be installed.
+func updateCheckError(up *mygo.Update, err error) error {
+	switch {
+	case errors.Is(err, mygo.ErrUpdatesDisabled):
+		return errors.New("this copy of Mixyun cannot replace its own files: download the new version instead")
+	case errors.Is(err, errNoUpdateManifest):
+		return worded(locales.UpdatesNoManifest(), err)
+	case err != nil:
+		return err
+	case up == nil:
+		// GitHub lists a release before its update files are uploaded.
+		return errors.New("no update is ready to install yet; try again in a few minutes")
+	}
+	return nil
+}
+
 // checkTagged checks for a new version again after the check failed with
 // failed, reading the manifest at the newest release's own address, such
 // as .../releases/download/v0.5.10/update-windows-amd64.json. MyGo's feed
 // is .../releases/latest/download/, a redirect that GitHub can fail alone:
 // on 2026-11-08 it answered 504 Gateway Timeout for hours while the
-// release's address and the API worked (#412). It returns failed when the
-// API doesn't tell the release's manifest.
+// release's address and the API worked (#412). When the release has no
+// update manifest for this platform, it reports errNoUpdateManifest so the
+// user sees plain words rather than MyGo's 404.
 func (a *App) checkTagged(ctx context.Context, failed error) (*mygo.Update, error) {
+	return a.checkTaggedFrom(ctx, http.DefaultClient, releasesAPI, failed)
+}
+
+func (a *App) checkTaggedFrom(ctx context.Context, client *http.Client, api string, failed error) (*mygo.Update, error) {
 	log.Printf("mixmusic: checking for updates again, at the release's address: %v", failed)
 	apiCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	r, err := latestRelease(apiCtx, http.DefaultClient, releasesAPI, installKind(), runtime.GOARCH, a.version())
+	r, err := latestRelease(apiCtx, client, api, installKind(), runtime.GOARCH, a.version())
 	cancel()
-	if err != nil || r.manifest == "" {
+	if err != nil {
+		if isUpdateNotFound(failed) {
+			return nil, fmt.Errorf("%w: %w", errNoUpdateManifest, failed)
+		}
 		return nil, failed
+	}
+	if !r.Installable {
+		return nil, fmt.Errorf("%w: %w", errNoUpdateManifest, failed)
 	}
 	mygo.Updater.SetSource(taggedManifest(r.manifest))
 	// The update Check returns keeps downloading from this source.
 	defer mygo.Updater.SetSource(nil)
 	return mygo.Updater.Check(ctx)
+}
+
+// isUpdateNotFound reports whether an updater check error is HTTP 404, as
+// when a release has no update manifest for this platform.
+func isUpdateNotFound(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "404 Not Found")
 }
 
 // taggedManifest is an update source that reads the manifest at its
@@ -433,6 +471,7 @@ func latestRelease(ctx context.Context, client *http.Client, api, kind, arch, ru
 	for _, a := range gh.Assets {
 		if a.Name == "update-"+runtime.GOOS+"-"+arch+".json" {
 			r.manifest = a.URL
+			r.Installable = true
 		}
 	}
 	return r, nil

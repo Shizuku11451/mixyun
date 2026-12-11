@@ -362,14 +362,16 @@ func (s *shell) releaseRow(c *ui.Context, u app.UpdateStatus) {
 		if t, err := time.Parse(time.RFC3339, rel.Date); err == nil {
 			date = t.Local().Format("2 Jan 2006")
 		}
+		canInstall := canInstallRelease(u, rel)
+		how := replaceHint(u, rel)
 		var describe string
 		switch {
-		case date != "" && !u.Enabled:
-			describe = locales.UpdatesOutSinceHow(date, replacing(u.Kind, rel.File))
+		case date != "" && !canInstall && how != "":
+			describe = locales.UpdatesOutSinceHow(date, how)
 		case date != "":
 			describe = locales.UpdatesOutSince(date)
-		case !u.Enabled:
-			describe = replacing(u.Kind, rel.File)
+		case !canInstall:
+			describe = how
 		}
 		s.row(c, locales.UpdatesOut(rel.Version), describe, func() {
 			again()
@@ -377,7 +379,7 @@ func (s *shell) releaseRow(c *ui.Context, u app.UpdateStatus) {
 				go s.svc.System.OpenExternal(rel.Page)
 			}
 			switch {
-			case u.Enabled:
+			case canInstall:
 				label := locales.UpdatesInstallVersion(rel.Version)
 				switch {
 				case s.updating && s.updateTotal > 0:
@@ -466,15 +468,40 @@ func replacing(kind, file string) string {
 	return locales.UpdatesReplaceOther(file)
 }
 
+// canInstallRelease reports whether this copy can replace itself with rel:
+// the updater is enabled and the release carries an update manifest for
+// this platform.
+func canInstallRelease(u app.UpdateStatus, rel app.Release) bool {
+	return u.Enabled && rel.Installable
+}
+
+// replaceHint tells how to install rel when Mixyun cannot update itself to
+// it: either because this copy cannot replace itself, or because the
+// release has no update manifest for this platform.
+func replaceHint(u app.UpdateStatus, rel app.Release) string {
+	if u.Enabled && !rel.Installable {
+		if rel.File != "" {
+			return locales.UpdatesReplaceNoManifest(rel.File)
+		}
+		return locales.UpdatesNoManifest()
+	}
+	return replacing(u.Kind, rel.File)
+}
+
 // updateOffer offers a new version: to install it, where this copy
-// replaces itself, or else to download the file that replaces it.
+// replaces itself and the release has an update manifest, or else to
+// download the file that replaces it.
 func (s *shell) updateOffer(c *ui.Context) {
+	s.updateOfferWith(c, s.svc.System.Updates())
+}
+
+func (s *shell) updateOfferWith(c *ui.Context, u app.UpdateStatus) {
 	k := &s.lk
 	offer := s.offer
 	if offer == nil {
 		return
 	}
-	u := s.svc.System.Updates()
+	canInstall := canInstallRelease(u, *offer)
 	open := true
 	body := func() {
 		if s.updated != "" {
@@ -484,10 +511,10 @@ func (s *shell) updateOffer(c *ui.Context) {
 				ui.Text(c, offer.Notes).FontSize(k.bodySize()).MaxLines(8).MaxWidth(520)
 			}
 			var hint string
-			if u.Enabled {
+			if canInstall {
 				hint = locales.UpdateOfferHaveAuto(s.svc.System.Info().Version)
 			} else {
-				hint = locales.UpdateOfferHave(s.svc.System.Info().Version, replacing(u.Kind, offer.File))
+				hint = locales.UpdateOfferHave(s.svc.System.Info().Version, replaceHint(u, *offer))
 			}
 			ui.Text(c, hint).FontSize(k.smallSize()).TextColor(k.muted).MaxWidth(520)
 		}
@@ -523,7 +550,7 @@ func (s *shell) updateOffer(c *ui.Context) {
 			s.dismissOffer(false)
 		}
 		switch {
-		case u.Enabled:
+		case canInstall:
 			if s.dialogButton(c, "offer-install", locales.UpdateOfferInstall(offer.Version), true).Clicked() {
 				s.installUpdate()
 			}
