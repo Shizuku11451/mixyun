@@ -668,18 +668,6 @@ func (msgs Messages) AccountSettingsNavidromeWaiting() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNavidromeWaiting", nil)
 }
 
-// AccountSettingsNetEaseAppButton says "open netease cloud music"
-// in the language the app shows.
-func AccountSettingsNetEaseAppButton() string {
-	return In(i18n.Locale()).AccountSettingsNetEaseAppButton()
-}
-
-// AccountSettingsNetEaseAppButton says "open netease cloud music"
-// in the language of msgs.
-func (msgs Messages) AccountSettingsNetEaseAppButton() string {
-	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppButton", nil)
-}
-
 // AccountSettingsNetEaseAppHint says "Opens the NetEase Cloud Music app on this phone: confirm signing in there, then come back to Mixyun."
 // in the language the app shows.
 func AccountSettingsNetEaseAppHint() string { return In(i18n.Locale()).AccountSettingsNetEaseAppHint() }
@@ -688,18 +676,6 @@ func AccountSettingsNetEaseAppHint() string { return In(i18n.Locale()).AccountSe
 // in the language of msgs.
 func (msgs Messages) AccountSettingsNetEaseAppHint() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppHint", nil)
-}
-
-// AccountSettingsNetEaseAppTitle says "Sign in with the NetEase Cloud Music app"
-// in the language the app shows.
-func AccountSettingsNetEaseAppTitle() string {
-	return In(i18n.Locale()).AccountSettingsNetEaseAppTitle()
-}
-
-// AccountSettingsNetEaseAppTitle says "Sign in with the NetEase Cloud Music app"
-// in the language of msgs.
-func (msgs Messages) AccountSettingsNetEaseAppTitle() string {
-	return Catalog.Format(msgs.locale, "accountSettingsNetEaseAppTitle", nil)
 }
 
 // AccountSettingsNetEaseHint says "A window opens NetEase Cloud Music's sign-in page: scan its QR code with the NetEase Cloud Music app, or choose anoth…"
@@ -748,6 +724,58 @@ func (msgs Messages) AccountSettingsNetEaseQRLoading() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRLoading", nil)
 }
 
+// AccountSettingsNetEaseQRRetry says "Connection interrupted. Reconnecting…"
+// in the language the app shows.
+func AccountSettingsNetEaseQRRetry() string { return In(i18n.Locale()).AccountSettingsNetEaseQRRetry() }
+
+// AccountSettingsNetEaseQRRetry says "Connection interrupted. Reconnecting…"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRRetry() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRRetry", nil)
+}
+
+// AccountSettingsNetEaseQRScan says "Scan QR code"
+// in the language the app shows.
+func AccountSettingsNetEaseQRScan() string { return In(i18n.Locale()).AccountSettingsNetEaseQRScan() }
+
+// AccountSettingsNetEaseQRScan says "Scan QR code"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRScan() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRScan", nil)
+}
+
+// AccountSettingsNetEaseQRProblem says "Could not complete sign-in. Check your connection and try again."
+// in the language the app shows.
+func AccountSettingsNetEaseQRProblem() string {
+	return In(i18n.Locale()).AccountSettingsNetEaseQRProblem()
+}
+
+// AccountSettingsNetEaseQRProblem says "Could not complete sign-in. Check your connection and try again."
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseQRProblem() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseQRProblem", nil)
+}
+
+// AccountSettingsNetEaseWeb says "Web sign-in"
+// in the language the app shows.
+func AccountSettingsNetEaseWeb() string { return In(i18n.Locale()).AccountSettingsNetEaseWeb() }
+
+// AccountSettingsNetEaseWeb says "Web sign-in"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseWeb() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseWeb", nil)
+}
+
+// AccountSettingsNetEaseMobile says "Open app"
+// in the language the app shows.
+func AccountSettingsNetEaseMobile() string { return In(i18n.Locale()).AccountSettingsNetEaseMobile() }
+
+// AccountSettingsNetEaseMobile says "Open app"
+// in the language of msgs.
+func (msgs Messages) AccountSettingsNetEaseMobile() string {
+	return Catalog.Format(msgs.locale, "accountSettingsNetEaseMobile", nil)
+}
+
 // AccountSettingsNetEaseQRRefresh says "refresh"
 // in the language the app shows.
 func AccountSettingsNetEaseQRRefresh() string {
@@ -780,18 +808,6 @@ func AccountSettingsNetEaseRefused() string { return In(i18n.Locale()).AccountSe
 // in the language of msgs.
 func (msgs Messages) AccountSettingsNetEaseRefused() string {
 	return Catalog.Format(msgs.locale, "accountSettingsNetEaseRefused", nil)
-}
-
-// AccountSettingsNetEaseSignInButton says "sign in to netease cloud music"
-// in the language the app shows.
-func AccountSettingsNetEaseSignInButton() string {
-	return In(i18n.Locale()).AccountSettingsNetEaseSignInButton()
-}
-
-// AccountSettingsNetEaseSignInButton says "sign in to netease cloud music"
-// in the language of msgs.
-func (msgs Messages) AccountSettingsNetEaseSignInButton() string {
-	return Catalog.Format(msgs.locale, "accountSettingsNetEaseSignInButton", nil)
 }
 
 // AccountSettingsNetEaseSignInTitle says "Sign in to NetEase Cloud Music"
@@ -1122,16 +1138,6 @@ func AccountSettingsSpotifyWindowTitle() string {
 // The title of the window in which the user signs in to Spotify.
 func (msgs Messages) AccountSettingsSpotifyWindowTitle() string {
 	return Catalog.Format(msgs.locale, "accountSettingsSpotifyWindowTitle", nil)
-}
-
-// AccountSettingsWaitingApp says "waiting for the netease cloud music app…"
-// in the language the app shows.
-func AccountSettingsWaitingApp() string { return In(i18n.Locale()).AccountSettingsWaitingApp() }
-
-// AccountSettingsWaitingApp says "waiting for the netease cloud music app…"
-// in the language of msgs.
-func (msgs Messages) AccountSettingsWaitingApp() string {
-	return Catalog.Format(msgs.locale, "accountSettingsWaitingApp", nil)
 }
 
 // AccountSettingsWaitingBrowser says "waiting for the browser…"

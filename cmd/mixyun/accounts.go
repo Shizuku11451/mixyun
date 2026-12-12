@@ -24,11 +24,11 @@ func init() { addSettings("accounts", 10, (*shell).accountSettings) }
 func (s *shell) accountSettings(c *ui.Context) {
 	st := s.accounts()
 	// A source turned off keeps its account signed in, out of sight.
-	if s.sourceOn(media.SourceSpotify) {
-		s.spotifyAccount(c, st.Spotify)
-	}
 	if s.sourceOn(media.SourceNetEase) {
 		s.neteaseAccount(c, st.NetEase)
+	}
+	if s.sourceOn(media.SourceSpotify) {
+		s.spotifyAccount(c, st.Spotify)
 	}
 	if s.sourceOn(media.SourceYouTube) {
 		s.youtubeAccount(c, st.YouTube)

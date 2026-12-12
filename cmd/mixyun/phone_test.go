@@ -82,7 +82,6 @@ func TestPhoneNetEaseQRFrostedGlass(t *testing.T) {
 
 	s.neteaseQR = neteaseQRState{
 		open:   true,
-		key:    "k",
 		matrix: [][]bool{{true, false}, {false, true}},
 		status: 801,
 	}
@@ -130,10 +129,13 @@ func TestNetEaseAppOnPhone(t *testing.T) {
 		s.loads["accounts"] = &loaded[app.AccountsStatus]{done: true}
 		tt := testerOf(t, s, 1280, 3200)
 		show(s, tt, "/settings/accounts")
-		if _, ok := tt.Find(locales.AccountSettingsNetEaseAppButton()); ok != phone {
+		if _, ok := tt.Find(locales.AccountSettingsNetEaseMobile()); ok != phone {
 			t.Errorf("on a phone %v, the app's sign-in shows %v", phone, ok)
 		}
-		if _, ok := tt.Find(locales.AccountSettingsNetEaseSignInButton()); !ok {
+		if _, ok := tt.Find(locales.AccountSettingsNetEaseWeb()); ok == phone {
+			t.Errorf("on a phone %v, web sign-in shows %v", phone, ok)
+		}
+		if _, ok := tt.Find(locales.AccountSettingsNetEaseQRScan()); !ok {
 			t.Errorf("on a phone %v, no regular sign-in button: %q", phone, tt.Texts())
 		}
 	}

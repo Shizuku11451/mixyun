@@ -346,7 +346,7 @@ func TestSettingsFindForms(t *testing.T) {
 	s := newTestShell(t)
 	tt := testerOf(t, s, 1280, 6000)
 	show(s, tt, settingsPath("", "sign in"))
-	showsOnly(t, tt, "searching sign in", []string{"Client ID", "sign in to spotify", "sign in to netease cloud music"}, nil)
+	showsOnly(t, tt, "searching sign in", []string{"Client ID", "sign in to spotify", "Scan QR code", "Web sign-in"}, nil)
 	show(s, tt, settingsPath("", "connect"))
 	showsOnly(t, tt, "searching connect", []string{"API key", "Shared secret", "connect to last.fm"}, nil)
 
