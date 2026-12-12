@@ -17312,11 +17312,11 @@ func (msgs Messages) RecapCardHeading(year int) string {
 	return Catalog.Format(msgs.locale, "recapCardHeading", map[string]any{"year": year})
 }
 
-// RecapCardMinutes says "minutes of music, {plays, plural, one {# track} other {# tracks}}"
+// RecapCardMinutes says "minutes of music  ·  {plays, plural, one {# play} other {# plays}}"
 // in the language the app shows.
 func RecapCardMinutes(plays int) string { return In(i18n.Locale()).RecapCardMinutes(plays) }
 
-// RecapCardMinutes says "minutes of music, {plays, plural, one {# track} other {# tracks}}"
+// RecapCardMinutes says "minutes of music  ·  {plays, plural, one {# play} other {# plays}}"
 // in the language of msgs.
 func (msgs Messages) RecapCardMinutes(plays int) string {
 	return Catalog.Format(msgs.locale, "recapCardMinutes", map[string]any{"plays": plays})
@@ -17518,21 +17518,21 @@ func (msgs Messages) RecapTopSongs() string {
 	return Catalog.Format(msgs.locale, "recapTopSongs", nil)
 }
 
-// RecapTracksPlayed says "{count, plural, one {# track} other {# tracks}}"
+// RecapTracksPlayed says "{count, plural, one {# time} other {# times}}"
 // in the language the app shows.
 func RecapTracksPlayed(count int) string { return In(i18n.Locale()).RecapTracksPlayed(count) }
 
-// RecapTracksPlayed says "{count, plural, one {# track} other {# tracks}}"
+// RecapTracksPlayed says "{count, plural, one {# time} other {# times}}"
 // in the language of msgs.
 func (msgs Messages) RecapTracksPlayed(count int) string {
 	return Catalog.Format(msgs.locale, "recapTracksPlayed", map[string]any{"count": count})
 }
 
-// RecapYouPlayed says "In {year, number, ::group-off} you played "
+// RecapYouPlayed says "In {year, number, ::group-off} you played music "
 // in the language the app shows.
 func RecapYouPlayed(year int) string { return In(i18n.Locale()).RecapYouPlayed(year) }
 
-// RecapYouPlayed says "In {year, number, ::group-off} you played "
+// RecapYouPlayed says "In {year, number, ::group-off} you played music "
 // in the language of msgs.
 func (msgs Messages) RecapYouPlayed(year int) string {
 	return Catalog.Format(msgs.locale, "recapYouPlayed", map[string]any{"year": year})

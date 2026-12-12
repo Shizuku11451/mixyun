@@ -4950,7 +4950,7 @@
       }
     }
   },
-  "recapCardMinutes": "minutes of music, {plays, plural, one {# track} other {# tracks}}",
+  "recapCardMinutes": "minutes of music  ·  {plays, plural, one {# play} other {# plays}}",
   "@recapCardMinutes": {
     "placeholders": {
       "plays": {
@@ -5045,7 +5045,7 @@
   "recapTopAlbums": "Top albums",
   "recapTopArtists": "Top artists",
   "recapTopSongs": "Top songs",
-  "recapTracksPlayed": "{count, plural, one {# track} other {# tracks}}",
+  "recapTracksPlayed": "{count, plural, one {# time} other {# times}}",
   "@recapTracksPlayed": {
     "placeholders": {
       "count": {
@@ -5053,7 +5053,7 @@
       }
     }
   },
-  "recapYouPlayed": "In {year, number, ::group-off} you played ",
+  "recapYouPlayed": "In {year, number, ::group-off} you played music ",
   "@recapYouPlayed": {
     "placeholders": {
       "year": {
