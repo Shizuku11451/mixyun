@@ -4780,11 +4780,11 @@ func (msgs Messages) ComputerScanningTitle() string {
 	return Catalog.Format(msgs.locale, "computerScanningTitle", nil)
 }
 
-// ComputerSettingsAbout says "Folders of music files Mixyun plays from your computer: MP3, FLAC, WAV, M4A, Opus and Vorbis. Nothing of them is uplo…"
+// ComputerSettingsAbout says "Add local music or mount a NAS share (SMB/NFS) first and select its folder. Rescan after changes on the NAS. Music fi…"
 // in the language the app shows.
 func ComputerSettingsAbout() string { return In(i18n.Locale()).ComputerSettingsAbout() }
 
-// ComputerSettingsAbout says "Folders of music files Mixyun plays from your computer: MP3, FLAC, WAV, M4A, Opus and Vorbis. Nothing of them is uplo…"
+// ComputerSettingsAbout says "Add local music or mount a NAS share (SMB/NFS) first and select its folder. Rescan after changes on the NAS. Music fi…"
 // in the language of msgs.
 func (msgs Messages) ComputerSettingsAbout() string {
 	return Catalog.Format(msgs.locale, "computerSettingsAbout", nil)

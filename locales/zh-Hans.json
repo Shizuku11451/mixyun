@@ -438,7 +438,7 @@
   "computerScanReading": "正在读取 {read} / {found, plural, other {# 个文件}}…",
   "computerScanStarting": "正在查找你的文件夹…",
   "computerScanningTitle": "正在查找你的音乐",
-  "computerSettingsAbout": "混云从你的电脑播放的音乐文件所在的文件夹：MP3、FLAC、WAV、M4A、Opus 和 Vorbis。这些文件都不会上传。",
+  "computerSettingsAbout": "添加本地音乐，或先在系统中挂载飞牛等 NAS 的 SMB/NFS 共享目录再添加。曲库有变化时请重新扫描。音乐文件不会上传。",
   "computerSettingsAddFolder": "添加文件夹",
   "computerSettingsAddFolderLabel": "添加音乐文件夹",
   "computerSettingsFolders": "文件夹",

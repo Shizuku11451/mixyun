@@ -39,6 +39,7 @@
 - **YouTube Music**：不登录也能直接播放；登录后有首页推荐、喜欢的歌曲、歌单和播放记录，以及播客（支持章节和字幕文字稿）。可开启 SponsorBlock 自动跳过非音乐、赞助、前奏等片段并在进度条上高亮标注。
 - **Spotify**：在混云里直接播放（需要 Premium，Windows 和 macOS），通过 Spotify Connect 控制手机或音箱，或者自动匹配 YouTube Music 上的同一首录音来播放（不需要 Premium）。
 - **Navidrome 自建音乐库**：在 `设置 › 账户` 连接个人 Navidrome（Subsonic API）服务器，浏览专辑和歌手、关注歌手，并以原始音质直接播放。
+- **飞牛 NAS（桌面端）**：先在系统中挂载 SMB/NFS 音乐共享，再到设置搜索 `飞牛` 添加目录。推荐使用只读账号；重连后在原路径重新扫描。手机端可连接 NAS 上另行部署的 Navidrome。[挂载说明](docs/local-music.md#feiniu-fnos-and-other-nas-shares)
 - **本地音乐与离线收听**：监听电脑文件夹并增量扫描，支持 MP3、FLAC、WAV、M4A（AAC-LC）、Opus 和 Vorbis；支持直接打开 `.cue` 分轨文件无缝播放整轨 FLAC；内置标签与封面编辑器，自动合并同曲多版本（如 FLAC 与 MP3 合并显示并优先播放无损）；网易云音乐可按原格式（MP3 或 FLAC）下载离线收听，YouTube Music 播放过的歌曲自动进入可设容量的离线缓存。
 
 ### 歌词

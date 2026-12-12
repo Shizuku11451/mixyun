@@ -216,7 +216,7 @@ func (s *shell) computerSettings(c *ui.Context) {
 				Label(locales.ComputerSettingsRescanLabel()).Clicked() {
 				s.svc.LocalFiles.Rescan()
 			}
-		}, "local", "files", "library", "music", "mp3", "flac")
+		}, "local", "files", "library", "music", "mp3", "flac", "nas", "fnos", "飞牛", "smb", "nfs", "网络驱动器")
 		for i, folder := range s.set.MusicFolders {
 			f := folderStatus(st, folder)
 			s.rowWith(c, folder, func() {

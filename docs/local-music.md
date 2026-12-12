@@ -40,6 +40,25 @@ over. Files and folders play whatever their names hold, even names that
 aren't valid UTF-8, as on some Linux drives: MixMusic keeps their paths
 in base64, so that they name the same files after a restart.
 
+## Feiniu (fnOS) and other NAS shares
+
+1. Share a music folder on the NAS. Give the listening account read-only
+   access. Keep SMB/NFS on your LAN or VPN.
+2. Mount the share in your operating system. On Windows, map a network
+   drive such as `\\nas\Music`. On macOS use Finder › Go › Connect to Server
+   with `smb://nas/Music`. On Linux mount SMB or NFS at a stable path such
+   as `/mnt/nas/Music`. Replace `nas` and `Music` with your host and share.
+3. Search Settings for **fnOS** and add the mounted music folder. Choose a
+   subfolder inside the share rather than an empty mount point. The system
+   handles authentication. Files play from the share, not an offline copy.
+4. After adding songs or reconnecting, check the share is readable at the
+   same path, then choose **Rescan**. Network changes may not be detected
+   automatically. A sandboxed app also needs permission to read the mount.
+
+This is not a direct fnOS login. On mobile, if you run Navidrome on the
+NAS, point it at your music directory and sign in to Navidrome in Mixyun.
+The NAS account itself is not a Navidrome account.
+
 ## On phones and tablets
 
 A phone or a tablet has one folder of music, and Library › On this device

@@ -103,6 +103,9 @@ func TestSettingsFindMatches(t *testing.T) {
 	}{
 		{"equalizer", []string{"Equalizer", "Preset", "pre dB", "Spotify notes"}, []string{"Crossfade"}},
 		{"bass", []string{"Preset"}, []string{"Crossfade", "pre dB"}},
+		{"飞牛", []string{"Folders"}, []string{"Crossfade"}},
+		{"fnOS", []string{"Folders"}, []string{"Crossfade"}},
+		{"SMB", []string{"Folders"}, []string{"Crossfade"}},
 		{"preamp", []string{"Equalizer", "pre dB"}, []string{"Preset", "Crossfade"}},
 		{palette, []string{"Command palette"}, []string{"Like what plays"}},
 		{"normalize", []string{"Volume levelling"}, []string{"Crossfade"}},
