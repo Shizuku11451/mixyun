@@ -210,7 +210,7 @@ func TestPhoneNoCastButton(t *testing.T) {
 
 // TestPhoneSettingsLeaveOut leaves out of a phone's settings what a phone
 // has no use for: the zoom and the density, which the system and a finger
-// set, the sidebar's pages, the welcome guide, the YouTube Music sign-ins
+// set, the sidebar's pages, the YouTube Music sign-ins
 // that need a computer's browser, the downloads' folder no other app
 // shows, and the keyboard in the lyrics sources' hint; the licenses fold
 // into a row. A computer shows them all.
@@ -223,7 +223,7 @@ func TestPhoneSettingsLeaveOut(t *testing.T) {
 		tt := testerOf(t, s, 390, 12000)
 		for _, c := range []struct{ section, text string }{
 			{"appearance", locales.MenuZoomLabel()}, {"appearance", locales.AppearanceDensity()},
-			{"appearance", s.lk.words(locales.SidebarGroup())}, {"general", locales.WelcomeGuide()},
+			{"appearance", s.lk.words(locales.SidebarGroup())},
 			{"accounts", locales.AccountSettingsYouTubeImportTitle()}, {"accounts", locales.AccountSettingsYouTubePasteTitle()},
 			{"storage", s.kept.Status().Folder}, {"lyrics", locales.LyricsSourcesAbout()}, {"about", notice},
 		} {

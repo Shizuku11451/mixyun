@@ -55,7 +55,7 @@ The title bar of the window is light or dark as the theme is.
 
 | Theme | Light or dark | What it is | Options |
 |---|---|---|---|
-| **Mix**, the default | dark | True black, with cyan, magenta, lime and amber tiles and a cyan accent. | Tile texture (dot matrix, pinstripes, slashes or none), White text on tiles |
+| **Mix**, the default | dark | Charcoal, with cyan, magenta, lime and amber tiles and a cyan accent. | Tile texture (dot matrix, pinstripes, slashes or none), White text on tiles |
 | **Daylight** | light | Black ink and deep tiles on white, for bright rooms. | |
 | **Midnight** | dark | True black for OLED screens, with a coral accent. | |
 | **Aurora** | dark | Frosted glass panels over slowly drifting northern lights. | Drifting lights, Glass blur (0 to 48 px), Light color |

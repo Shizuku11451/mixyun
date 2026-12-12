@@ -106,7 +106,6 @@ func (s *shell) dialogs(c *ui.Context) {
 	s.failureDialog(c)
 	s.remoteCodeDialog(c)
 	s.neteaseQRDialog(c)
-	s.welcomeDialog(c)
 	s.sweepDialogs()
 	s.sweepViews()
 	s.followVideo()

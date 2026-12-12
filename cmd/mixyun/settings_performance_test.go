@@ -11,7 +11,19 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
+func TestPerformanceHiddenInProduction(t *testing.T) {
+	t.Setenv("MYGO_ENV", "production")
+	s := newTestShell(t)
+	for _, path := range []string{"/settings/about", settingsPath("", locales.PerformanceRecord())} {
+		texts := paneTexts(t, s, path)
+		if showsText(texts, locales.PerformanceTitle()) || showsText(texts, locales.PerformanceCopy()) {
+			t.Errorf("performance diagnostics visible in %s", path)
+		}
+	}
+}
+
 func TestPerformanceSettingsAndCopy(t *testing.T) {
+	t.Setenv("MYGO_ENV", "development")
 	s := newTestShell(t)
 	tt := testerOf(t, s, 1280, 2000)
 	show(s, tt, "/settings/about")

@@ -52,7 +52,7 @@ func (s *shell) sourceOn(src media.Source) bool {
 }
 
 // sourceSettings turn the music sources on and off, in Settings › Music
-// sources and in the guide of the first launch. The last one on can't go.
+// sources. The last one on can't go.
 func (s *shell) sourceSettings(c *ui.Context) {
 	s.group(c, locales.SourcesGroup(), func() {
 		s.hint(c, locales.SourcesAbout())

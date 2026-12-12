@@ -22,6 +22,15 @@ func TestLegacyRoomSettings(t *testing.T) {
 	}
 }
 
+func TestLaunchDefaults(t *testing.T) {
+	for input, wantGlass := range map[string]bool{`{}`: true, `{"firstRunDone":false,"frostedGlass":false}`: false} {
+		settings, err := Decode([]byte(input))
+		if err != nil || settings.FrostedGlass != wantGlass {
+			t.Errorf("%s: frosted glass = %v, error = %v", input, settings.FrostedGlass, err)
+		}
+	}
+}
+
 func TestDefaultIsClean(t *testing.T) {
 	d := Default()
 	a, _ := json.Marshal(d)

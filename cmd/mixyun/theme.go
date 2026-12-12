@@ -72,7 +72,7 @@ type look struct {
 
 // fallbackTheme is the Mix theme's tokens, for a theme that lacks some.
 var fallbackTheme = map[string]string{
-	"bg": "#000000", "surface": "#0b0b0b", "surface-2": "#181818", "surface-3": "#272727",
+	"bg": "#151619", "surface": "#1d1f23", "surface-2": "#26292e", "surface-3": "#32353b",
 	"border": "rgba(255, 255, 255, 0.16)", "text": "#ffffff", "text-muted": "#a3a3a3",
 	"accent": "#00bde3", "accent-text": "#000000", "danger": "#ff5a4f", "success": "#a4e600",
 	"youtube": "#ff4040", "spotify": "#1ed760", "tile-1": "#00bde3", "tile-2": "#e6007e",
