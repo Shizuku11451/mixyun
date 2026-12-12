@@ -38,6 +38,7 @@ for _ in $(seq 90); do
 		opened=1
 		break
 	fi
+	if [[ $1 == adb ]]; then timeout 5 adb get-state >/dev/null || exit 1; fi
 	sleep 2
 done
 if [ "$opened" = 0 ]; then
@@ -51,6 +52,7 @@ player() { grep -q -e '\[button\] "Play"' -e '\[button\] "Pause"' snapshot.txt; 
 for _ in $(seq 60); do
 	mygo-automation snapshot >snapshot.txt 2>&1
 	player && break
+	if [[ $1 == adb ]]; then timeout 5 adb get-state >/dev/null || exit 1; fi
 	sleep 2
 done
 cat snapshot.txt

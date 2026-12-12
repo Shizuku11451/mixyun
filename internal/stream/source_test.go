@@ -34,15 +34,7 @@ func TestSourceReadsWhole(t *testing.T) {
 	if err != nil || !bytes.Equal(got, data) {
 		t.Fatalf("%d bytes of %d, %v", len(got), size, err)
 	}
-	// The proxy keeps the track once it sent the end, which the reader may
-	// read first.
-	deadline := time.Now().Add(5 * time.Second)
-	for !p.Cache.Has(testID) {
-		if time.Now().After(deadline) {
-			t.Fatal("the track read whole is not in the cache")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitForTrackCache(t, p.Cache)
 	// From the cache, the same.
 	s2, err := p.Open(context.Background(), testID, nil)
 	if err != nil {
@@ -341,6 +333,17 @@ func TestSourcePutKeepsSpansApart(t *testing.T) {
 	}
 }
 
+func waitForTrackCache(t *testing.T, cache *Cache) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !cache.Has(testID) {
+		if time.Now().After(deadline) {
+			t.Fatal("the track read whole is not in the cache")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestSourceBuffersLargeTrackOnDisk(t *testing.T) {
 	var minGen atomic.Int32
 	const size = 3*chunkSize + 1234
@@ -355,6 +358,7 @@ func TestSourceBuffersLargeTrackOnDisk(t *testing.T) {
 	if got, err := io.Copy(io.Discard, s); got != int64(size) || err != nil {
 		t.Fatalf("read %d of %d bytes: %v", got, size, err)
 	}
+	waitForTrackCache(t, p.Cache)
 	s.mu.Lock()
 	f := s.file
 	retained := 0

@@ -10,8 +10,7 @@
 #   site      true: the website builds (the Website job).
 #
 # Pushes to main and merge queues test everything, and so does a pull
-# request this can't read the files of, or that changes any other file: a
-# change to Go code, the plugins, the builds or CI itself.
+# request this can't read the files of, or that changes any unclassified file.
 #
 #   - id: changes
 #     run: bash .github/scripts/changes.sh
@@ -31,6 +30,7 @@ all() {
 	out go full
 	out packages ""
 	out site true
+	out distribution true
 	exit 0
 }
 
@@ -44,7 +44,7 @@ files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
 # GitHub lists 3000 files of a pull request at most.
 [ "$(wc -l <<<"$files")" -lt 3000 ] || all "the pull request changes 3000 files or more"
 
-site=false docs=false changelog=false
+site=false docs=false changelog=false app=false
 while IFS= read -r f; do
 	case "$f" in
 	# tools/sitefinish's tests read site/i18n.
@@ -56,6 +56,7 @@ while IFS= read -r f; do
 		docs=true
 		;;
 	changelog.d/*) changelog=true ;;
+	cmd/mixyun/*.go | internal/app/*.go | locales/*.json | locales/catalog_gen.go) app=true ;;
 	# Nothing builds, tests or publishes these.
 	CONTRIBUTORS.md | LICENSE* | .github/ISSUE_TEMPLATE/*) ;;
 	*) all "$f changed" ;;
@@ -67,7 +68,9 @@ $site && packages+=" ./tools/sitefinish ./tools/sitedocs"
 $docs && packages+=" ./internal/colorfile"
 $changelog && packages+=" ./tools/changelog"
 packages="${packages# }"
-if [ -n "$packages" ]; then
+if $app; then
+	out go full
+elif [ -n "$packages" ]; then
 	echo "Only the tests of what changed run: $packages."
 	out go some
 else
@@ -76,3 +79,4 @@ else
 fi
 out packages "$packages"
 out site "$site"
+out distribution false
