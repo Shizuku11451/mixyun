@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/url"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -12,46 +14,34 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
-// neteaseAccount shows the desktop sign-in window or the phone's App and
-// QR sign-in options, and lets signed-in users sign out.
 func (s *shell) neteaseAccount(c *ui.Context, ne app.NetEaseAccount) {
 	s.group(c, locales.AccountsNetEaseGroup(), func() {
 		if !ne.SignedIn {
+			hint := locales.AccountSettingsNetEaseHint() + " " + locales.AccountSettingsNetEaseWeb()
 			if onPhone {
-				s.found(c, locales.AccountSettingsNetEaseAppTitle(), locales.AccountSettingsNetEaseAppHint(), func() {
-					s.hint(c, locales.AccountSettingsNetEaseAppHint())
-					label := locales.AccountSettingsNetEaseAppButton()
-					if s.signingIn == "netease-app" {
-						label = locales.AccountSettingsWaitingApp()
+				hint = locales.AccountSettingsNetEaseAppHint() + " " + locales.AccountSettingsNetEaseMobile()
+			}
+			s.found(c, locales.AccountSettingsNetEaseSignInTitle(), hint+" "+locales.AccountSettingsNetEaseQRScan()+" "+locales.AccountSettingsNetEaseQRWaiting(), func() {
+				ui.Row(c).Wrap().Gap(8).Padding(12, 0).Children(func() {
+					if onPhone && s.button(c, "netease-app", locales.AccountSettingsNetEaseMobile(), true).Disabled(s.signingIn != "").Clicked() {
+						s.startNetEaseLogin(true)
 					}
-					if s.button(c, "netease-app", label, true).Disabled(s.signingIn != "").Clicked() {
-						s.account("netease-app", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
-							_, err := s.svc.Accounts.NetEaseAppLogin(ctx)
-							return err
-						})
+					if s.button(c, "netease-in", locales.AccountSettingsNetEaseQRScan(), !onPhone).Disabled(s.signingIn != "").Clicked() {
+						s.startNetEaseLogin(false)
+					}
+					if !onPhone {
+						label := locales.AccountSettingsNetEaseWeb()
+						if s.signingIn == "netease" {
+							label = locales.AccountSettingsWaitingWindow()
+						}
+						if s.button(c, "netease-web", label, false).Disabled(s.signingIn != "").Clicked() {
+							s.account("netease", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
+								_, err := s.svc.Accounts.NetEaseLogin(ctx)
+								return err
+							})
+						}
 					}
 				})
-			}
-			hint := locales.AccountSettingsNetEaseHint()
-			if onPhone {
-				hint = locales.AccountSettingsNetEaseQRWaiting()
-			}
-			s.found(c, locales.AccountSettingsNetEaseSignInTitle(), hint, func() {
-				s.hint(c, hint)
-				label := locales.AccountSettingsNetEaseSignInButton()
-				if s.signingIn == "netease" {
-					label = locales.AccountSettingsWaitingWindow()
-				}
-				if s.button(c, "netease-in", label, !onPhone).Disabled(s.signingIn != "").Clicked() {
-					if onPhone {
-						s.openNetEaseQR()
-					} else {
-						s.account("netease", locales.AccountSettingsNetEaseSignedIn(), func(ctx context.Context) error {
-							_, err := s.svc.Accounts.NetEaseLogin(ctx)
-							return err
-						})
-					}
-				}
 			})
 			return
 		}
@@ -64,13 +54,27 @@ func (s *shell) neteaseAccount(c *ui.Context, ne app.NetEaseAccount) {
 		if ne.Profile != nil {
 			who = locales.AccountSettingsSignedInAs(ne.Profile.Name)
 		}
-		s.row(c, who, locales.AccountSettingsNetEaseSignedInDesc(), func() {
-			if s.button(c, "netease-out", locales.AccountSettingsSignOut(), false).Clicked() {
-				s.ask(locales.AccountSettingsNetEaseSignOutTitle(), locales.AccountSettingsNetEaseSignOutBody(), locales.AccountSettingsSignOut(), func() {
-					s.account("", "", func(ctx context.Context) error { return s.svc.Accounts.NetEaseLogout(ctx) })
+		s.found(c, who, locales.AccountSettingsNetEaseSignedInDesc()+" "+locales.AccountSettingsSignOut()+" log out", func() {
+			ui.Row(c).Padding(12, 0).Gap(12).AlignItems(ui.Center).Children(func() {
+				if ne.Profile != nil && ne.Profile.ImageURL != "" {
+					s.cover(c, "netease-avatar", []media.Image{{URL: ne.Profile.ImageURL}}, 40, true)
+				}
+				ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
+					ui.Text(c, who).FontSize(s.lk.bodySize()).MaxLines(2)
+					if ne.Profile == nil && ne.Error == "" && !s.lk.phone {
+						ui.Text(c, locales.AccountSettingsNetEaseSignedInDesc()).FontSize(s.lk.smallSize()).TextColor(s.lk.muted)
+					}
 				})
-			}
-		}, "sign out, log out")
+				if ne.Profile != nil && ne.Profile.VIP {
+					ui.Text(c, "VIP").FontSize(s.lk.smallSize()).TextColor(s.lk.accent).Shrink(0)
+				}
+				if s.button(c, "netease-out", locales.AccountSettingsSignOut(), false).Clicked() {
+					s.ask(locales.AccountSettingsNetEaseSignOutTitle(), locales.AccountSettingsNetEaseSignOutBody(), locales.AccountSettingsSignOut(), func() {
+						s.account("", "", func(ctx context.Context) error { return s.svc.Accounts.NetEaseLogout(ctx) })
+					})
+				}
+			})
+		})
 	})
 }
 
@@ -151,83 +155,121 @@ func (s *shell) syncNetEasePlaylistToLiked(id, title string) {
 }
 
 type neteaseQRState struct {
-	open    bool
-	seq     int
-	loading bool
-	key     string
-	matrix  [][]bool
-	status  netease.QRStatus
-	err     string
+	open     bool
+	seq      int
+	cancel   context.CancelFunc
+	viaApp   bool
+	loading  bool
+	retrying bool
+	matrix   [][]bool
+	status   netease.QRStatus
+	err      string
 }
 
-func (s *shell) openNetEaseQR() {
-	s.neteaseQR.open = true
-	s.refreshNetEaseQR()
+func (s *shell) cancelNetEaseLogin() {
+	if cancel := s.neteaseQR.cancel; cancel != nil {
+		cancel()
+	}
+	s.neteaseQR = neteaseQRState{seq: s.neteaseQR.seq + 1}
 }
 
-func (s *shell) refreshNetEaseQR() {
-	s.neteaseQR.seq++
+func (s *shell) startNetEaseLogin(viaApp bool) {
+	s.cancelNetEaseLogin()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	seq := s.neteaseQR.seq
-	s.neteaseQR.loading = true
-	s.neteaseQR.key = ""
-	s.neteaseQR.matrix = nil
-	s.neteaseQR.status = netease.QRWaiting
-	s.neteaseQR.err = ""
+	s.neteaseQR = neteaseQRState{open: true, seq: seq, cancel: cancel, viaApp: viaApp, loading: true}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		qr, err := s.svc.Accounts.NetEaseQR(ctx)
+		if viaApp {
+			_, err := s.svc.Accounts.NetEaseAppLogin(ctx)
+			s.update(func() { s.netEaseLoginResult(seq, netease.QRSigned, err) })
+			return
+		}
+		request, stop := context.WithTimeout(ctx, 20*time.Second)
+		code, err := s.svc.Accounts.NetEaseQR(request)
+		stop()
+		if err != nil {
+			s.update(func() { s.netEaseLoginResult(seq, 0, err) })
+			return
+		}
 		s.update(func() {
-			if !s.neteaseQR.open || s.neteaseQR.seq != seq {
-				return
+			if dialog := &s.neteaseQR; dialog.open && dialog.seq == seq {
+				dialog.loading, dialog.matrix, dialog.status = false, code.Matrix, netease.QRWaiting
 			}
-			s.neteaseQR.loading = false
-			if err != nil {
-				s.neteaseQR.err = err.Error()
-				return
-			}
-			s.neteaseQR.key = qr.Key
-			s.neteaseQR.matrix = qr.Matrix
-			s.pollNetEaseQR(seq, qr.Key)
+		})
+		watchNetEaseQR(ctx, time.Second, func(request context.Context) (netease.QRStatus, error) {
+			status, _, err := s.svc.Accounts.NetEaseQRCheck(request, code.Key)
+			return status, err
+		}, func(status netease.QRStatus, err error) {
+			s.update(func() { s.netEaseLoginResult(seq, status, err) })
 		})
 	}()
 }
 
-func (s *shell) pollNetEaseQR(seq int, key string) {
-	go func() {
-		tick := time.NewTicker(time.Second)
-		defer tick.Stop()
-		for range tick.C {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			st, _, err := s.svc.Accounts.NetEaseQRCheck(ctx, key)
-			cancel()
-			done := false
-			s.update(func() {
-				if !s.neteaseQR.open || s.neteaseQR.seq != seq {
-					done = true
-					return
-				}
-				if err != nil {
-					s.neteaseQR.err = err.Error()
-					done = true
-					return
-				}
-				s.neteaseQR.status = st
-				switch st {
-				case netease.QRSigned:
-					s.neteaseQR.open = false
-					s.refetch("accounts")
-					s.notes = append(s.notes, notice(locales.AccountSettingsNetEaseSignedIn()))
-					done = true
-				case netease.QRExpired:
-					done = true
-				}
-			})
-			if done {
-				return
+func watchNetEaseQR(ctx context.Context, interval time.Duration, check func(context.Context) (netease.QRStatus, error), report func(netease.QRStatus, error)) {
+	timer := time.NewTimer(interval)
+	defer timer.Stop()
+	failures := 0
+	for {
+		select {
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				report(netease.QRExpired, nil)
 			}
+			return
+		case <-timer.C:
 		}
-	}()
+		request, cancel := context.WithTimeout(ctx, 10*time.Second)
+		status, err := check(request)
+		cancel()
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return
+		}
+		if ctx.Err() != nil && status != netease.QRSigned {
+			report(netease.QRExpired, nil)
+			return
+		}
+		var network *url.Error
+		if status != netease.QRSigned && failures < 3 && (errors.As(err, &network) || errors.Is(err, context.DeadlineExceeded)) {
+			failures++
+			report(0, nil)
+			timer.Reset(interval << failures)
+			continue
+		}
+		if status == 0 && err == nil {
+			err = errors.New("missing QR status")
+		}
+		report(status, err)
+		if err != nil || status != netease.QRWaiting && status != netease.QRConfirm {
+			return
+		}
+		failures = 0
+		timer.Reset(interval)
+	}
+}
+
+func (s *shell) netEaseLoginResult(seq int, status netease.QRStatus, err error) {
+	dialog := &s.neteaseQR
+	if !dialog.open || dialog.seq != seq {
+		return
+	}
+	dialog.loading, dialog.retrying = false, false
+	switch {
+	case err != nil:
+		dialog.err = locales.AccountSettingsNetEaseQRProblem()
+	case status == 0:
+		dialog.retrying = true
+	case status == netease.QRSigned:
+		s.cancelNetEaseLogin()
+		clear(s.loads)
+		s.notes = append(s.notes, notice(locales.AccountSettingsNetEaseSignedIn()))
+	case status == netease.QRExpired:
+		dialog.status, dialog.matrix = status, nil
+	case status == netease.QRWaiting || status == netease.QRConfirm:
+		dialog.status = status
+	default:
+		dialog.err = locales.AccountSettingsNetEaseRefused()
+	}
 }
 
 func (s *shell) neteaseQRDialog(c *ui.Context) {
@@ -239,10 +281,14 @@ func (s *shell) neteaseQRDialog(c *ui.Context) {
 	s.dialog(c, &q.open, dialogOptions{key: "netease-qr", title: locales.AccountSettingsNetEaseSignInTitle(), width: 360}, func() {
 		ui.Column(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
 			switch {
+			case q.err != "":
+				ui.Text(c, q.err).FontSize(k.bodySize()).TextColor(k.text).TextAlign(ui.Center)
+			case q.viaApp:
+				ui.Text(c, locales.AccountSettingsNetEaseAppHint()).FontSize(k.bodySize()).TextColor(k.text).TextAlign(ui.Center)
+			case q.status == netease.QRExpired:
+				ui.Text(c, locales.AccountSettingsNetEaseQRExpired()).FontSize(k.bodySize()).TextColor(k.text).TextAlign(ui.Center)
 			case q.loading:
 				ui.Text(c, locales.AccountSettingsNetEaseQRLoading()).FontSize(k.bodySize()).TextColor(k.muted).TextAlign(ui.Center)
-			case q.err != "":
-				s.alert(c, locales.AccountSettingsNetEaseRefused(), q.err, nil)
 			case len(q.matrix) > 0:
 				w, _ := c.Size()
 				side := min(max(w-120, 140), 220)
@@ -250,7 +296,7 @@ func (s *shell) neteaseQRDialog(c *ui.Context) {
 				ui.Box(c.Key("netease-qr-img")).Size(side, side).Radius(k.radiusSm).Clip().Draw(func(p *ui.Painter, r ui.Rect) {
 					p.Fill(r, ui.RGBA(255, 255, 255, 1), 0)
 					n := len(matrix)
-					quiet := 2
+					quiet := 4
 					mod := r.W / float32(n+2*quiet)
 					dark := ui.RGBA(0, 0, 0, 1)
 					for row := 0; row < n; row++ {
@@ -267,23 +313,30 @@ func (s *shell) neteaseQRDialog(c *ui.Context) {
 					}
 				})
 				msg := locales.AccountSettingsNetEaseQRWaiting()
-				switch q.status {
-				case netease.QRConfirm:
+				switch {
+				case q.retrying:
+					msg = locales.AccountSettingsNetEaseQRRetry()
+				case q.status == netease.QRConfirm:
 					msg = locales.AccountSettingsNetEaseQRConfirm()
-				case netease.QRExpired:
-					msg = locales.AccountSettingsNetEaseQRExpired()
 				}
 				ui.Text(c, msg).FontSize(k.smallSize()).TextColor(k.muted).TextAlign(ui.Center)
 			}
 		})
 	}, func() {
-		if !q.loading && (q.err != "" || q.status == netease.QRExpired) {
+		if q.viaApp {
+			if s.dialogButton(c, "netease-switch-qr", locales.AccountSettingsNetEaseQRScan(), true).Clicked() {
+				s.startNetEaseLogin(false)
+			}
+		} else if q.err != "" || q.status == netease.QRExpired {
 			if s.dialogButton(c, "netease-qr-refresh", locales.AccountSettingsNetEaseQRRefresh(), true).Clicked() {
-				s.refreshNetEaseQR()
+				s.startNetEaseLogin(false)
 			}
 		}
 		if s.dialogButton(c, "netease-qr-cancel", locales.ShortcutsCancel(), false).Clicked() {
 			q.open = false
 		}
 	})
+	if !q.open {
+		s.cancelNetEaseLogin()
+	}
 }

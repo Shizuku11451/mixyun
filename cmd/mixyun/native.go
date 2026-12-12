@@ -249,7 +249,7 @@ type shell struct {
 	// statsDay is the day the stats' chart tells of, and statsTable
 	// whether its days show as a table too, whose rows keep their place.
 	statsDay dayTip
-	// neteaseQR is the QR sign-in dialog shown on phones (#63).
+	// neteaseQR is the current NetEase sign-in attempt.
 	neteaseQR  neteaseQRState
 	statsTable bool
 	statsRows  ui.ListState
@@ -510,6 +510,7 @@ func (s *shell) start() {
 		// Music files dropped on the window play.
 		s.win.OnFileDrop(s.dropFiles),
 		s.closeVideo,
+		s.cancelNetEaseLogin,
 	)
 }
 

@@ -182,19 +182,25 @@ func (s *Accounts) NetEaseAppLogin(ctx context.Context) (AccountsStatus, error) 
 
 // neteaseSignIn keeps a session once NetEase shows it takes it.
 func (a *App) neteaseSignIn(ctx context.Context, musicU string) (AccountsStatus, error) {
-	a.netease.SetSession(musicU)
-	a.mu.Lock()
-	a.neteaseMe = nil
-	a.mu.Unlock()
-	if _, err := a.neteaseProfile(ctx); err != nil {
-		a.netease.SetSession("")
+	candidate := netease.New()
+	candidate.HTTP, candidate.BaseURL = a.netease.HTTP, a.netease.BaseURL
+	candidate.SetSession(musicU)
+	profile, err := candidate.Me(ctx)
+	if err != nil {
 		return AccountsStatus{}, fmt.Errorf("NetEase Cloud Music did not accept the sign-in: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return AccountsStatus{}, err
 	}
 	if err := a.neteaseStore.Save(musicU); err != nil {
 		return AccountsStatus{}, err
 	}
+	a.mu.Lock()
+	a.netease.SetSession(musicU)
+	a.neteaseMe, a.profileErrs.netease = &profile, ""
+	a.mu.Unlock()
 	notify()
-	return a.accountsStatus(ctx), nil
+	return a.knownAccountsStatus(), nil
 }
 
 // NetEaseLogout signs out of NetEase Cloud Music.
@@ -208,7 +214,7 @@ func (s *Accounts) NetEaseLogout(ctx context.Context) error {
 func (a *App) signOutNetEase() error {
 	a.netease.SetSession("")
 	a.mu.Lock()
-	a.neteaseMe = nil
+	a.neteaseMe, a.profileErrs.netease = nil, ""
 	a.mu.Unlock()
 	err := a.neteaseStore.Clear()
 	if list, lerr := mygo.Cookies.List(mygo.CookieFilter{Domain: "music.163.com"}); lerr == nil {
