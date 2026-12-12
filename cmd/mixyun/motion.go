@@ -32,7 +32,7 @@ var detailPages = map[string]bool{"album": true, "artist": true, "playlist": tru
 func pageEntry(from, to string, back, rtl bool) (ui.Pose, bool) {
 	first := func(p string) string { s, _, _ := strings.Cut(strings.TrimPrefix(p, "/"), "/"); return s }
 	a, b := first(from), first(to)
-	deep := detailPages[b] || b == strings.TrimPrefix(roomsPath, "/") && strings.Count(to, "/") > 1
+	deep := detailPages[b]
 	switch {
 	case !deep && a == b:
 		return ui.Pose{}, false

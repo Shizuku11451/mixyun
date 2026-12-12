@@ -16,9 +16,6 @@ const (
 	// fieldCode is a key, a token, an ID or a path: as typed, nothing
 	// corrected, no capitals added.
 	fieldCode
-	// fieldLetters is a code of capitals and digits, as a room's: capitals,
-	// nothing corrected.
-	fieldLetters
 	// fieldDigits is a code or an ID of digits, as a pairing code's.
 	fieldDigits
 	// fieldURL is an address: the keyboard of addresses, nothing corrected,
@@ -36,8 +33,6 @@ func keyboard(in ui.Element, kind fieldKind) ui.Element {
 		in.ReturnKey(ui.ReturnSearch).Autocorrect(false)
 	case fieldCode:
 		in.Capitalize(ui.CapitalizeNone).Autocorrect(false)
-	case fieldLetters:
-		in.Capitalize(ui.CapitalizeCharacters).Autocorrect(false)
 	case fieldDigits:
 		in.Keyboard(ui.KeyboardNumber)
 	case fieldURL:
@@ -56,9 +51,6 @@ var settingKeyboards = map[string]fieldKind{
 	"discord-app":      fieldDigits,
 	"color-file":       fieldCode,
 	"overlay-port":     fieldDigits,
-	"room-name":        fieldName,
-	"room-port":        fieldDigits,
-	"room-address":     fieldURL,
 	"part-server":      fieldURL,
 	"ytdlp-path":       fieldCode,
 	"lyrics-llm-url":   fieldURL,

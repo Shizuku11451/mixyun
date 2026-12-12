@@ -56,7 +56,7 @@ func TestEveryFieldHasItsKeyboard(t *testing.T) {
 			}
 		}
 	}
-	if seen < 40 {
+	if seen < 33 {
 		t.Errorf("found %d fields: the test no longer reads them", seen)
 	}
 }

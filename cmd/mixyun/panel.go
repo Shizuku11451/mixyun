@@ -732,7 +732,6 @@ func (s *shell) trackMenuAt(m *ui.Menu, t media.Track, queued int) {
 		if m.Item(locales.PanelAddToQueue()).Chosen() {
 			s.queueTrack(t)
 		}
-		s.roomSongItem(m, t)
 	}
 	if !t.IsEpisode() && t.Source != media.SourceFile && m.Item(locales.PanelStartRadio()).Chosen() {
 		s.startRadio(t)

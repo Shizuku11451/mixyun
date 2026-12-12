@@ -204,12 +204,11 @@ share.
 Phones leave out the settings and commands of what belongs to computers
 (#893). Settings has no On the desktop section (`shownSettingsTabs`), so
 neither shows nor finds the tray, the notch, a window kept on top,
-Discord's status, the overlay, the remote control, Listen with friends,
+Discord's status, the overlay, the remote control,
 the firewall, the AI assistants, the backups or settings.json; About
 resets the settings instead. Shortcuts lists no global ones, and the
 command palette no mini player, window on top, settings.json or backups
-(`computerCommands`). The player bar has no cast button, whose menu holds
-the rooms, and a link to a room says rooms aren't on phones yet. A phone
+(`computerCommands`). The player bar has no cast button. A phone
 shows no app's folders, so no row opens the downloads', the offline
 cache's, the themes', the plugins' or the logs' folder, nor picks another
 (`opensFolders`). Where a computer shows a file in its file manager, a
@@ -298,8 +297,7 @@ bar or side panel:
 - Each text field brings the keyboard of the text it takes (#903,
   `keyboards.go`): the search box the Search key and no corrections;
   keys, tokens, IDs and paths no corrections and no capitals; addresses the
-  keyboard of addresses; codes of digits the digits'; rooms' codes
-  capitals; and the names the user gives a capital to start. Fields of
+  keyboard of addresses; codes of digits the digits'; and the names the user gives a capital to start. Fields of
   free text, as tags and lyrics, keep the default keyboard.
   `TestEveryFieldHasItsKeyboard` reads the sources for a field without
   one, as no test can read what a phone's keyboard shows; Android's

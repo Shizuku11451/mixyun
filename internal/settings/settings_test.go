@@ -7,6 +7,21 @@ import (
 	"testing"
 )
 
+func TestLegacyRoomSettings(t *testing.T) {
+	settings := Default()
+	if err := json.Unmarshal([]byte(`{"roomName":"old","roomAnywhere":true,"roomPort":41234,"roomAddress":"old.example","keepOnTop":true}`), &settings); err != nil {
+		t.Fatal(err)
+	}
+	clean := settings.Clean()
+	data, err := json.Marshal(clean)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !clean.KeepOnTop || strings.Contains(string(data), `"room`) {
+		t.Error("legacy room settings should be dropped without resetting desktop preferences")
+	}
+}
+
 func TestDefaultIsClean(t *testing.T) {
 	d := Default()
 	a, _ := json.Marshal(d)

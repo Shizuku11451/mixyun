@@ -24,7 +24,6 @@ func TestPageEntry(t *testing.T) {
 		{"/album/1", "/artist/2", false, false, ui.Pose{X: 24}, true},
 		{"/search", "/album/1", false, true, ui.Pose{X: -24}, true},
 		{"/album/1", "/search", true, false, ui.Pose{X: -24}, true},
-		{roomsPath, roomsPath + "/7", false, false, ui.Pose{X: 24}, true},
 		{"/library/liked", "/library/downloads", false, false, ui.Pose{}, false},
 		{"/settings", "/settings/accounts", false, false, ui.Pose{}, false},
 	} {
