@@ -152,6 +152,49 @@ func TestPhoneTilePlays(t *testing.T) {
 // what it asked again for. A wheel or a touchpad pulls no strip there. A
 // desktop's scrolling has no overscroll for a finger to pull, so the test
 // pulls as MyGo tells a pull (pullToRefresh).
+func TestPhonePullFromMiddle(t *testing.T) {
+	defer func(was bool) { onPhone = was }(onPhone)
+	defer func(was func(ui.Element, *ui.RefreshState) bool) { pullToRefresh = was }(pullToRefresh)
+	fire := false
+	pullToRefresh = func(_ ui.Element, state *ui.RefreshState) bool {
+		if !fire {
+			return false
+		}
+		fire, state.Refreshing = false, true
+		return true
+	}
+	shell, window, album := touchAlbum(t, true, 390, 600)
+	window.Scroll(195, 300, 0, 140)
+	window.Advance(time.Second)
+	if shell.pageY() <= 0 {
+		t.Fatal("album did not scroll away from the top")
+	}
+	before := album.asks
+	window.FingerDown(195, 150)
+	for step := 1; step <= 10; step++ {
+		window.FingerMove(195, 150+float32(step)*36)
+		window.Advance(16 * time.Millisecond)
+	}
+	if shell.pageY() != 0 {
+		t.Fatalf("pull did not reach the top: %v", shell.pageY())
+	}
+	fire = true
+	window.FingerUp(195, 510)
+	window.Frame()
+	if fire || album.asks != before || shell.pull.touch.Refreshing {
+		t.Fatal("a gesture starting in the middle refreshed the album")
+	}
+	window.Advance(time.Second)
+	window.FingerDown(195, 150)
+	window.FingerMove(195, 410)
+	fire = true
+	window.FingerUp(195, 410)
+	window.Frame()
+	if album.asks != before+1 {
+		t.Fatal("fresh pull from the top did not refresh once")
+	}
+}
+
 func TestPhonePullRefresh(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
 	defer func(was func(ui.Element, *ui.RefreshState) bool) { pullToRefresh = was }(pullToRefresh)
