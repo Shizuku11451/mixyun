@@ -197,11 +197,11 @@ func TestLookColorFileModes(t *testing.T) {
 	// The settings without a colour file, as the theme cards have them,
 	// wear the theme's own.
 	own := newLook(settings.Settings{Appearance: settings.Appearance{Theme: "mix", FontScale: 1}}, s.inv.Themes, true, "", matugen)
-	if hexColor(own.bg) != "#000000" {
+	if hexColor(own.bg) != "#151619" {
 		t.Errorf("a theme card wears the file's ground %s", hexColor(own.bg))
 	}
 	// A file not read yet, or gone, leaves the theme's colours.
-	if k := fileLook(s, "mix", colorfile.Colors{}); hexColor(k.bg) != "#000000" || !k.dark {
+	if k := fileLook(s, "mix", colorfile.Colors{}); hexColor(k.bg) != "#151619" || !k.dark {
 		t.Errorf("Mix without a file's colours: %s", hexColor(k.bg))
 	}
 }

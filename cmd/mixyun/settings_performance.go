@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fzn0x/mixmusic/internal/diag"
@@ -14,6 +15,9 @@ import (
 func init() { addSettings("about", 20, (*shell).performanceSettings) }
 
 func (s *shell) performanceSettings(c *ui.Context) {
+	if !mygo.IsDev() {
+		return
+	}
 	sys := s.svc.System
 	dir := sys.LogsFolder()
 	if dir == "" {

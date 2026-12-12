@@ -61,15 +61,14 @@ func TestFloatOnPhone(t *testing.T) {
 	}
 }
 
-// TestPhoneNetEaseQRFrostedGlassAndWelcome checks Mixyun-specific phone features:
-// the NetEase QR sign-in dialog, frosted glass bars/sheet, and the 6-step
-// welcome guide (skipping desktop's startSettings).
-func TestPhoneNetEaseQRFrostedGlassAndWelcome(t *testing.T) {
+func TestPhoneNetEaseQRFrostedGlass(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
 	onPhone = true
 
 	s := newTestShell(t)
-	s.set.FrostedGlass = true
+	if !s.set.FrostedGlass {
+		t.Fatal("frosted glass is off by default")
+	}
 	tt := testerOf(t, s, 390, 844)
 	show(s, tt, "/")
 
@@ -93,12 +92,6 @@ func TestPhoneNetEaseQRFrostedGlassAndWelcome(t *testing.T) {
 	}
 	s.neteaseQR.open = false
 	tt.Frame()
-
-	s.welcome = welcomeGuide{open: true, step: len(welcomeSteps) - 2}
-	tt.Frame()
-	if !tt.HasText(locales.WelcomeDone()) {
-		t.Errorf("last phone welcome step should show %q, got %q", locales.WelcomeDone(), tt.Texts())
-	}
 }
 
 // TestYTDLPOnPhone offers no yt-dlp on a phone, which can't run it (#887):

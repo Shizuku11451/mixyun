@@ -34,7 +34,7 @@ Xcode's. So only CI's job **Android** compiles Mixyun for them, on every
 pull request, on Ubuntu, with the runner's SDK. Its APKs are the run's
 `android` artifact, for testers. The job then opens Mixyun in Android's
 emulator, from a build that takes MyGo's automation plugin (`e2e.go`, with
-`-debug`): `.github/scripts/phone-check.sh` skips the welcome guide, reads
+`-debug`): `.github/scripts/phone-check.sh` reads
 its main window as a screen reader does, and its log, and the run keeps a
 screenshot (the `android-screenshot` artifact). Android's emulator then
 plays a song of the phone's own music. The runner's emulator draws

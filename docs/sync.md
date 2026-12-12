@@ -9,8 +9,7 @@ in.
 
 ## Set it up
 
-In **Settings › General › Sync**, or in the second step of the welcome
-guide of a new install:
+In **Settings › General › Sync**:
 
 1. Create a [private repository](https://github.com/new?visibility=private&name=mixyun-sync)
    on GitHub. It can stay empty.

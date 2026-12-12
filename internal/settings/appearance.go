@@ -115,8 +115,7 @@ type Appearance struct {
 	// colours stronger.
 	CoverBackdropVeil float64 `json:"coverBackdropVeil"`
 	// FrostedGlass blurs the page under the phone's bottom tabs,
-	// player bar and the now playing sheet's cover buttons (#63). Off until
-	// frame times are measured on real hardware.
+	// player bar and the now playing sheet's cover buttons (#63).
 	FrostedGlass bool `json:"frostedGlass"`
 	// Haptics plays subtle vibration feedback on phones for tabs, playback
 	// controls, likes, wheels and page swipes. On by default.
@@ -145,6 +144,7 @@ func defaultAppearance(goos string) Appearance {
 	a.Zoom = 1
 	a.CoverBackdrop = true
 	a.CoverBackdropVeil = 0.55
+	a.FrostedGlass = true
 	a.Haptics = true
 	return a
 }

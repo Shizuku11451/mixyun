@@ -60,9 +60,7 @@ type syncQuestion struct {
 }
 
 // syncSetup asks for the repository and the token, then, before a first
-// sync merges with another computer's data, whether to: in the group,
-// rather than in a dialog, which the welcome guide, itself one, would
-// cover.
+// sync merges with another computer's data, whether to.
 func (s *shell) syncSetup(c *ui.Context) {
 	if q := s.syncMerge; q != nil {
 		s.syncAsk(c, q)
