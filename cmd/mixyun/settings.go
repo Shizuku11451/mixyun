@@ -12,8 +12,30 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
-// settingsTabs are the settings' sections, by their paths' last part.
-var settingsTabs = []string{"general", "sources", "appearance", "playback", "audio", "lyrics", "content", "accounts", "storage", "desktop", "plugins", "shortcuts", "about"}
+var settingsGroups = []struct {
+	name func() string
+	tabs []string
+}{
+	{locales.SettingsBasics, []string{"general", "accounts", "sources", "appearance"}},
+	{locales.SettingsListening, []string{"playback", "audio", "lyrics", "content"}},
+	{locales.SettingsData, []string{"sync", "storage"}},
+	{locales.SettingsApp, []string{"desktop", "shortcuts", "plugins", "about"}},
+}
+
+var settingsTabs = func() []string {
+	var tabs []string
+	for _, group := range settingsGroups {
+		tabs = append(tabs, group.tabs...)
+	}
+	return tabs
+}()
+
+var settingsIcons = map[string]string{
+	"general": "settings", "accounts": "user", "sources": "disc", "appearance": "palette",
+	"playback": "play", "audio": "equalizer", "lyrics": "lyrics", "content": "video",
+	"sync": "refresh", "storage": "folder", "desktop": "devices", "shortcuts": "edit",
+	"plugins": "puzzle", "about": "details",
+}
 
 // shownSettingsTabs are the sections of settingsTabs the settings show: on a
 // phone, all but On the desktop, whose rows belong to computers (#893), and
@@ -44,6 +66,8 @@ func settingsTabName(tab string) string {
 		return locales.SettingsTabContent()
 	case "accounts":
 		return locales.SettingsTabAccounts()
+	case "sync":
+		return locales.SettingsTabSync()
 	case "storage":
 		return locales.SettingsTabStorage()
 	case "plugins":
@@ -106,7 +130,7 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	}
 	// The sections list at the page's left where it has the room, under
 	// the search box, the two held still while the section scrolls beside
-	// them; where it hasn't, they show as pivots over the section, the
+	// them; where it hasn't, they show as a selector over the section, the
 	// search box under them, and scroll with it.
 	switch {
 	case s.phone.on:
@@ -116,18 +140,18 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 		// a phone's settings do.
 		s.pageScroll(c, func() {
 			if tab != "" && !f.on() {
-				pg := phonePageOf(tabs[selected])
-				s.pageHeader(c, s.lk.sentence(pg.name()), nil, nil)
+				section := tabs[selected]
+				s.settingsHeading(c, settingsTabName(section))
 				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 					s.settingsFileProblem(c)
-					s.sectionSettings(c, pg.tabs...)
+					s.sectionSettings(c, section)
 				})
 				if current {
 					f.reveal = ""
 				}
 				return
 			}
-			s.pageHeader(c, locales.SettingsTitle(), nil, nil)
+			s.settingsHeading(c, locales.SettingsTitle())
 			if tabBarNames(s, c) {
 				ui.Box(c).Height(phoneSearchPadding)
 			}
@@ -136,24 +160,37 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 				body()
 				return
 			}
-			s.listGroup(c, func() {
-				for _, pg := range phoneSettingsPages {
-					s.listRow(c, "settings-"+pg.tabs[0], s.lk.sentence(pg.name()), icon(pg.icon), settingsPath(pg.tabs[0], ""))
-				}
-			})
+			for _, group := range settingsGroups {
+				s.settingsGroupLabel(c, group.name())
+				s.listGroup(c, func() {
+					for _, section := range group.tabs {
+						if slices.Contains(tabs, section) {
+							s.listRow(c, "settings-"+section, s.lk.sentence(settingsTabName(section)), icon(settingsIcons[section]), settingsPath(section, ""))
+						}
+					}
+				})
+			}
 			s.phoneMoreGroup(c)
 		})
 	case s.paneWidth(c) >= settingsSideMin:
 		ui.Row(c).Grow(1).Basis(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			s.settingsSide(c, tab, q, current, names, &pick)
+			s.settingsSide(c, tab, q, current, tabs, &pick)
 			s.pageScroll(c, func() {
-				s.pageHeader(c, locales.SettingsTitle(), nil, nil)
+				title := names[selected]
+				if f.on() {
+					title = locales.SettingsTitle()
+				}
+				s.settingsHeading(c, title)
 				body()
 			})
 		})
 	default:
 		s.pageScroll(c, func() {
-			s.pageHeader(c, locales.SettingsTitle(), names, &pick)
+			s.settingsHeading(c, locales.SettingsTitle())
+			choice := names[selected]
+			if s.selectOf(c.Key("settings-section"), &choice, names).Label(locales.SettingsTitle()).FillWidth().Margin(0, 0, 12).Changed() {
+				pick = slices.Index(names, choice)
+			}
 			s.findBox(c, tab, q, current, 32)
 			body()
 		})
@@ -166,50 +203,34 @@ func (s *shell) settingsPage(c *ui.Context, tab, q string) {
 	}
 }
 
-// phoneSettingsPage is a page of a phone's settings: the sections of
-// settingsTabs it shows one after another, at the path of its first.
-type phoneSettingsPage struct {
-	name func() string
-	icon string
-	tabs []string
-}
-
-// phoneSettingsPages are the pages a phone lists, fewer than the sections,
-// which go together on them; every section a phone shows is on one.
-var phoneSettingsPages = []phoneSettingsPage{
-	{locales.SettingsPhoneAccounts, "user", []string{"accounts", "sources"}},
-	{locales.SettingsPhonePlayback, "play", []string{"playback", "audio", "content"}},
-	{locales.SettingsTabAppearance, "palette", []string{"appearance"}},
-	{locales.SettingsTabLyrics, "lyrics", []string{"lyrics"}},
-	{locales.SettingsPhoneStorage, "folder", []string{"storage", "general", "plugins", "about"}},
-}
-
-// phonePageOf is the page of phoneSettingsPages that shows section, or the
-// first, for one a phone doesn't show.
-// shortcut: a link to a later section of a page opens the page at its top;
-// scroll to the section once a link to one is missed.
-func phonePageOf(section string) phoneSettingsPage {
-	for _, pg := range phoneSettingsPages {
-		if slices.Contains(pg.tabs, section) {
-			return pg
-		}
+func (s *shell) settingsHeading(c *ui.Context, title string) {
+	k := &s.lk
+	s.headTitle = locales.SettingsTitle()
+	if s.phone.on {
+		s.headTitle = k.sentence(title)
 	}
-	return phoneSettingsPages[0]
+	if !tabBarNames(s, c) {
+		ui.Text(c, k.words(k.sentence(title))).FontSize(k.size(1.875)).FontWeight(650).Padding(12, 0, 20)
+	}
+}
+
+func (s *shell) settingsGroupLabel(c *ui.Context, title string) {
+	ui.Text(c, s.lk.sentence(title)).FontSize(s.lk.smallSize()).FontWeight(600).TextColor(s.lk.muted).Padding(8, 12, 6)
 }
 
 // settingsSideMin is the narrowest pane the settings' sections list at
 // the page's left in.
-const settingsSideMin = 760
+const settingsSideMin = 680
 
 // settingsSide is the column at the page's left where the settings list
 // their sections, names, the chosen one, *selected, filled, under the box
 // that searches them, as wide. It stays where it is while the section
 // scrolls, and its list scrolls on its own in a window too short for it.
-func (s *shell) settingsSide(c *ui.Context, tab, q string, current bool, names []string, selected *int) {
+func (s *shell) settingsSide(c *ui.Context, tab, q string, current bool, tabs []string, selected *int) {
 	ui.Column(c).Width(settingsSideWidth).Shrink(0).MinHeight(0).Margin(0, 0, 0, s.lk.gutter).
 		Padding(settingsSideTop, 0, settingsSideInset).Children(func() {
 		s.findBox(c, tab, q, current, 16)
-		ui.Scroll(c.Key("settings-sections")).Grow(1).MinHeight(0).Children(func() { s.sectionTabs(c, names, selected) })
+		ui.Scroll(c.Key("settings-sections")).Grow(1).MinHeight(0).Children(func() { s.sectionTabs(c, tabs, selected) })
 	})
 }
 
@@ -226,13 +247,19 @@ const (
 )
 
 // sectionTabs are the tabs of settingsSections.
-func (s *shell) sectionTabs(c *ui.Context, names []string, selected *int) {
+func (s *shell) sectionTabs(c *ui.Context, tabs []string, selected *int) {
 	k := &s.lk
 	ui.Column(c).Gap(2).Role(ui.RoleTabList).Label(locales.SettingsTitle()).Children(func() {
-		for i, name := range names {
-			name := k.sentence(name)
-			b := s.buttonBase(c.Key("section-" + settingsTabs[i])).Role(ui.RoleTab).Label(name).AccessSelected(i == *selected).
-				Height(36).PaddingX(12).Radius(k.radiusSm).Cursor(ui.CursorPointer)
+		for i, section := range tabs {
+			for _, group := range settingsGroups {
+				if slices.Contains(group.tabs, section) && (i == 0 || !slices.Contains(group.tabs, tabs[i-1])) {
+					s.settingsGroupLabel(c, group.name())
+					break
+				}
+			}
+			name := k.sentence(settingsTabName(section))
+			b := s.buttonBase(c.Key("section-" + section)).Role(ui.RoleTab).Label(name).AccessSelected(i == *selected).TabStop(!s.find.on()).
+				Height(36).PaddingX(12).Gap(10).Justify(ui.Start).AlignItems(ui.Center).Radius(k.radiusSm).Cursor(ui.CursorPointer)
 			fill, ink := ui.Color{}, k.text.Alpha(0.75)
 			switch {
 			case i == *selected:
@@ -247,6 +274,7 @@ func (s *shell) sectionTabs(c *ui.Context, names []string, selected *int) {
 				*selected = i
 			}
 			b.Children(func() {
+				ui.Icon(c, icon(settingsIcons[section])).FontSize(16).TextColor(ink).Shrink(0)
 				ui.Text(c, name).FontSize(k.bodySize()).TextColor(ink).SingleLine().MinWidth(0)
 			})
 		}

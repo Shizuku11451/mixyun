@@ -11,9 +11,38 @@ import (
 	"github.com/egoist/mygo"
 
 	"github.com/fzn0x/mixmusic/internal/app"
+	"github.com/fzn0x/mixmusic/locales"
 )
 
-// TestBackupSettings exports a backup from Settings › General, imports it
+func TestPhoneBackupRoundTrip(t *testing.T) {
+	asDevice(t, "android", 390, 2400)
+	s := newTestShell(t)
+	file := filepath.Join(t.TempDir(), "backup.zip")
+	oldCopy, oldRestart := saveFileCopy, restartApp
+	t.Cleanup(func() { saveFileCopy, restartApp = oldCopy, oldRestart })
+	restartApp = func(*app.System) { t.Error("phone attempted to restart") }
+	var temporary string
+	saveFileCopy = func(path, name string) (string, error) {
+		temporary = path
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", err
+		}
+		return "content://provider/backup.zip", os.WriteFile(file, data, 0o600)
+	}
+	if name, err := s.savePhoneBackup("backup.zip"); err != nil || name != "backup.zip" {
+		t.Fatalf("export: %q, %v", name, err)
+	}
+	if _, err := os.Stat(temporary); !os.IsNotExist(err) {
+		t.Fatal("temporary backup was not removed")
+	}
+	tt := testerOf(t, s, 390, 2400)
+	show(s, tt, "/settings/sync")
+	s.importBackup(file)
+	until(t, s, tt, "restore pending", func() bool { return tt.HasText(locales.BackupImportPending()) })
+}
+
+// TestBackupSettings exports a backup from Settings › Cloud sync, imports it
 // back, which asks first and starts Mixyun again, and refuses a file that
 // isn't one, without starting again.
 func TestBackupSettings(t *testing.T) {
@@ -31,7 +60,7 @@ func TestBackupSettings(t *testing.T) {
 
 	s := newTestShell(t)
 	tt := tester(t, s)
-	show(s, tt, settingsPath("general", ""))
+	show(s, tt, settingsPath("sync", ""))
 	click(t, s, tt, "export")
 	until(t, s, tt, "the backup", func() bool { return tt.HasText("Saved the backup as backup.zip") })
 	if _, err := os.Stat(file); err != nil {

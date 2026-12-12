@@ -57,7 +57,7 @@ func syncShell(t *testing.T, remote *gitsync.Memory, keep *memKeeper) (*shell, s
 	return s, data
 }
 
-// fillSync fills in the repository and the token in Settings › General,
+// fillSync fills in the repository and the token in Settings › Cloud sync,
 // as pasted.
 func fillSync(s *shell) {
 	s.syncDraft(syncRepoKey).text = "https://github.com/octo/sync"
@@ -67,16 +67,16 @@ func fillSync(s *shell) {
 // liked tells whether the library likes the song id.
 func liked(s *shell, id string) bool { return slices.Contains(s.svc.Collection.LikedIDs(), id) }
 
-// TestSyncSettings connects an empty repository in Settings › General,
+// TestSyncSettings connects an empty repository in Settings › Cloud sync,
 // syncs again, and stops: the token is kept in the credential store
 // alone, and forgotten as the sync stops.
 func TestSyncSettings(t *testing.T) {
 	remote, keep := gitsync.NewMemory(), &memKeeper{kept: map[string][]byte{}}
 	s, data := syncShell(t, remote, keep)
 	tt := testerOf(t, s, 1280, 2400)
-	show(s, tt, settingsPath("general", ""))
+	show(s, tt, settingsPath("sync", ""))
 	if !tt.HasText("Paste both here, and connect.") {
-		t.Fatalf("Settings › General doesn't offer the sync: %q", tt.Texts())
+		t.Fatalf("Settings › Cloud sync doesn't offer the sync: %q", tt.Texts())
 	}
 	fillSync(s)
 	tt.Frame()
@@ -122,7 +122,7 @@ func TestSyncSettingsAsksBeforeMerging(t *testing.T) {
 	}
 	s, _ := syncShell(t, remote, keep)
 	tt := testerOf(t, s, 1280, 2400)
-	show(s, tt, settingsPath("general", ""))
+	show(s, tt, settingsPath("sync", ""))
 	fillSync(s)
 	tt.Frame()
 	click(t, s, tt, "connect")

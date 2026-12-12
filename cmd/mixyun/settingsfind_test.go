@@ -16,6 +16,7 @@ import (
 	"github.com/fzn0x/mixmusic/internal/spotify"
 	"github.com/fzn0x/mixmusic/internal/tools"
 	"github.com/fzn0x/mixmusic/internal/youtube"
+	"github.com/fzn0x/mixmusic/locales"
 )
 
 // typeKeys types text into the focused input a letter at a time, a frame
@@ -31,7 +32,8 @@ func typeKeys(s *shell, tt *ui.Tester, text string) {
 // boxFocused tells whether the box that searches the settings has the
 // keyboard focus, rather than the page around it.
 func boxFocused(tt *ui.Tester) bool {
-	return tt.Focused("Search the settings") && !tt.Focused("settings")
+	box, found := tt.Access(locales.SettingsSearchLabel())
+	return found && box.Focused
 }
 
 // showsOnly fails unless the window shows every text of want, and none of
@@ -308,7 +310,9 @@ func TestSettingsFindNothingElse(t *testing.T) {
 			switch {
 			// The page's title, which the router announces, shows too.
 			case x == "settings", x == "Settings", x == "Search the settings", x == "zzzz", x == "No setting matches “zzzz”.",
-				slices.Contains(settingsTabs, x):
+				slices.ContainsFunc(settingsTabs, func(tab string) bool { return s.lk.words(settingsTabName(tab)) == x }),
+				x == s.lk.sentence(locales.SettingsBasics()), x == s.lk.sentence(locales.SettingsListening()),
+				x == s.lk.sentence(locales.SettingsData()), x == s.lk.sentence(locales.SettingsApp()):
 			default:
 				t.Errorf("%s, a search that found nothing shows %q", c.name, x)
 			}

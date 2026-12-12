@@ -278,8 +278,8 @@ func TestPhoneTabs(t *testing.T) {
 		if s.router.Path() != "/settings" || s.phone.tab != 3 || s.router.CanGoBack() {
 			t.Fatalf("%dx%d: Settings' tab went to %q, tab %d, back %v", w, h, s.router.Path(), s.phone.tab, s.router.CanGoBack())
 		}
-		for _, pg := range phoneSettingsPages {
-			label := s.lk.words(s.lk.sentence(pg.name()))
+		for _, section := range shownSettingsTabs() {
+			label := s.lk.words(s.lk.sentence(settingsTabName(section)))
 			if _, ok := tt.Find(label); !ok {
 				t.Errorf("%dx%d: Settings has no %q: %q", w, h, label, tt.Texts())
 			}
@@ -289,7 +289,7 @@ func TestPhoneTabs(t *testing.T) {
 				t.Errorf("%dx%d: Settings has no %s: %q", w, h, page, tt.Texts())
 			}
 		}
-		tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsPhonePlayback())))
+		tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsTabPlayback())))
 		if s.router.Path() != "/settings/playback" || s.phone.tab != 3 {
 			t.Fatalf("%dx%d: Settings' Playback went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
 		}
@@ -297,6 +297,8 @@ func TestPhoneTabs(t *testing.T) {
 		if s.router.Path() != "/settings" {
 			t.Fatalf("%dx%d: back from Playback went to %q", w, h, s.router.Path())
 		}
+		tt.Scroll(float32(w)/2, 160, 0, 10_000)
+		tt.Advance(time.Second)
 		tapOn(t, s, tt, "stats")
 		if s.router.Path() != "/stats" || s.phone.tab != 3 {
 			t.Fatalf("%dx%d: Settings' stats went to %q, tab %d", w, h, s.router.Path(), s.phone.tab)
@@ -368,12 +370,12 @@ func TestPhoneSettingsStacksMorePages(t *testing.T) {
 			if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
 				renderTo(t, s, tt, dir, "phone-settings-"+tc.name)
 			}
-			storage := find(s.lk.words(s.lk.sentence(locales.SettingsPhoneStorage())))
+			about := find(s.lk.words(s.lk.sentence(locales.SettingsTabAbout())))
 			explore := find(s.lk.words(locales.ExploreTitle()))
-			if storage.Y+storage.H >= explore.Y {
-				t.Fatalf("More group at %v should sit below Settings group ending at %v", explore, storage)
+			if about.Y+about.H >= explore.Y {
+				t.Fatalf("More group at %v should sit below Settings group ending at %v", explore, about)
 			}
-			if tc.name == "compact" {
+			{
 				tt.Scroll(float32(tc.w)/2, 160, 0, 10_000)
 				tt.Advance(time.Second)
 				playerTop := float32(tc.h - bottom - phoneFoot)
@@ -389,10 +391,8 @@ func TestPhoneSettingsStacksMorePages(t *testing.T) {
 				{locales.RailMarketplace(), "/marketplace"},
 			} {
 				tapTab(s, tt, tc.w, tc.h, bottom, 3)
-				if tc.name == "compact" {
-					tt.Scroll(float32(tc.w)/2, 160, 0, 10_000)
-					tt.Advance(time.Second)
-				}
+				tt.Scroll(float32(tc.w)/2, 160, 0, 10_000)
+				tt.Advance(time.Second)
 				label := s.lk.words(dest.label)
 				tapOn(t, s, tt, label)
 				if s.router.Path() != dest.path {
@@ -658,7 +658,7 @@ func TestPhoneTabBarDrag(t *testing.T) {
 
 	// On a nested Settings subpage, dragging out and back to Settings does not
 	// accidentally pop back to /settings.
-	tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsPhonePlayback())))
+	tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsTabPlayback())))
 	if s.router.Path() != "/settings/playback" {
 		t.Fatalf("opened %q, want /settings/playback", s.router.Path())
 	}

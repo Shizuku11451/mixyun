@@ -189,8 +189,8 @@ Phones don't relaunch an app. `mygo.App.Relaunch` and `Quit` stop MyGo's
 loop there, and MixMusic shows nothing until the system ends it. Relaunch
 then starts the process's executable again, which iOS refuses, and which
 on Android is the system's `app_process`, not MixMusic. So nothing on a
-phone may offer a restart: Backups are in Settings › On the desktop, which
-phones leave out (#893), and updates install nothing there (#906).
+phone may offer a restart. Settings › Cloud sync uses the system file
+picker for ZIP backups and stages a restore for the next cold launch.
 
 Share sends through the system's share sheet on a phone or a tablet
 (#911, `mygo.Share`): in the menu of a song, an album or a playlist, Share
@@ -205,7 +205,7 @@ Phones leave out the settings and commands of what belongs to computers
 (#893). Settings has no On the desktop section (`shownSettingsTabs`), so
 neither shows nor finds the tray, the notch, a window kept on top,
 Discord's status, the overlay, the remote control,
-the firewall, the AI assistants, the backups or settings.json; About
+the firewall, the AI assistants or settings.json; About
 resets the settings instead. Shortcuts lists no global ones, and the
 command palette no mini player, window on top, settings.json or backups
 (`computerCommands`). The player bar has no cast button. A phone

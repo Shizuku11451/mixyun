@@ -11,10 +11,9 @@ there's nothing to save.
 
 ## The pages of Settings
 
-Settings has twelve sections: General, Appearance, Playback, Audio,
-Lyrics, Content, Accounts, Storage, Desktop, Plugins, Shortcuts and About.
-In a wide window they're listed at the page's left, in a narrow one across
-its top. Each is a list of groups, and each group a list of rows.
+Settings groups individual pages under Basics, Listening, Data management
+and App and extensions. Pick a page in the sidebar, in the selector on a
+narrow window, or from the grouped list on a phone.
 
 What few change folds under **Advanced**, at the foot of its section,
 closed at first; opened, it stays open in every section until you close
@@ -30,7 +29,6 @@ folded too.
 | Language | **System**, the default, takes the first of the computer's preferred languages MixMusic has, or else English; each of its languages follows, named in itself. A choice applies at once. |
 | Start and close | **[Close to the tray](desktop.md#close-to-the-tray)**: closing the window keeps the music playing; quit from the tray icon. Off at first. **[Start at login](desktop.md#start-at-login)**: starts MixMusic, hidden, when you sign in to your computer. |
 | [Updates](how-it-works.md#mixmusic-itself) | **Check for updates**, at start and every few hours, and **Install updates without asking**, which downloads them in the background for the next launch. |
-| [Sync](sync.md) | **connect** syncs your library, settings and history with your other computers through a private GitHub repository, once you give it and a token. Then: how the last sync went and **sync now**, **Sync the queue**, and **Stop syncing**. |
 | Advanced › Settings file | **open** opens `settings.json`, **show in folder** shows it in its folder; **Reset settings** puts back the settings of a new install, after asking. Your accounts, library and add-ons stay. |
 
 Without Install updates without asking, a new version asks in a pop-up:
@@ -102,6 +100,12 @@ What plays, and from where.
 | Songs to skip | **[Skip songs made with AI](playing-music.md#skipping-songs-made-with-ai)** and **[Skip songs you dislike](playing-music.md#dislikes-and-skipping)**. |
 | [Music videos](playing-music.md#the-picture-of-music-videos) | **Show the video of music videos**, on the now playing page. |
 | [Moving covers](playing-music.md#moving-covers) | **Show moving covers**: GIF covers move on the now playing page and a mix's page. Off at first. |
+
+### Cloud sync
+
+[GitHub sync](sync.md) keeps settings, library and history in a private
+repository. Backup and restore moves a ZIP once, without connecting an
+account. After importing on a phone, fully close and reopen Mixyun.
 
 ### Storage
 
