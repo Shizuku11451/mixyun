@@ -1,7 +1,6 @@
 package remote
 
-// The transport of remote control, which the rooms of Listen with friends
-// (internal/room) speak over too: TLS 1.3 between two computers' keys, and
+// Remote control uses TLS 1.3 between two computers' keys, and
 // JSON messages, each after its length. docs/architecture/remote.md tells
 // why it is so.
 

@@ -80,7 +80,7 @@ func TestPhoneSettingsList(t *testing.T) {
 // A computer finds each.
 func TestPhoneSettingsFind(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
-	for _, q := range []string{"tray", "discord", "backup", "assistants", "listen with friends", "from any app", "settings.json"} {
+	for _, q := range []string{"tray", "discord", "backup", "assistants", "from any app", "settings.json"} {
 		for _, phone := range []bool{false, true} {
 			onPhone = phone
 			s := newTestShell(t)
@@ -190,23 +190,8 @@ func TestPhoneSharesFiles(t *testing.T) {
 	}
 }
 
-// TestPhoneNoRooms shows a phone no cast button, whose menu holds the rooms
-// of Listen with friends, and tells on the rooms' page, which a link to a
-// room opens, that they aren't on phones yet.
-func TestPhoneNoRooms(t *testing.T) {
+func TestPhoneNoCastButton(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
-	for _, phone := range []bool{false, true} {
-		onPhone = phone
-		s := newTestShell(t)
-		tt := tester(t, s)
-		for _, path := range []string{roomsPath, roomPath("someone")} {
-			show(s, tt, path)
-			if got := tt.HasText(locales.RoomPageNotOnPhones()); got != phone {
-				t.Errorf("on a phone %v, %s says rooms aren't on phones %v", phone, path, got)
-			}
-		}
-	}
-	// With a cast device on the network, which a computer casts to.
 	for _, phone := range []bool{false, true} {
 		onPhone = phone
 		s := newCastShell(t, cast.Device{ID: "tv", Name: "Living Room TV", Model: "Chromecast", Host: "192.0.2.1", Port: 8009})

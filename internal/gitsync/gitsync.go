@@ -44,8 +44,8 @@ var Parts = []string{SettingsFile, LibraryFile, PlaysFile, PositionsFile, QueueF
 // LocalSettings are the keys of settings.json that belong to one computer,
 // and stay out of the repository: where its music and its downloads are,
 // its audio output and its Spotify device, the tools it runs and the files
-// it reads colours from, how much of its disk the caches take, the ports
-// and the address its rooms and its overlay listen on, whether it went
+// it reads colours from, how much of its disk the caches take, the overlay port
+// and legacy room addresses, whether it went
 // through the first run, and its volume, which its speakers set, and
 // which would change the repository at every turn of the knob.
 var LocalSettings = []string{

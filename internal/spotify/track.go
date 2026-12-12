@@ -13,8 +13,7 @@ import (
 var errNotATrack = errors.New("spotify: not a track")
 
 // Track returns the track of id as Spotify tells it: its title, artists,
-// album, length, cover and whether it's explicit. A room's host reads a
-// guest's song so, rather than trust what the guest says of it (#734).
+// album, length, cover and whether it's explicit.
 func (c *Client) Track(ctx context.Context, id string) (media.Track, error) {
 	var t track
 	if err := c.get(ctx, "/tracks/"+url.PathEscape(id), nil, &t); err != nil {

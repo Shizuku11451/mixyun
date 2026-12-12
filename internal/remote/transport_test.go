@@ -10,7 +10,7 @@ import (
 )
 
 // TestFramesCarryMessages sends messages of other protocols over Frames,
-// as rooms do, and refuses one longer than MaxMessage.
+// and refuses one longer than MaxMessage.
 func TestFramesCarryMessages(t *testing.T) {
 	a, b := net.Pipe()
 	defer a.Close()

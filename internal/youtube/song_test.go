@@ -23,7 +23,7 @@ func TestSongOf(t *testing.T) {
 }
 
 // TestSongSignedOut asks for a song as a visitor YouTube doesn't know,
-// though the user is signed in: a room's guest chooses which.
+// though the user is signed in.
 func TestSongSignedOut(t *testing.T) {
 	c, requests := labelServer(t, "next", false)
 	c.SetCookies(session)

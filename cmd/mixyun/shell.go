@@ -173,11 +173,6 @@ func (s *shell) page(c *ui.Context, r *ui.Route) {
 	case r.Match("/remote/{id}"):
 		s.remotePage(c, r.Param("id"))
 		s.titleByHead(r)
-	case r.Match(roomsPath):
-		r.Title(roomsTitle())
-		s.roomPage(c)
-	case r.Match(roomsPath + "/{id}"):
-		s.roomFoundPage(c, r.Param("id"))
 		s.titleByHead(r)
 	case r.Match("/settings"):
 		r.Title(locales.SettingsTitle())

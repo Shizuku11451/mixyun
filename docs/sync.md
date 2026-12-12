@@ -38,7 +38,7 @@ computer is best: one you revoke then stops one computer alone.
 
 | Syncs | Stays on each computer |
 |---|---|
-| Your settings, but those below | Your music folders and downloads folder, the audio output, the Spotify device, yt-dlp and the JavaScript runtime, the colour file, the cache sizes, the ports and the address of rooms and of the stream overlay, and the volume |
+| Your settings, but those below | Your music folders and downloads folder, the audio output, the Spotify device, yt-dlp and the JavaScript runtime, the colour file, the cache sizes, the stream overlay port, and the volume |
 | Your liked and disliked songs, your mixes and their covers, the artists and shows you follow, your recent searches | Your sign-ins and tokens |
 | Your history and every play the stats count | The caches, the downloads, `bin/` and the index of your music files |
 | Where you left podcast episodes | |

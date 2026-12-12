@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// TestLiveSong reads a song by its video ID, as a room's host reads a
-// guest's: its title and artists as YouTube Music tells them. It runs with
+// TestLiveSong reads a song's title and artists by video ID. It runs with
 // MIXMUSIC_LIVE=1:
 //
 //	MIXMUSIC_LIVE=1 go test ./internal/youtube -run TestLiveSong -v
