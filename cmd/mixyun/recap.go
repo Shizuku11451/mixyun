@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fzn0x/mixmusic/internal/library"
@@ -141,11 +142,12 @@ func (s *shell) recapList(c *ui.Context, title string, rows []recapRow) {
 func recapFacts(r library.Recap) []string {
 	var out []string
 	if r.BusiestMonth > 0 {
-		out = append(out, locales.RecapBusiest(r.BusiestMonth.String(), r.BusiestMinutes))
+		month := time.Date(r.Year, r.BusiestMonth, 1, 12, 0, 0, 0, time.Local)
+		out = append(out, locales.RecapBusiest(i18n.FormatDate(i18n.Locale(), month, i18n.DateOptions{Skeleton: "MMMM"}), r.BusiestMinutes))
 	}
 	if r.First != nil {
 		out = append(out, locales.RecapBegan(quoted(r.First.Track.Title, names(r.First.Track.Artists)),
-			r.First.PlayedAt.In(recapClock().Location()).Format("2 January")))
+			dayMonth(r.First.PlayedAt.In(recapClock().Location()), true)))
 	}
 	if r.Repeated != nil {
 		out = append(out, locales.RecapRepeated(quoted(r.Repeated.Track.Title, names(r.Repeated.Track.Artists)),
@@ -191,25 +193,34 @@ func (s *shell) recapCard(r library.Recap) cardBuilder { return recapCardOf(r, s
 // recapCardOf is recapCard in colors.
 func recapCardOf(r library.Recap, colors sharecard.Colors) cardBuilder {
 	return func(_ image.Image, size sharecard.Size) sharecard.Card {
+		story := size.H > size.W
+		metric, titleSize, detailSize, gap := 144.0, 43.0, 29.0, 14.0
+		if story {
+			metric, titleSize, detailSize, gap = 164, 40, 29, 18
+		}
 		c := sharecard.Card{
 			Size: size, Colors: colors,
 			Lines: []sharecard.Line{
 				{Text: locales.RecapCardHeading(r.Year), Size: 34, Weight: 600, Ink: colors.Accent},
-				{Text: thousands(r.Minutes), Size: 170, Weight: 700, Gap: 10},
-				{Text: locales.RecapCardMinutes(r.Plays), Size: 42, Weight: 400, Ink: colors.Muted, MaxLines: 2},
+				{Text: thousands(r.Minutes), Size: metric, Weight: 700, Gap: 10},
+				{Text: locales.RecapCardMinutes(r.Plays), Size: 36, Weight: 400, Ink: colors.Muted, MaxLines: 2},
 			},
-			Foot: []sharecard.Line{{Text: "Mixyun", Size: 34, Weight: 600, Ink: colors.Accent}},
+			Mark: &sharecard.Mark{Logo: cardLogo(), Name: sharecard.Line{Text: "Mixyun", Size: 34, Weight: 700}},
 		}
 		section := func(title string, rows []recapRow) {
 			if len(rows) == 0 {
 				return
 			}
-			c.Lines = append(c.Lines, sharecard.Line{Text: strings.ToUpper(title), Size: 28, Weight: 600, Ink: colors.Accent, Gap: 44})
+			c.Lines = append(c.Lines, sharecard.Line{Text: strings.ToUpper(title), Size: 32, Weight: 700, Ink: colors.Accent, Gap: 42})
 			for i, row := range rows {
-				text := fmt.Sprintf("%d  %s", i+1, row.name)
-				c.Lines = append(c.Lines, sharecard.Line{Text: text, Size: 44, Weight: 600, Gap: 16})
+				text := fmt.Sprintf("%02d   %s", i+1, row.name)
+				plays := locales.RecapPlays(row.plays)
+				if row.detail == "" {
+					text = fmt.Sprintf("%02d   %s   ·   %s", i+1, plays, row.name)
+				}
+				c.Lines = append(c.Lines, sharecard.Line{Text: text, Size: titleSize, Weight: 600, Gap: gap})
 				if row.detail != "" {
-					c.Lines = append(c.Lines, sharecard.Line{Text: row.detail, Size: 30, Weight: 400, Ink: colors.Muted})
+					c.Lines = append(c.Lines, sharecard.Line{Text: plays + "   ·   " + row.detail, Size: detailSize, Weight: 400, Ink: colors.Muted})
 				}
 			}
 		}
@@ -218,7 +229,7 @@ func recapCardOf(r library.Recap, colors sharecard.Colors) cardBuilder {
 			songs = append(songs, recapRow{t.Track.Title, names(t.Track.Artists), t.Plays})
 		}
 		section(locales.RecapTopSongs(), songs)
-		if size.H > size.W {
+		if story {
 			for _, a := range r.TopArtists {
 				artists = append(artists, recapRow{name: a.Artist.Name, plays: a.Plays})
 			}
