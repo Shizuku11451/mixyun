@@ -1128,7 +1128,7 @@
   "@computerScanningTitle": {
     "description": "Heading while the first scan of the folders is under way."
   },
-  "computerSettingsAbout": "Folders of music files Mixyun plays from your computer: MP3, FLAC, WAV, M4A, Opus and Vorbis. Nothing of them is uploaded.",
+  "computerSettingsAbout": "Add local music or mount a NAS share (SMB/NFS) first and select its folder. Rescan after changes on the NAS. Music files are never uploaded.",
   "computerSettingsAddFolder": "add a folder",
   "computerSettingsAddFolderLabel": "Add a folder of music",
   "computerSettingsFolders": "Folders",

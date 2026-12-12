@@ -116,6 +116,59 @@ func TestLocalTracksPlay(t *testing.T) {
 	}
 }
 
+func TestMountedNASReconnect(t *testing.T) {
+	app, music := localApp(t)
+	share := filepath.Join(filepath.Dir(music), "飞牛 音乐")
+	if err := os.Rename(music, share); err != nil {
+		t.Fatal(err)
+	}
+	config := app.settings.Get()
+	config.MusicFolders = []string{share}
+	if err := app.settings.Set(config); err != nil {
+		t.Fatal(err)
+	}
+	app.opts.WatchMusic = newTestWatch(localfiles.ErrNetworkDrive).watch
+	files := &LocalFiles{app}
+	scanned(t, app)
+	tracks := files.Tracks()
+	if len(tracks) != 2 {
+		t.Fatalf("mounted tracks: %v", tracks)
+	}
+	track := tracks[0]
+	if err := os.Rename(share, music); err != nil {
+		t.Fatal(err)
+	}
+	scanned(t, app)
+	if !files.Missing(track.ID) {
+		t.Fatal("disconnected track still available")
+	}
+	if err := os.Rename(music, share); err != nil {
+		t.Fatal(err)
+	}
+	scanned(t, app)
+	if files.Missing(track.ID) {
+		t.Fatal("original track did not recover")
+	}
+	stream, err := (&Player{app}).Prepare(t.Context(), track)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := app.openNative(t.Context(), stream.URL, func() bool { return false })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer source.Close()
+	for _, offset := range []int64{32, 0} {
+		if position, err := source.Seek(offset, io.SeekStart); err != nil || position != offset {
+			t.Fatalf("seek to %d: %d, %v", offset, position, err)
+		}
+	}
+	header := make([]byte, 4)
+	if _, err := io.ReadFull(source, header); err != nil || string(header) != "fLaC" {
+		t.Fatalf("reconnected stream: %q, %v", header, err)
+	}
+}
+
 // TestLocalTracksGoNowhere sends a track on this computer to no service:
 // no recording of it on YouTube Music, no radio, no cast device, and no
 // scrobble without an artist.
