@@ -38,6 +38,7 @@ const sheetGap = 8
 // openNowSheet opens the now playing sheet over the page shown, at its
 // first page.
 func (s *shell) openNowSheet() {
+	s.phone.timingTrack = ""
 	s.phone.sheet, s.phone.sheetAt = true, s.router.Location()
 	s.phone.pages.Page = sheetPlaying
 }
@@ -230,18 +231,14 @@ func (s *shell) sheetSleeve(c *ui.Context, t media.Track, size float32) bool {
 	return s.clipSleeve(c, t, size)
 }
 
-// sheetLyricsPage is the sheet's lyrics, large, with the full-screen
-// lyrics and their search above them once they came: or an episode's
-// details.
+func (s *shell) sheetStageButton(c *ui.Context) {
+	if s.iconButton(c, "sheet-lyrics-stage", "expand", locales.LyricsFullScreen(), false, 18).Size(44, 44).Clicked() {
+		s.toggleStage()
+	}
+}
+
 func (s *shell) sheetLyricsPage(c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
-		if cur, ok := s.st.Current(); ok && !cur.Track.IsEpisode() {
-			ui.Row(c).Shrink(0).Justify(ui.End).Gap(4).Padding(0, 16, 4).Children(func() {
-				if s.iconButton(c, "sheet-lyrics-stage", "expand", locales.LyricsFullScreen(), false, 18).Clicked() {
-					s.toggleStage()
-				}
-			})
-		}
 		s.lyricsWith(c, lyricsOptions{large: true, sheet: true})
 	})
 }

@@ -187,6 +187,8 @@ func (s *shell) lyricsChoicesWith(c *ui.Context, t media.Track, ly lyrics.Lyrics
 	// The share link shows with the switches, whatever they offer.
 	switch {
 	case o.quiet:
+	case where == "sheet":
+		s.sheetLyricsTools(c, t, ly, canTranslate, canRomanize, &x)
 	case where == "page":
 		s.lyricsRail(c, t, ly, lang, canTranslate, canRomanize, &x)
 	default:
@@ -220,6 +222,45 @@ func (s *shell) lyricsChoicesWith(c *ui.Context, t media.Track, ly lyrics.Lyrics
 		})
 	}
 	return x
+}
+
+func (s *shell) sheetLyricsTools(c *ui.Context, track media.Track, lines lyrics.Lyrics, translate, romanize bool, extra *lyricsExtra) {
+	if s.phone.timingTrack != track.ID || s.set.LyricsPlain || !lines.Synced {
+		s.phone.timingTrack = ""
+	}
+	ui.Row(c).Shrink(0).Justify(ui.End).Padding(0, 12, 4).Children(func() {
+		if translate && s.iconButton(c, "lyrics-translate-sheet", "translate", locales.LyricsTranslateLyrics(), extra.translate, 18).Size(44, 44).Clicked() {
+			s.setTranslate(extra, lines.Language, !extra.translate)
+		}
+		s.sheetStageButton(c)
+		more := s.iconButton(c, "lyrics-more-sheet", "more", locales.CompactHeadMore(s.lyricsTitle()), false, 18).Size(44, 44)
+		more.PopoverMenuButton(func(menu *ui.Menu) {
+			if lines.Synced {
+				if menu.Item(locales.LyricsPlainText()).Checked(s.set.LyricsPlain).Chosen() {
+					s.set.LyricsPlain = !s.set.LyricsPlain
+					s.save()
+				}
+				if !s.set.LyricsPlain && menu.Item(locales.LyricsTimingTitle()).Checked(s.phone.timingTrack != "").Chosen() {
+					s.phone.timingTrack = pick(s.phone.timingTrack == "", track.ID, "")
+				}
+			}
+			if romanize {
+				language, _ := romanizeAs(extra, lines.Language)
+				names := romanizeNames(language == "ja")
+				for index, mode := range []string{settings.RomanizeUnder, settings.RomanizeOnly} {
+					if menu.Item(names[index+1]).Checked(extra.romanize == mode).Chosen() {
+						s.romanizeLyrics(extra, language, extra.romanize != mode, mode)
+					}
+				}
+			}
+			if menu.Item(locales.LyricsShareLines()).Checked(s.lyricPick.picking(track.ID)).Chosen() {
+				s.lyricPick = lyricsPick{on: !s.lyricPick.picking(track.ID), track: track.ID}
+			}
+		}, s.phoneMenuOptions(more))
+	})
+	if s.phone.timingTrack != "" {
+		s.songTiming(c, lines, "sheet")
+	}
 }
 
 // translation fetches the translation of a track's lyrics into the
