@@ -29,6 +29,29 @@ func TestStats(t *testing.T) {
 	}
 }
 
+func TestDailyUsesFullPlayLog(t *testing.T) {
+	lib := open(t)
+	now := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	lib.now = func() time.Time { return now }
+	plays := []Play{{Track: tr("file:first", media.SourceFile, "First"), PlayedAt: now.AddDate(0, -1, 0)}}
+	for index := range maxHistory {
+		plays = append(plays, Play{Track: tr("nd:last", media.SourceNavidrome, "Last"), PlayedAt: now.Add(time.Duration(index-maxHistory) * time.Second)})
+	}
+	withLog(t, lib, plays)
+	stats := lib.Stats(0)
+	if stats.Files != 1 || stats.Navidrome != maxHistory || stats.Plays != maxHistory+1 {
+		t.Fatalf("source totals: %+v", stats)
+	}
+	days := lib.Daily(31)
+	if days[0].Plays != 1 || days[30].Plays != maxHistory {
+		t.Fatalf("first and last days: %+v, %+v", days[0], days[30])
+	}
+	days[0].Plays = 0
+	if lib.Daily(31)[0].Plays != 1 {
+		t.Fatal("a caller changed the cached heatmap")
+	}
+}
+
 func TestStatsDaily(t *testing.T) {
 	l := open(t)
 	zone := time.FixedZone("UTC+7", 7*60*60)
