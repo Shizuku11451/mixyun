@@ -19994,16 +19994,6 @@ func (msgs Messages) StatsAllTime() string {
 	return Catalog.Format(msgs.locale, "statsAllTime", nil)
 }
 
-// StatsAnd says " and "
-// in the language the app shows.
-func StatsAnd() string { return In(i18n.Locale()).StatsAnd() }
-
-// StatsAnd says " and "
-// in the language of msgs.
-func (msgs Messages) StatsAnd() string {
-	return Catalog.Format(msgs.locale, "statsAnd", nil)
-}
-
 // StatsArrowKeys says "The arrow keys go from day to day."
 // in the language the app shows.
 func StatsArrowKeys() string { return In(i18n.Locale()).StatsArrowKeys() }
@@ -20076,26 +20066,6 @@ func (msgs Messages) StatsColPlays() string {
 	return Catalog.Format(msgs.locale, "statsColPlays", nil)
 }
 
-// StatsColon says ": "
-// in the language the app shows.
-func StatsColon() string { return In(i18n.Locale()).StatsColon() }
-
-// StatsColon says ": "
-// in the language of msgs.
-func (msgs Messages) StatsColon() string {
-	return Catalog.Format(msgs.locale, "statsColon", nil)
-}
-
-// StatsComma says ", "
-// in the language the app shows.
-func StatsComma() string { return In(i18n.Locale()).StatsComma() }
-
-// StatsComma says ", "
-// in the language of msgs.
-func (msgs Messages) StatsComma() string {
-	return Catalog.Format(msgs.locale, "statsComma", nil)
-}
-
 // StatsCountRule says "Tracks count once they played for thirty seconds."
 // in the language the app shows.
 func StatsCountRule() string { return In(i18n.Locale()).StatsCountRule() }
@@ -20128,56 +20098,6 @@ func (msgs Messages) StatsDayTip(day string, minutes string, plays int) string {
 	return Catalog.Format(msgs.locale, "statsDayTip", map[string]any{"day": day, "minutes": minutes, "plays": plays})
 }
 
-// StatsEnd says "."
-// in the language the app shows.
-func StatsEnd() string { return In(i18n.Locale()).StatsEnd() }
-
-// StatsEnd says "."
-// in the language of msgs.
-func (msgs Messages) StatsEnd() string {
-	return Catalog.Format(msgs.locale, "statsEnd", nil)
-}
-
-// StatsFor says " for "
-// in the language the app shows.
-func StatsFor() string { return In(i18n.Locale()).StatsFor() }
-
-// StatsFor says " for "
-// in the language of msgs.
-func (msgs Messages) StatsFor() string {
-	return Catalog.Format(msgs.locale, "statsFor", nil)
-}
-
-// StatsFromNetEase says "{count} from NetEase Cloud Music"
-// in the language the app shows.
-func StatsFromNetEase(count string) string { return In(i18n.Locale()).StatsFromNetEase(count) }
-
-// StatsFromNetEase says "{count} from NetEase Cloud Music"
-// in the language of msgs.
-func (msgs Messages) StatsFromNetEase(count string) string {
-	return Catalog.Format(msgs.locale, "statsFromNetEase", map[string]any{"count": count})
-}
-
-// StatsFromSpotify says "{count} from Spotify"
-// in the language the app shows.
-func StatsFromSpotify(count string) string { return In(i18n.Locale()).StatsFromSpotify(count) }
-
-// StatsFromSpotify says "{count} from Spotify"
-// in the language of msgs.
-func (msgs Messages) StatsFromSpotify(count string) string {
-	return Catalog.Format(msgs.locale, "statsFromSpotify", map[string]any{"count": count})
-}
-
-// StatsFromYouTube says "{count} from YouTube Music"
-// in the language the app shows.
-func StatsFromYouTube(count string) string { return In(i18n.Locale()).StatsFromYouTube(count) }
-
-// StatsFromYouTube says "{count} from YouTube Music"
-// in the language of msgs.
-func (msgs Messages) StatsFromYouTube(count string) string {
-	return Catalog.Format(msgs.locale, "statsFromYouTube", map[string]any{"count": count})
-}
-
 // StatsGenreNote says "NetEase Cloud Music songs, as their wiki tells their genre."
 // in the language the app shows.
 func StatsGenreNote() string { return In(i18n.Locale()).StatsGenreNote() }
@@ -20206,6 +20126,16 @@ func StatsHeatmapNote() string { return In(i18n.Locale()).StatsHeatmapNote() }
 // in the language of msgs.
 func (msgs Messages) StatsHeatmapNote() string {
 	return Catalog.Format(msgs.locale, "statsHeatmapNote", nil)
+}
+
+// StatsListeningTime says "Listening time"
+// in the language the app shows.
+func StatsListeningTime() string { return In(i18n.Locale()).StatsListeningTime() }
+
+// StatsListeningTime says "Listening time"
+// in the language of msgs.
+func (msgs Messages) StatsListeningTime() string {
+	return Catalog.Format(msgs.locale, "statsListeningTime", nil)
 }
 
 // StatsLess says "Less"
@@ -20258,16 +20188,6 @@ func (msgs Messages) StatsOtherLanguage() string {
 	return Catalog.Format(msgs.locale, "statsOtherLanguage", nil)
 }
 
-// StatsPlayedTracks says "{count, plural, one {# track} other {# tracks}}"
-// in the language the app shows.
-func StatsPlayedTracks(count int) string { return In(i18n.Locale()).StatsPlayedTracks(count) }
-
-// StatsPlayedTracks says "{count, plural, one {# track} other {# tracks}}"
-// in the language of msgs.
-func (msgs Messages) StatsPlayedTracks(count int) string {
-	return Catalog.Format(msgs.locale, "statsPlayedTracks", map[string]any{"count": count})
-}
-
 // StatsShowTable says "Show as a table"
 // in the language the app shows.
 func StatsShowTable() string { return In(i18n.Locale()).StatsShowTable() }
@@ -20278,11 +20198,11 @@ func (msgs Messages) StatsShowTable() string {
 	return Catalog.Format(msgs.locale, "statsShowTable", nil)
 }
 
-// StatsTheMix says "The mix"
+// StatsTheMix says "Listening sources"
 // in the language the app shows.
 func StatsTheMix() string { return In(i18n.Locale()).StatsTheMix() }
 
-// StatsTheMix says "The mix"
+// StatsTheMix says "Listening sources"
 // in the language of msgs.
 func (msgs Messages) StatsTheMix() string {
 	return Catalog.Format(msgs.locale, "statsTheMix", nil)
@@ -20346,28 +20266,6 @@ func StatsTopTracks() string { return In(i18n.Locale()).StatsTopTracks() }
 // in the language of msgs.
 func (msgs Messages) StatsTopTracks() string {
 	return Catalog.Format(msgs.locale, "statsTopTracks", nil)
-}
-
-// StatsVennLabel says "{spotify} plays from Spotify, {netease} from NetEase Cloud Music, {youtube} from YouTube Music"
-// in the language the app shows.
-func StatsVennLabel(spotify string, netease string, youtube string) string {
-	return In(i18n.Locale()).StatsVennLabel(spotify, netease, youtube)
-}
-
-// StatsVennLabel says "{spotify} plays from Spotify, {netease} from NetEase Cloud Music, {youtube} from YouTube Music"
-// in the language of msgs.
-func (msgs Messages) StatsVennLabel(spotify string, netease string, youtube string) string {
-	return Catalog.Format(msgs.locale, "statsVennLabel", map[string]any{"spotify": spotify, "netease": netease, "youtube": youtube})
-}
-
-// StatsYouPlayed says "You played "
-// in the language the app shows.
-func StatsYouPlayed() string { return In(i18n.Locale()).StatsYouPlayed() }
-
-// StatsYouPlayed says "You played "
-// in the language of msgs.
-func (msgs Messages) StatsYouPlayed() string {
-	return Catalog.Format(msgs.locale, "statsYouPlayed", nil)
 }
 
 // SuggestionsAdd says "add"

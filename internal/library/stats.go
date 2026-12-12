@@ -47,6 +47,8 @@ type Stats struct {
 	YouTube    int           `json:"youtube"`
 	Spotify    int           `json:"spotify"`
 	NetEase    int           `json:"netease"`
+	Files      int           `json:"files"`
+	Navidrome  int           `json:"navidrome"`
 	TopTracks  []TrackPlays  `json:"topTracks"`
 	TopArtists []ArtistPlays `json:"topArtists"`
 	// Days is the number of days counted; 0 counts the whole history.
@@ -116,6 +118,10 @@ func countStats(v playsView, now time.Time, days int) Stats {
 			s.Spotify++
 		case media.SourceNetEase:
 			s.NetEase++
+		case media.SourceFile:
+			s.Files++
+		case media.SourceNavidrome:
+			s.Navidrome++
 		}
 		if counts[p.track] == 0 {
 			order = append(order, p.track)
@@ -280,19 +286,24 @@ func languageOf(t media.Track) string {
 // Daily returns what the user played on each of the last n days, the
 // oldest first, those without plays too, as far as the history goes.
 func (l *Library) Daily(n int) []DayPlays {
-	days, index := dailyDays(l.now(), n)
-	ms := make([]int, n)
-	for _, p := range l.file.Get().History {
-		if p.Track.IsEpisode() {
-			continue
+	now, view := l.now(), l.plays.view()
+	key := statsKey{days: n, minute: now.Unix() / 60, loc: now.Location()}
+	return slices.Clone(memoized(&l.memo, l.stampOf(view), &l.memo.daily, key, func() []DayPlays {
+		days, index := dailyDays(now, n)
+		ms := make([]int, n)
+		for _, play := range view.plays {
+			track := &view.tracks[play.track]
+			if track.IsEpisode() {
+				continue
+			}
+			if day, ok := index[time.Unix(play.at, 0).In(now.Location()).Format(time.DateOnly)]; ok {
+				days[day].Plays++
+				ms[day] += track.DurationMs
+			}
 		}
-		if i, ok := index[p.PlayedAt.In(l.now().Location()).Format(time.DateOnly)]; ok {
-			days[i].Plays++
-			ms[i] += p.Track.DurationMs
+		for day := range days {
+			days[day].Minutes = ms[day] / 60000
 		}
-	}
-	for i := range days {
-		days[i].Minutes = ms[i] / 60000
-	}
-	return days
+		return days
+	}))
 }

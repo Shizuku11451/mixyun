@@ -143,8 +143,9 @@ The Stats page, in the sidebar, shows what you listened to, This week, This mont
 
 - how many tracks you played and for how long, and how many of them came from Spotify and how many from YouTube Music;
 - the minutes you listened each day, as a chart: the pointer on a day, or the arrow keys while the chart has the focus, show its minutes and plays, and a table of the days follows it, the newest first;
-- The mix, two rings of each service's share;
-- your top artists, as circles, and your top tracks.
+- Listening activity, a year of daily plays, with each week starting on Sunday;
+- listening sources by play count and percentage, including local files and Navidrome;
+- your top artists ranked by plays, and your top tracks.
 
 Tracks count as in the history, every play: MixMusic keeps each in `plays.jsonl` in your [data folder](data-and-privacy.md#the-data-folder), which grows by about 1 MB a year at 10 plays a day. Of the plays before MixMusic kept them all, the stats count the last 1,000, which the history held. Podcast episodes stay out of the stats, and clearing the history starts them over.
 

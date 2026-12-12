@@ -5777,7 +5777,6 @@
   "speedSongs": "Songs",
   "speedTitle": "Speed",
   "statsAllTime": "All time",
-  "statsAnd": " and ",
   "statsArrowKeys": "The arrow keys go from day to day.",
   "statsArtistPlays": "{artist}: {plays, plural, one {# play} other {# plays}}",
   "@statsArtistPlays": {
@@ -5795,8 +5794,6 @@
   "statsColDay": "day",
   "statsColMinutes": "minutes",
   "statsColPlays": "plays",
-  "statsColon": ": ",
-  "statsComma": ", ",
   "statsCountRule": "Tracks count once they played for thirty seconds.",
   "statsDayByDay": "Day by day",
   "statsDayTip": "{day}: {minutes} min, {plays, plural, one {# play} other {# plays}}",
@@ -5813,71 +5810,23 @@
       }
     }
   },
-  "statsEnd": ".",
-  "statsFor": " for ",
-  "statsFromNetEase": "{count} from NetEase Cloud Music",
-  "@statsFromNetEase": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "statsFromSpotify": "{count} from Spotify",
-  "@statsFromSpotify": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "statsFromYouTube": "{count} from YouTube Music",
-  "@statsFromYouTube": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "statsGenreNote": "NetEase Cloud Music songs, as their wiki tells their genre.",
   "statsHeatmap": "Listening activity",
   "statsHeatmapNote": "Plays each day over the last year.",
+  "statsListeningTime": "Listening time",
   "statsLess": "Less",
   "statsMinutesEachDay": "Minutes listened each day.",
   "statsMinutesLabel": "Minutes listened each day",
   "statsNothingCounted": "Nothing counted yet",
   "statsOtherLanguage": "Other",
-  "statsPlayedTracks": "{count, plural, one {# track} other {# tracks}}",
-  "@statsPlayedTracks": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "statsShowTable": "Show as a table",
-  "statsTheMix": "The mix",
+  "statsTheMix": "Listening sources",
   "statsThisMonth": "This month",
   "statsThisWeek": "This week",
   "statsTitle": "Stats",
   "statsToday": "today",
   "statsTopArtists": "Top artists",
   "statsTopTracks": "Top tracks",
-  "statsVennLabel": "{spotify} plays from Spotify, {netease} from NetEase Cloud Music, {youtube} from YouTube Music",
-  "@statsVennLabel": {
-    "placeholders": {
-      "spotify": {
-        "type": "String"
-      },
-      "netease": {
-        "type": "String"
-      },
-      "youtube": {
-        "type": "String"
-      }
-    }
-  },
-  "statsYouPlayed": "You played ",
   "suggestionsAdd": "add",
   "suggestionsAddLabel": "Add {title} to {playlist}",
   "@suggestionsAddLabel": {
