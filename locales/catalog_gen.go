@@ -2602,11 +2602,11 @@ func (msgs Messages) BackupFilter() string {
 	return Catalog.Format(msgs.locale, "backupFilter", nil)
 }
 
-// BackupGroup says "Backup"
+// BackupGroup says "Backup and restore"
 // in the language the app shows.
 func BackupGroup() string { return In(i18n.Locale()).BackupGroup() }
 
-// BackupGroup says "Backup"
+// BackupGroup says "Backup and restore"
 // in the language of msgs.
 func (msgs Messages) BackupGroup() string {
 	return Catalog.Format(msgs.locale, "backupGroup", nil)
@@ -2650,6 +2650,26 @@ func BackupImportConfirmButton() string { return In(i18n.Locale()).BackupImportC
 // in the language of msgs.
 func (msgs Messages) BackupImportConfirmButton() string {
 	return Catalog.Format(msgs.locale, "backupImportConfirmButton", nil)
+}
+
+// BackupImportPending says "Backup ready. Fully close Mixyun and reopen it to restore your data."
+// in the language the app shows.
+func BackupImportPending() string { return In(i18n.Locale()).BackupImportPending() }
+
+// BackupImportPending says "Backup ready. Fully close Mixyun and reopen it to restore your data."
+// in the language of msgs.
+func (msgs Messages) BackupImportPending() string {
+	return Catalog.Format(msgs.locale, "backupImportPending", nil)
+}
+
+// BackupImportPhoneConfirm says "Replace your settings, library, history, queue, add-ons and playlist covers on the next cold start? Changes made befo…"
+// in the language the app shows.
+func BackupImportPhoneConfirm() string { return In(i18n.Locale()).BackupImportPhoneConfirm() }
+
+// BackupImportPhoneConfirm says "Replace your settings, library, history, queue, add-ons and playlist covers on the next cold start? Changes made befo…"
+// in the language of msgs.
+func (msgs Messages) BackupImportPhoneConfirm() string {
+	return Catalog.Format(msgs.locale, "backupImportPhoneConfirm", nil)
 }
 
 // BackupImportTitle says "Import backup"
@@ -18674,34 +18694,44 @@ func (msgs Messages) SettingsNoMatchSpoken(query string) string {
 	return Catalog.Format(msgs.locale, "settingsNoMatchSpoken", map[string]any{"query": query})
 }
 
-// SettingsPhoneAccounts says "Accounts and sources"
+// SettingsBasics says "Basics"
 // in the language the app shows.
-func SettingsPhoneAccounts() string { return In(i18n.Locale()).SettingsPhoneAccounts() }
+func SettingsBasics() string { return In(i18n.Locale()).SettingsBasics() }
 
-// SettingsPhoneAccounts says "Accounts and sources"
+// SettingsBasics says "Basics"
 // in the language of msgs.
-func (msgs Messages) SettingsPhoneAccounts() string {
-	return Catalog.Format(msgs.locale, "settingsPhoneAccounts", nil)
+func (msgs Messages) SettingsBasics() string {
+	return Catalog.Format(msgs.locale, "settingsBasics", nil)
 }
 
-// SettingsPhonePlayback says "Playback and audio"
+// SettingsListening says "Listening"
 // in the language the app shows.
-func SettingsPhonePlayback() string { return In(i18n.Locale()).SettingsPhonePlayback() }
+func SettingsListening() string { return In(i18n.Locale()).SettingsListening() }
 
-// SettingsPhonePlayback says "Playback and audio"
+// SettingsListening says "Listening"
 // in the language of msgs.
-func (msgs Messages) SettingsPhonePlayback() string {
-	return Catalog.Format(msgs.locale, "settingsPhonePlayback", nil)
+func (msgs Messages) SettingsListening() string {
+	return Catalog.Format(msgs.locale, "settingsListening", nil)
 }
 
-// SettingsPhoneStorage says "Storage and about"
+// SettingsData says "Data management"
 // in the language the app shows.
-func SettingsPhoneStorage() string { return In(i18n.Locale()).SettingsPhoneStorage() }
+func SettingsData() string { return In(i18n.Locale()).SettingsData() }
 
-// SettingsPhoneStorage says "Storage and about"
+// SettingsData says "Data management"
 // in the language of msgs.
-func (msgs Messages) SettingsPhoneStorage() string {
-	return Catalog.Format(msgs.locale, "settingsPhoneStorage", nil)
+func (msgs Messages) SettingsData() string {
+	return Catalog.Format(msgs.locale, "settingsData", nil)
+}
+
+// SettingsApp says "App and extensions"
+// in the language the app shows.
+func SettingsApp() string { return In(i18n.Locale()).SettingsApp() }
+
+// SettingsApp says "App and extensions"
+// in the language of msgs.
+func (msgs Messages) SettingsApp() string {
+	return Catalog.Format(msgs.locale, "settingsApp", nil)
 }
 
 // SettingsSearchLabel says "Search the settings"
@@ -18878,6 +18908,16 @@ func SettingsTabStorage() string { return In(i18n.Locale()).SettingsTabStorage()
 // in the language of msgs.
 func (msgs Messages) SettingsTabStorage() string {
 	return Catalog.Format(msgs.locale, "settingsTabStorage", nil)
+}
+
+// SettingsTabSync says "cloud sync"
+// in the language the app shows.
+func SettingsTabSync() string { return In(i18n.Locale()).SettingsTabSync() }
+
+// SettingsTabSync says "cloud sync"
+// in the language of msgs.
+func (msgs Messages) SettingsTabSync() string {
+	return Catalog.Format(msgs.locale, "settingsTabSync", nil)
 }
 
 // SettingsTitle says "Settings"
@@ -20676,11 +20716,11 @@ func (msgs Messages) SyncFirstTitle() string {
 	return Catalog.Format(msgs.locale, "syncFirstTitle", nil)
 }
 
-// SyncGroup says "Sync"
+// SyncGroup says "GitHub sync"
 // in the language the app shows.
 func SyncGroup() string { return In(i18n.Locale()).SyncGroup() }
 
-// SyncGroup says "Sync"
+// SyncGroup says "GitHub sync"
 // in the language of msgs.
 func (msgs Messages) SyncGroup() string {
 	return Catalog.Format(msgs.locale, "syncGroup", nil)

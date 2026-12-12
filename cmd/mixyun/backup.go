@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
-func init() { addSettings("general", 40, (*shell).backupSettings) }
+func init() { addSettings("sync", 20, (*shell).backupSettings) }
 
 // restartApp starts Mixyun again, to put an imported backup in place;
 // tests replace it.
@@ -20,9 +21,6 @@ var restartApp = func(sys *app.System) { sys.Restart() }
 // backupSettings export a backup of what the user made in Mixyun, and
 // import one (#7).
 func (s *shell) backupSettings(c *ui.Context) {
-	if onPhone {
-		return
-	}
 	s.group(c, locales.BackupGroup(), func() {
 		s.row(c, locales.BackupExportTitle(), locales.BackupExportAbout(), func() {
 			if s.button(c, "backup-export", locales.BackupExportButton(), false).Clicked() {
@@ -35,7 +33,11 @@ func (s *shell) backupSettings(c *ui.Context) {
 			}
 		}, "backup import restore move computer")
 	})
-	if s.confirm(c, "import-backup", &s.importing, locales.BackupImportTitle(), locales.BackupImportConfirm(), locales.BackupImportConfirmButton()) {
+	message, button := locales.BackupImportConfirm(), locales.BackupImportConfirmButton()
+	if onPhone {
+		message, button = locales.BackupImportPhoneConfirm(), locales.BackupImportButton()
+	}
+	if s.confirm(c, "import-backup", &s.importing, locales.BackupImportTitle(), message, button) {
 		s.importBackup(s.importPath)
 	}
 }
@@ -49,14 +51,22 @@ func backupFilters() []mygo.FileFilter {
 // saves it there.
 func (s *shell) exportBackup() {
 	win := s.win
+	phone := onPhone
 	go func() {
-		path, err := saveFileDialog(mygo.SaveDialogOptions{Parent: win, Title: locales.BackupExportTitle(), DefaultPath: app.BackupName(time.Now()),
-			ButtonLabel: locales.BackupExportButton(), Filters: backupFilters(), CreateDirectories: true})
+		name := app.BackupName(time.Now())
+		var path string
+		var err error
+		if phone {
+			path, err = s.savePhoneBackup(name)
+		} else {
+			path, err = saveFileDialog(mygo.SaveDialogOptions{Parent: win, Title: locales.BackupExportTitle(), DefaultPath: name,
+				ButtonLabel: locales.BackupExportButton(), Filters: backupFilters(), CreateDirectories: true})
+			if err == nil && path != "" {
+				err = s.svc.System.ExportBackup(path)
+			}
+		}
 		if err == nil && path == "" {
 			return
-		}
-		if err == nil {
-			err = s.svc.System.ExportBackup(path)
 		}
 		s.update(func() {
 			if err != nil {
@@ -66,6 +76,23 @@ func (s *shell) exportBackup() {
 			s.notes = append(s.notes, notice(locales.BackupSaved(filepath.Base(path))))
 		})
 	}()
+}
+
+func (s *shell) savePhoneBackup(name string) (string, error) {
+	dir, err := os.MkdirTemp("", "mixyun-backup-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, name)
+	if err := s.svc.System.ExportBackup(path); err != nil {
+		return "", err
+	}
+	saved, err := saveFileCopy(path, name)
+	if err != nil || saved == "" {
+		return "", err
+	}
+	return name, nil
 }
 
 // chooseBackup asks for the backup to import, beside the main thread,
@@ -79,9 +106,9 @@ func (s *shell) chooseBackup() {
 			case err != nil:
 				s.notes = append(s.notes, noticeOf(err))
 			case len(paths) > 0:
-				// The question is asked in Settings › General, also of the
+				// The question is asked in Settings › Cloud sync, also of the
 				// command palette.
-				s.navigate(settingsPath("general", ""))
+				s.navigate(settingsPath("sync", ""))
 				s.importPath, s.importing = paths[0], true
 			}
 		})
@@ -92,11 +119,16 @@ func (s *shell) chooseBackup() {
 // Mixyun again to put it in place; otherwise it says why, and nothing
 // changes.
 func (s *shell) importBackup(path string) {
+	phone := onPhone
 	go func() {
 		if _, err := s.svc.System.ImportBackup(path); err != nil {
 			s.update(func() { s.notes = append(s.notes, noticeOf(err)) })
 			return
 		}
-		restartApp(s.svc.System)
+		if phone {
+			s.update(func() { s.notes = append(s.notes, notice(locales.BackupImportPending())) })
+		} else {
+			restartApp(s.svc.System)
+		}
 	}()
 }

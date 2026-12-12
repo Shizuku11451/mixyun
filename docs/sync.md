@@ -9,7 +9,7 @@ in.
 
 ## Set it up
 
-In **Settings › General › Sync**:
+In **Settings › Cloud sync › GitHub sync**:
 
 1. Create a [private repository](https://github.com/new?visibility=private&name=mixyun-sync)
    on GitHub. It can stay empty.

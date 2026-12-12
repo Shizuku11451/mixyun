@@ -29,49 +29,32 @@ func TestPhoneSettingsTabs(t *testing.T) {
 	}
 }
 
-// TestPhoneSettingsList puts every section a phone shows on one of
-// phoneSettingsPages, each page with an icon, and opens one from its row:
-// its sections one after another, under one Advanced. A link to a later
-// section opens its page.
 func TestPhoneSettingsList(t *testing.T) {
 	asDevice(t, "android", 390, 844)
-	var listed []string
-	for _, pg := range phoneSettingsPages {
-		if pg.icon == "" {
-			t.Errorf("the page of %q has no icon", pg.tabs)
-		}
-		listed = append(listed, pg.tabs...)
-	}
-	for _, tab := range shownSettingsTabs() {
-		if n := len(slices.DeleteFunc(slices.Clone(listed), func(t string) bool { return t != tab })); n != 1 {
-			t.Errorf("a phone lists %q %d times", tab, n)
-		}
-	}
 	s := newTestShell(t)
 	tt := testerOf(t, s, 390, 4000)
 	show(s, tt, "/settings")
-	name := s.lk.sentence(locales.SettingsPhonePlayback())
-	tapOn(t, s, tt, s.lk.words(name))
-	if s.router.Path() != settingsPath("playback", "") || !s.router.CanGoBack() {
-		t.Errorf("Playback's row went to %q, back %v", s.router.Path(), s.router.CanGoBack())
-	}
-	// The system's bar names the page, not the settings.
-	if got := s.router.Title(); got != name {
-		t.Errorf("Playback's page is named %q, want %q", got, name)
-	}
-	// Audio's and Content's groups show under Playback's.
-	for _, want := range []string{locales.EqualizerTitle(), locales.CleanVersionsPrefer()} {
-		if !tt.HasText(want) {
-			t.Errorf("Playback's page has no %q: %q", want, tt.Texts())
+	for _, section := range shownSettingsTabs() {
+		label := s.lk.words(s.lk.sentence(settingsTabName(section)))
+		if settingsIcons[section] == "" || !tt.HasText(label) {
+			t.Errorf("missing settings row %q", label)
 		}
 	}
-	// A fold shows its label as its name: one entry, compacted.
-	if n := len(slices.DeleteFunc(slices.Compact(tt.Texts()), func(t string) bool { return t != s.lk.sentence(locales.SettingsAdvanced()) })); n != 1 {
-		t.Errorf("Playback's page has %d Advanced folds", n)
+	tapOn(t, s, tt, s.lk.words(s.lk.sentence(locales.SettingsTabPlayback())))
+	if s.router.Path() != "/settings/playback" || !s.router.CanGoBack() || tt.HasText(locales.EqualizerTitle()) {
+		t.Fatalf("playback did not open independently: %q", s.router.Path())
 	}
-	show(s, tt, settingsPath("audio", ""))
-	if s.router.Title() != name {
-		t.Errorf("a link to Audio is named %q, want %q", s.router.Title(), name)
+	for section, title := range map[string]string{"audio": locales.EqualizerTitle(), "content": locales.CleanVersionsPrefer(), "sync": locales.BackupExportTitle()} {
+		show(s, tt, settingsPath(section, ""))
+		if s.router.Title() != s.lk.sentence(settingsTabName(section)) || !tt.HasText(title) {
+			t.Errorf("%s: %q", section, tt.Texts())
+		}
+	}
+	for _, section := range []string{"accounts", "general", "storage", "about"} {
+		show(s, tt, settingsPath(section, ""))
+		if tt.HasText(locales.BackupExportTitle()) || tt.HasText(locales.SyncRepoLabel()) {
+			t.Errorf("sync settings duplicated in %s", section)
+		}
 	}
 }
 
@@ -80,7 +63,7 @@ func TestPhoneSettingsList(t *testing.T) {
 // A computer finds each.
 func TestPhoneSettingsFind(t *testing.T) {
 	defer func(was bool) { onPhone = was }(onPhone)
-	for _, q := range []string{"tray", "discord", "backup", "assistants", "from any app", "settings.json"} {
+	for _, q := range []string{"tray", "discord", "assistants", "from any app", "settings.json"} {
 		for _, phone := range []bool{false, true} {
 			onPhone = phone
 			s := newTestShell(t)

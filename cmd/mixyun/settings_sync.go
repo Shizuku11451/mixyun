@@ -14,8 +14,7 @@ import (
 	"github.com/fzn0x/mixmusic/locales"
 )
 
-// The sync comes below the backup, which moves the data once.
-func init() { addSettings("general", 45, (*shell).syncSettings) }
+func init() { addSettings("sync", 10, (*shell).syncSettings) }
 
 // The keys of the drafts of the sync's inputs.
 const (

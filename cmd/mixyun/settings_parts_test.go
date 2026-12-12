@@ -118,7 +118,7 @@ func TestAdvancedFold(t *testing.T) {
 }
 
 // TestSettingsSections lists the sections at the page's left in a wide
-// window, and as pivots over it in a narrow one.
+// window, and in a selector in a narrow one.
 func TestSettingsSections(t *testing.T) {
 	s := newTestShell(t)
 	tt := testerOf(t, s, 1600, 1000)
@@ -133,8 +133,14 @@ func TestSettingsSections(t *testing.T) {
 	}
 	narrow := testerOf(t, s, 640, 1000)
 	show(s, narrow, "/settings")
-	if _, ok := narrow.AccessByRole(ui.RoleTab, "audio"); ok || !narrow.HasText("audio") {
+	if _, ok := narrow.AccessByRole(ui.RoleTab, "audio"); ok || !narrow.HasText("general") {
 		t.Errorf("a narrow window shows %q", narrow.Texts())
+	}
+	click(t, s, narrow, "general")
+	click(t, s, narrow, "audio")
+	narrow.Advance(time.Second)
+	if s.router.Path() != "/settings/audio" || !narrow.HasText("Output device") {
+		t.Errorf("narrow selector opened %s", s.router.Path())
 	}
 }
 
