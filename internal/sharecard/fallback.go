@@ -18,6 +18,11 @@ import (
 // systemFonts are the files of the fonts to look for, by system, in the
 // order a letter is looked up in them.
 var systemFonts = map[string][]string{
+	"android": {
+		"/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoSansSC-Regular.otf",
+		"/system/fonts/NotoSansCJKsc-Regular.otf", "/system/fonts/DroidSansFallback.ttf",
+		"/system/fonts/NotoSansArabic-Regular.ttf", "/system/fonts/NotoSansHebrew-Regular.ttf",
+	},
 	"windows": {
 		`segoeui.ttf`, `arial.ttf`, `YuGothR.ttc`, `msyh.ttc`, `malgun.ttf`, `meiryo.ttc`, `msjh.ttc`, `simsun.ttc`,
 	},
@@ -75,7 +80,7 @@ func systemFontFiles(goos string) []string {
 			out = append(out, filepath.Join(dir, f))
 		}
 		return out
-	case "darwin":
+	case "darwin", "android":
 		return systemFonts[goos]
 	}
 	var out []string

@@ -8,8 +8,11 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/i18n"
 
 	"github.com/fzn0x/mixmusic/internal/app"
 	"github.com/fzn0x/mixmusic/internal/library"
@@ -58,6 +61,42 @@ func recapShell(t *testing.T, now time.Time) *shell {
 
 // sizeName names a card's size in a file name.
 func sizeName(s sharecard.Size) string { return fmt.Sprintf("%dx%d", s.W, s.H) }
+
+func TestRecapChineseCards(t *testing.T) {
+	shell := newTestShell(t)
+	was := i18n.Locale()
+	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return was }) })
+	recap := recapLong()
+	recap.Plays, recap.Minutes = 321, 1234
+	recap.TopTracks[0].Track.Title = strings.Repeat("漫长夏夜的最后一首歌", 6)
+	recap.TopTracks[0].Track.Artists = []media.Ref{{Name: "夜航乐队"}}
+	recap.TopArtists[0].Artist.Name = "夜航乐队"
+	recap.TopAlbums[0].Album.Name = "回声"
+	for _, size := range []sharecard.Size{sharecard.Square, sharecard.Story} {
+		card := recapCardOf(recap, recapDark)(nil, size)
+		var text strings.Builder
+		for _, line := range card.Lines {
+			text.WriteString(line.Text)
+		}
+		for _, want := range []string{"2026", "321 次播放", "50 次播放", "夜航乐队"} {
+			if !strings.Contains(text.String(), want) {
+				t.Errorf("%v: missing %s", size, want)
+			}
+		}
+		if strings.Contains(text.String(), "回声") != (size == sharecard.Story) {
+			t.Errorf("%v: unexpected album list", size)
+		}
+		if dir := os.Getenv("RECAP_OUT"); dir != "" {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := shell.writeCard(filepath.Join(dir, "zh-"+sizeName(size)+".png"), nil, size, shell.lk.cardFamily(), recapCardOf(recap, recapDark)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
 
 // TestRecapYears offers Your year for the past years with history, and
 // for the current year from December.
