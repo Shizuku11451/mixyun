@@ -71,6 +71,7 @@ type phoneState struct {
 	// opened over the page at sheetAt, and pages is its page.
 	sheet           bool
 	sheetAt         string
+	timingTrack     string
 	pages           sheetPagerState
 	search          phoneSearchScroll
 	searchSubmitted bool

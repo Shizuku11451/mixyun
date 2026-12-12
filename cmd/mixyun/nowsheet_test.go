@@ -368,6 +368,32 @@ func TestPhoneLyricsBlur(t *testing.T) {
 	}
 }
 
+func TestPhoneLyricsToolbar(t *testing.T) {
+	shell, window, _ := sheetLyricsAt(t, 20)
+	more := locales.CompactHeadMore(shell.lyricsTitle())
+	if _, ok := window.Find(locales.LyricsTimingField()); ok {
+		t.Fatal("timing controls open by default")
+	}
+	if dir := os.Getenv("MIXMUSIC_RENDER"); dir != "" {
+		renderTo(t, shell, window, dir, "sheet-lyrics-tools")
+	}
+	tapOn(t, shell, window, more)
+	tapOn(t, shell, window, locales.LyricsTimingTitle())
+	if _, ok := window.Find(locales.LyricsTimingField()); !ok {
+		t.Fatal("timing controls did not open")
+	}
+	tapOn(t, shell, window, more)
+	tapOn(t, shell, window, locales.LyricsPlainText())
+	if !shell.set.LyricsPlain || shell.phone.timingTrack != "" {
+		t.Fatal("switching to plain text did not dismiss timing")
+	}
+	tapOn(t, shell, window, more)
+	tapOn(t, shell, window, locales.LyricsShareLines())
+	if !shell.lyricPick.picking(testTracks[0].ID) {
+		t.Fatal("share did not select the current song")
+	}
+}
+
 func absInt(n int) int {
 	if n < 0 {
 		return -n
