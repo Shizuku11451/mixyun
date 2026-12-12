@@ -258,7 +258,6 @@ func (s *shell) lyricsPanel(c *ui.Context) {
 // once. Whether synced lyrics show as plain text is a setting, as are
 // their translation and romanization.
 type lyricsState struct {
-	track       string
 	panel, page lyricsScroll
 	// sheet is the phone's now playing sheet's (nowsheet.go).
 	sheet lyricsScroll
@@ -284,6 +283,7 @@ type lyricsState struct {
 // lyricsScroll is where a lyrics view scrolled, the line it last scrolled
 // to, and when the user last scrolled it (lyricsNow).
 type lyricsScroll struct {
+	track    string
 	list     ui.ListState
 	scrolled int
 	userAt   time.Time
@@ -414,8 +414,9 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 		return
 	}
 	ly := l.value
-	if ls.track != t.ID {
-		ls.track, ls.panel.scrolled, ls.page.scrolled, ls.stage.scrolled = t.ID, -1, -1, -1
+	if view.track != t.ID {
+		view.track, view.scrolled, view.userAt = t.ID, -1, time.Time{}
+		view.list.ScrollTo(0, ui.Start)
 	}
 	synced := ly.Synced && !s.set.LyricsPlain
 	x := s.lyricsChoicesWith(c, t, ly, where, lyricsChoiceOptions{quiet: o.stage != nil})
@@ -448,6 +449,10 @@ func (s *shell) lyricsWith(c *ui.Context, o lyricsOptions) {
 	// Followed lyrics glide to the line sung now, as Apple Music's do: a
 	// row the list has built glides there, one far off shows at once, as
 	// do a new track's. The full-screen lyrics glide their own way, below.
+	if synced && active < 0 && !readingLyrics(view) {
+		view.list.ScrollTo(0, ui.Start)
+		view.scrolled = -1
+	}
 	following := synced && active >= 0 && !readingLyrics(view)
 	glideTo := -1
 	if o.stage == nil && following && active != view.scrolled {
