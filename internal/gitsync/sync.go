@@ -174,6 +174,9 @@ func (s *Syncer) plan(ctx context.Context) (Result, plan, error) {
 		return res, plan{}, err
 	}
 	res.First = st.Commit == ""
+	if _, dav := s.Remote.(*WebDAV); dav && !res.First && head.SHA == "" {
+		return res, plan{}, ErrDAVVersion
+	}
 	held := map[string][]byte{}
 	for p, data := range base {
 		if !s.synced(p) {

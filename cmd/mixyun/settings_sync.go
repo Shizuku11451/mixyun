@@ -18,8 +18,9 @@ func init() { addSettings("sync", 10, (*shell).syncSettings) }
 
 // The keys of the drafts of the sync's inputs.
 const (
-	syncRepoKey  = "sync-repo"
-	syncTokenKey = "sync-token"
+	syncRepoKey    = "sync-repo"
+	syncTokenKey   = "sync-token"
+	davPasswordKey = "webdav-password"
 )
 
 // syncDraft is the draft of an input of the sync, by its key.
@@ -42,29 +43,67 @@ const syncTokenPage = "https://github.com/settings/personal-access-tokens/new?na
 // syncs; how it stands, and its choices, while it does.
 func (s *shell) syncSettings(c *ui.Context) {
 	st := s.svc.Sync.Status()
-	s.group(c, locales.SyncGroup(), func() {
-		if st.Repo == "" {
-			s.syncSetup(c)
+	if st.Repo != "" {
+		s.group(c, pick(st.WebDAV, "WebDAV", locales.SyncGroup()), func() { s.syncStatus(c, st) })
+		return
+	}
+	s.group(c, locales.SyncProvider(), func() {
+		if s.syncMerge != nil {
+			s.found(c, locales.SyncFirstTitle(), "GitHub WebDAV", func() { s.syncAsk(c, s.syncMerge) })
 			return
 		}
-		s.syncStatus(c, st)
+		s.found(c, locales.SyncProvider(), "GitHub WebDAV NAS", func() {
+			ui.Row(c).Padding(12, 0).Children(func() {
+				choice := s.syncProvider
+				if s.segmented(c, "sync-provider", locales.SyncProvider(), &choice, "GitHub", "WebDAV") && !s.syncBusy {
+					s.syncProvider = choice
+					s.syncDraft(syncTokenKey).text = ""
+					s.syncDraft(davPasswordKey).text = ""
+				}
+			})
+		})
+		if s.syncProvider == 1 {
+			s.webDAVSetup(c)
+		} else {
+			s.syncSetup(c)
+		}
+	})
+}
+
+func (s *shell) webDAVSetup(c *ui.Context) {
+	s.found(c, "WebDAV", locales.SyncDavHint(), func() {
+		ui.Text(c, locales.SyncDavHint()).FontSize(s.lk.smallSize()).TextColor(s.lk.muted).Padding(12, 0)
+		field := func(key, title, hint string, kind fieldKind) string {
+			draft := s.syncDraft(key)
+			s.row(c, title, "", func() {
+				input := keyboard(ui.TextInput(c.Key(key), &draft.text), kind).Placeholder(hint).MinWidth(0).MaxWidth(320).FillWidth().Label(title)
+				if key == davPasswordKey {
+					input.Password()
+				}
+			})
+			return draft.text
+		}
+		folder := strings.TrimSpace(field("webdav-folder", locales.SyncDavFolder(), "https://nas.example/dav/mixyun/", fieldURL))
+		user := strings.TrimSpace(field("webdav-user", locales.SyncDavUser(), "", fieldCode))
+		password := field(davPasswordKey, locales.SyncDavPassword(), "", fieldCode)
+		ui.Row(c).Padding(12, 0).Children(func() {
+			if s.button(c, "webdav-connect", pick(s.syncBusy, locales.SyncChecking(), locales.SyncConnect()), true).Disabled(s.syncBusy || folder == "" || user == "" || password == "").Clicked() {
+				s.syncConnect(folder, user, password)
+			}
+		})
 	})
 }
 
 // syncQuestion is the question a first sync asks before it merges with a
 // repository that holds another computer's data: what each side gives.
 type syncQuestion struct {
-	repo, token string
-	message     string
+	repo, user, token string
+	message           string
 }
 
 // syncSetup asks for the repository and the token, then, before a first
 // sync merges with another computer's data, whether to.
 func (s *shell) syncSetup(c *ui.Context) {
-	if q := s.syncMerge; q != nil {
-		s.syncAsk(c, q)
-		return
-	}
 	s.found(c, locales.SyncSetupTitle(), locales.SyncSetupAbout(), func() {
 		ui.Text(c, locales.SyncSetupAbout()).FontSize(s.lk.bodySize()).TextColor(s.lk.muted).Padding(12, 0)
 		s.steps(c,
@@ -94,7 +133,7 @@ func (s *shell) syncSetup(c *ui.Context) {
 		ui.Row(c).Padding(12, 0).Children(func() {
 			r, tok := strings.TrimSpace(repo.text), strings.TrimSpace(token.text)
 			if s.button(c, "sync-connect", label, true).Disabled(s.syncBusy || r == "" || tok == "").Clicked() {
-				s.syncConnect(r, tok)
+				s.syncConnect(r, "", tok)
 			}
 		})
 		s.hint(c, locales.SyncHint())
@@ -104,25 +143,31 @@ func (s *shell) syncSetup(c *ui.Context) {
 // syncConnect checks the repository and the token beside the main thread,
 // and starts syncing: at once into an empty repository, once the user
 // agreed to merge with one that holds another computer's data.
-func (s *shell) syncConnect(repo, token string) {
+func (s *shell) syncConnect(repo, user, token string) {
 	s.syncBusy = true
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		p, err := s.svc.Sync.Check(ctx, repo, token)
+		var p app.SyncPreview
+		var err error
+		if user != "" {
+			p, err = s.svc.Sync.CheckWebDAV(ctx, repo, user, token)
+		} else {
+			p, err = s.svc.Sync.Check(ctx, repo, token)
+		}
 		s.update(func() {
 			if err != nil {
 				s.syncBusy = false
-				s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+				s.notes = append(s.notes, noticeOf(errors.New(syncProviderError(err, user != ""))))
 				return
 			}
 			if p.First && len(p.FromRepo) > 0 {
 				s.syncBusy = false
-				s.syncMerge = &syncQuestion{repo: repo, token: token,
+				s.syncMerge = &syncQuestion{repo: repo, user: user, token: token,
 					message: locales.SyncFirstMessage(syncPartsText(p.FromRepo), syncPartsText(p.ToRepo))}
 				return
 			}
-			s.syncBegin(repo, token)
+			s.syncBegin(repo, user, token)
 		})
 	}()
 }
@@ -137,7 +182,7 @@ func (s *shell) syncAsk(c *ui.Context, q *syncQuestion) {
 		ui.Row(c).Gap(8).Children(func() {
 			if s.button(c, "sync-merge", locales.SyncFirstOk(), true).Clicked() {
 				s.syncMerge = nil
-				s.syncBegin(q.repo, q.token)
+				s.syncBegin(q.repo, q.user, q.token)
 			}
 			if s.button(c, "sync-merge-cancel", locales.ShortcutsCancel(), false).Clicked() {
 				s.syncMerge = nil
@@ -147,17 +192,23 @@ func (s *shell) syncAsk(c *ui.Context, q *syncQuestion) {
 }
 
 // syncBegin keeps the token and syncs, beside the main thread.
-func (s *shell) syncBegin(repo, token string) {
+func (s *shell) syncBegin(repo, user, token string) {
 	s.syncBusy = true
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		err := s.svc.Sync.Begin(ctx, repo, token)
+		var err error
+		if user != "" {
+			err = s.svc.Sync.BeginWebDAV(ctx, repo, user, token)
+		} else {
+			err = s.svc.Sync.Begin(ctx, repo, token)
+		}
 		s.update(func() {
 			s.syncBusy = false
 			s.syncDraft(syncTokenKey).text = ""
+			s.syncDraft(davPasswordKey).text = ""
 			if err != nil {
-				s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+				s.notes = append(s.notes, noticeOf(errors.New(syncProviderError(err, user != ""))))
 				return
 			}
 			s.notes = append(s.notes, notice(locales.SyncStarted(s.svc.Sync.Status().Repo)))
@@ -175,7 +226,7 @@ func (s *shell) syncStatus(c *ui.Context, st app.SyncStatus) {
 				err := s.svc.Sync.Now(ctx)
 				s.update(func() {
 					if err != nil {
-						s.notes = append(s.notes, noticeOf(errors.New(syncErrorText(err))))
+						s.notes = append(s.notes, noticeOf(errors.New(syncProviderError(err, st.WebDAV))))
 						return
 					}
 					s.notes = append(s.notes, notice(locales.SyncDone()))
@@ -222,6 +273,9 @@ func syncStatusText(st app.SyncStatus) string {
 	case st.Running:
 		return locales.SyncRunning()
 	case st.Failure != app.SyncOK && !st.Failed.Before(st.Synced):
+		if st.WebDAV {
+			return locales.SyncDavFailure()
+		}
 		return syncFailureText(st.Failure, "")
 	case st.Synced.IsZero():
 		return locales.SyncNever()
@@ -236,6 +290,22 @@ func syncTime(when, now time.Time) string {
 		return when.Format("15:04")
 	}
 	return when.Format("2006-01-02 15:04")
+}
+
+func syncProviderError(err error, dav bool) string {
+	if !dav {
+		return syncErrorText(err)
+	}
+	switch {
+	case errors.Is(err, gitsync.ErrDAVAddress):
+		return locales.SyncDavHint()
+	case errors.Is(err, gitsync.ErrDAVVersion):
+		return locales.SyncDavVersion()
+	case errors.Is(err, gitsync.ErrTooBig):
+		return locales.SyncDavLimit()
+	default:
+		return locales.SyncDavFailure()
+	}
 }
 
 // syncErrorText says why a sync didn't go through.
