@@ -410,6 +410,7 @@ type shell struct {
 	// through GitHub, and syncMerge asks, in its group, before a first
 	// sync merges with a repository that holds another computer's data.
 	syncBusy         bool
+	syncProvider     int
 	syncMerge        *syncQuestion
 	recording        string
 	recordingFocused bool
