@@ -3,6 +3,7 @@ package main
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -249,6 +250,7 @@ func TestLyricsSourcesDragOnlyFromGrip(t *testing.T) {
 		pt.FingerMove(xText, row.Y+row.H/2-18*step)
 		pt.Frame()
 	}
+	pt.Advance(300 * time.Millisecond)
 	pt.FingerUp(xText, row.Y+row.H/2-144)
 	ps.drain()
 	pt.Frame()
@@ -261,7 +263,11 @@ func TestLyricsSourcesDragOnlyFromGrip(t *testing.T) {
 
 	// Scroll back so Better Lyrics and LRCLIB are both cleanly in view, then
 	// drag LRCLIB's left grip handle onto Better Lyrics with a finger.
-	pt.Scroll(w/2, 200, 0, -144)
+	current, ok := pt.Find("LRCLIB, on")
+	if !ok {
+		t.Fatal("source disappeared during the swipe")
+	}
+	pt.Scroll(w/2, 200, 0, current.Y+current.H/2-h/2)
 	pt.Frame()
 	from, ok := pt.Find("LRCLIB, on")
 	onto, ok2 := pt.Find("Better Lyrics, on")
