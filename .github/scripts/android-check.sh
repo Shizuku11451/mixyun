@@ -16,43 +16,56 @@ apk=$1
 aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
 pkg=$("$aapt2" dump packagename "$apk")
 
-# The emulator's software GPU (the runner has no other) at times crashes
-# the emulator, or Android's system server, as MixMusic's window resizes:
-# MyGo makes its EGL surface anew on each new size, which a phone's GPU
-# and the emulator's on a computer with one take. That is no failure of
-# MixMusic's: crashed says so, and leaves emulator-crashed for ci.yml,
-# which runs this check again on a new emulator. MixMusic's own failures
-# still fail, the emulator alive.
 rm -f emulator-crashed
-system=$(adb shell pidof system_server | tr -d '\r')
+diagnostics="android-diagnostics/${2:-primary}"
+mkdir -p "$diagnostics"
+system=''
+failed=0
 crashed() {
-	[ -e emulator-crashed ] && return 0
-	if adb get-state >/dev/null 2>&1; then
-		[ "$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)" = "$system" ] && return 1
-		echo "::warning::Android's system server started again (process $system before): the emulator's software GPU crashed it, not MixMusic."
+	local current reason
+	if ! timeout 5 adb get-state >/dev/null 2>&1; then
+		reason='ADB device unavailable'
 	else
-		echo "::warning::The emulator stopped: its software GPU crashed, not MixMusic."
+		current=$(timeout 5 adb shell pidof system_server 2>/dev/null | tr -d '\r') || return 1
+		[[ -n "$system" && -n "$current" && "$current" != "$system" ]] || return 1
+		reason="system_server restarted ($system -> $current)"
 	fi
-	touch emulator-crashed
+	echo "::warning::$reason"
+	echo "$reason" >emulator-crashed
+	echo "$reason" >"$diagnostics/reason.txt"
 }
 ended() {
 	local code=$?
-	[ "$code" = 0 ] || crashed || true
+	if (( code != 0 && failed == 0 )) && [[ ! -e emulator-crashed ]]; then
+		crashed || true
+	fi
+	if [[ -n ${logger:-} ]]; then
+		kill "$logger" 2>/dev/null || true
+		wait "$logger" || true
+	fi
+	if (( code != 0 )); then
+		timeout 5 adb devices -l >"$diagnostics/devices.txt" 2>&1 || true
+		cp -f mixmusic-android*.png "$diagnostics/" 2>/dev/null || true
+		printf 'Android (%s): %s\n' "$diagnostics" "$(cat emulator-crashed 2>/dev/null || echo 'check failed; inspect logs')" >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
+	fi
 	exit "$code"
 }
 trap ended EXIT
+system=$(timeout 10 adb shell pidof system_server | tr -d '\r')
+adb logcat -v threadtime -s mygo Go AndroidRuntime ActivityManager libc DEBUG SurfaceFlinger >"$diagnostics/logcat.txt" 2>&1 &
+logger=$!
 
 adb install -r "$apk"
 # A socket of the abstract namespace, which adb forwards to: the app's
 # files are out of adb's reach.
 adb shell am start -W -n "$pkg/dev.mygo.MyGoActivity" --es mygo.env MYGO_AUTOMATION=@mixmusic
 adb forward tcp:9000 localabstract:mixmusic
-status=0
 bash .github/scripts/phone-check.sh tcp:localhost:9000 mixmusic-android.png \
-	adb shell run-as "$pkg" cat files/Mixyun/logs/mixmusic.log || status=$?
+	adb shell run-as "$pkg" cat files/Mixyun/logs/mixmusic.log
 
-failed=0
+status=0
 fail() {
+	if (( failed == 0 )) && crashed; then exit 1; fi
 	echo "::error::$1"
 	failed=1
 }
@@ -60,7 +73,7 @@ fail() {
 # session prints MixMusic's media session, as Android tells it.
 session() {
 	local all
-	all=$(adb shell dumpsys media_session)
+	all=$(timeout 10 adb shell dumpsys media_session) || return 1
 	grep -A 30 -F "$pkg/MixMusic" <<<"$all" || true
 }
 
@@ -68,7 +81,7 @@ session() {
 # which Android prints as 3 or as PLAYING(3).
 state() {
 	local s
-	s=$(session)
+	s=$(session) || return 2
 	grep -Eq "PlaybackState \{state=([A-Z_]+\()?$1[,)]" <<<"$s"
 }
 
@@ -83,7 +96,12 @@ position() {
 # waitstate waits up to $2 seconds for the session's state $1.
 waitstate() {
 	for _ in $(seq "$2"); do
-		state "$1" && return 0
+		if state "$1"; then
+			return 0
+		elif [[ $? == 2 ]]; then
+			fail 'Cannot read Android media session.'
+			exit 1
+		fi
 		sleep 1
 	done
 	return 1
@@ -165,7 +183,7 @@ adb shell run-as "$pkg" cat files/Mixyun/logs/mixmusic.log || true
 
 # What Android logged of MixMusic, a crash's report among it. With the
 # emulator gone, logcat would wait for it until the job's time ran out.
-if adb get-state >/dev/null 2>&1; then
+if timeout 5 adb get-state >/dev/null 2>&1; then
 	timeout 60 adb logcat -d -s mygo Go AndroidRuntime >logcat.txt || true
 else
 	echo "The emulator is gone, and Android's log with it." >logcat.txt

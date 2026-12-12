@@ -7,6 +7,10 @@ on:
   # A merge queue tests each pull request merged on top of those ahead.
   merge_group:
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   pull-requests: read # the files a pull request changes, for "What changed"
@@ -26,6 +30,7 @@ jobs:
       go: ${{ steps.changes.outputs.go }}
       packages: ${{ steps.changes.outputs.packages }}
       site: ${{ steps.changes.outputs.site }}
+      distribution: ${{ steps.changes.outputs.distribution }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -254,7 +259,7 @@ jobs:
   sdk:
     name: Plugin SDK
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.outputs.go || 'full') == 'full' }}
+    if: ${{ !cancelled() && needs.changes.outputs.distribution != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -281,7 +286,7 @@ jobs:
   site:
     name: Website
     needs: changes
-    if: ${{ !cancelled() && ((needs.changes.outputs.go || 'full') == 'full' || needs.changes.outputs.site == 'true') }}
+    if: ${{ !cancelled() && needs.changes.outputs.site != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -314,6 +319,11 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-android-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-android-${{ runner.os }}-
       # Bun's and Go's packages, again if a download breaks off.
       - run: bash .github/scripts/retry.sh 45 bun install --frozen-lockfile
       - run: bash .github/scripts/retry.sh 45 go mod download
@@ -381,22 +391,16 @@ jobs:
       # computers (#885), as phone-check.sh says, and plays the phone's
       # music in its media session (#888), as android-check.sh says.
       - run: go install github.com/egoist/mygo/plugins/automation/cmd/mygo-automation
-      # The emulator's software GPU at times crashes the emulator, or
-      # Android's system server, as MixMusic's window resizes: then
-      # android-check.sh leaves emulator-crashed, and the check runs again,
-      # once, on a new emulator. A failure of MixMusic's fails the job.
-      # Each step stops within 30 minutes, should the emulator hang: the
-      # check takes about 4.
       - name: Open MixMusic in the emulator
         id: emulator
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
           script: bash .github/scripts/android-check.sh mixmusic-e2e.apk
       - name: Did the emulator crash, or MixMusic fail
@@ -404,27 +408,30 @@ jobs:
         if: ${{ steps.emulator.outcome == 'failure' }}
         run: |
           if [ ! -e emulator-crashed ]; then
-            echo "::error::MixMusic failed in the emulator: the step \"Open MixMusic in the emulator\" says how."
+            echo "::error::Android check failed without a confirmed disconnect or system restart."
             exit 1
           fi
-          echo "::warning::The emulator crashed, not MixMusic: the check runs again on a new emulator."
+          echo "::warning::$(cat emulator-crashed); retrying once with Lavapipe."
           echo crashed=true >>"$GITHUB_OUTPUT"
       - name: Open MixMusic in a new emulator, as the first crashed
         if: ${{ steps.crash.outputs.crashed == 'true' }}
-        timeout-minutes: 30
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash .github/scripts/android-check.sh mixmusic-e2e.apk
+          script: bash .github/scripts/android-check.sh mixmusic-e2e.apk fallback
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: android-screenshot
-          path: mixmusic-android*.png
+          path: |
+            mixmusic-android*.png
+            android-diagnostics/
+          retention-days: 7
           if-no-files-found: ignore
 
   # The release's builds, in the Nix shell release.yml builds them in.
@@ -432,7 +439,7 @@ jobs:
     name: Build ${{ matrix.platform }}
     needs: [changes, go, sdk]
     # After the Go checks and the SDK's, when they ran and passed.
-    if: ${{ !cancelled() && (needs.changes.outputs.go || 'full') == 'full' && needs.go.result == 'success' && needs.sdk.result == 'success' }}
+    if: ${{ !cancelled() && needs.changes.outputs.distribution != 'false' && needs.go.result == 'success' && needs.sdk.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -519,13 +526,11 @@ jobs:
           cp linux/mixmusic-*-linux-${{ matrix.arch }}.tar.gz packaging/flatpak/dist/mixmusic-linux-${{ matrix.arch }}.tar.gz
           go run ./tools/metainfo -o packaging/flatpak/dist/io.github.fzn0x.mixmusic.metainfo.xml
           appstreamcli validate --no-net --explain packaging/flatpak/dist/io.github.fzn0x.mixmusic.metainfo.xml
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+      - uses: actions/cache@v6
         with:
-          manifest-path: packaging/flatpak/io.github.fzn0x.mixmusic.yml
-          bundle: mixmusic-linux-${{ matrix.arch }}.flatpak
-          arch: ${{ matrix.flatpak }}
-          branch: stable
-          upload-artifact: false
+          path: .flatpak-builder
+          key: flatpak-gnome51-${{ matrix.arch }}-${{ hashFiles('packaging/flatpak/*.yml', 'packaging/flatpak/shared-modules/**/*.json') }}
+      - run: bash .github/scripts/flatpak-build.sh "${{ matrix.flatpak }}" "mixmusic-linux-${{ matrix.arch }}.flatpak"
       - name: Install it, and start MixMusic in its sandbox
         run: bash packaging/flatpak/check.sh mixmusic-linux-${{ matrix.arch }}.flatpak shots
       - uses: actions/upload-artifact@v7
@@ -545,7 +550,7 @@ jobs:
   nix:
     name: Nix
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.outputs.go || 'full') == 'full' }}
+    if: ${{ !cancelled() && needs.changes.outputs.distribution != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
