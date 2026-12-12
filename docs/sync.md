@@ -2,14 +2,14 @@
 <!-- docs: group=using order=78 -->
 
 Mixyun can keep the library, the settings and the history of your
-computers in step through a private GitHub repository of yours. There is
+computers in step through a private GitHub repository or a WebDAV folder. There is
 no server of Mixyun's and no new account: the repository is yours, a
 private one costs nothing, and its history is a backup you can go back
 in.
 
 ## Set it up
 
-In **Settings › Cloud sync › GitHub sync**:
+In **Settings › Cloud sync**, choose **GitHub**:
 
 1. Create a [private repository](https://github.com/new?visibility=private&name=mixyun-sync)
    on GitHub. It can stay empty.
@@ -33,6 +33,25 @@ computer is best: one you revoke then stops one computer alone.
   where a setting differs, the repository's is kept, so a computer just set
   up doesn't put its defaults over your settings.
 
+## WebDAV
+
+Export a local backup first. Create a dedicated private folder on a trusted
+server, then choose **WebDAV** in **Settings › Cloud sync**. Enter the
+folder's final HTTPS URL, username and app password. Redirects and URLs
+containing credentials or query parameters are not accepted. The password
+is kept separately in the system credential store, bound to that folder and
+user. Stop syncing before switching services.
+
+Mixyun uses Basic authentication over TLS. The server must enforce
+`If-None-Match` and `If-Match` and return strong ETags on GET. A conflicting
+write is retried after merging the latest data. Each change transfers one
+complete `mixyun-sync-v1.json` snapshot (64 MiB encoded limit). A first
+write may create this file before the response can be verified. Stop sync
+if the server cannot supply a strong ETag. Never use a public folder:
+the snapshot is not encrypted at rest and includes listening history and
+add-ons. For rollback use a separate ZIP backup or server version history.
+This does not mount the folder as a music source.
+
 ## What syncs
 
 | Syncs | Stays on each computer |
@@ -44,7 +63,7 @@ computer is best: one you revoke then stops one computer alone.
 | The queue, unless you turn off **Sync the queue** | |
 | Your themes and plugins, with what plugins keep | |
 
-These are the parts a [backup](settings.md#general) holds, kept in the
+These are the parts a [backup](settings.md#cloud-sync) holds, kept in the GitHub
 repository as plain files, so its history shows what changed. Files over
 50 MB stay out.
 
@@ -64,8 +83,8 @@ it starts and quits, since Mixyun loads them as it starts. With
 **Sync the queue** on, quitting on one computer and starting on another
 carries on where you left off.
 
-Each sync is one commit, named after the computer. A sync that can't
-reach GitHub changes nothing here, and its changes wait for the next.
+On GitHub each sync is one commit, named after the computer. A sync that
+cannot reach the server changes nothing here and waits for the next attempt.
 
 ## How changes merge
 

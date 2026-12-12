@@ -82,7 +82,7 @@ AppImage or archive copy's.
   of the latest 5,000 tracks that played, which likes send their loves by.
   Disconnecting deletes both.
 - `updater.json`: your choices of updates.
-- `sync.json`, once you [sync](sync.md): the repository, whether the
+- `sync.json`, once you [sync](sync.md): the repository or WebDAV folder and username, whether the
   queue syncs, and how the last sync went. `sync-base/` is the copy of the
   last sync, which the next merges from, and `sync-conflicts/` keeps the
   copies a merge couldn't keep in place. None of them sync.
@@ -202,6 +202,7 @@ Where the credential store can't keep a secret:
 | AI assistants, while you let them control MixMusic | the assistant on your computer, and from it the AI model it uses, which may be on the internet | what plays and the queue, the results of its searches, and the names of your playlists and mixes, as it asks for them |
 | Remote control, with a computer paired | that computer's MixMusic, on your network, encrypted | what plays, the volume and the next 20 tracks, and the commands; when you move what plays to it, the queue, with the tags of your music files, never their paths |
 | [Sync](sync.md), once you connect a repository | GitHub (`api.github.com`), your private repository alone | your settings but this computer's own, your library, history, plays, podcast places, queue, add-ons and mixes' covers, as files of the repository, and the computer's name in each commit |
+| [Sync](sync.md), once you connect a WebDAV folder | Your configured HTTPS server | Basic authentication credentials and a snapshot of the same synced files, without end-to-end encryption; no music files |
 | Checks for updates, unless you turn them off in Settings › General | GitHub | a request for the newest release, and its download when you install it |
 | yt-dlp, when you install or update it | GitHub | a request for the version of yt-dlp's latest release, from its page or GitHub's API, and a download of it |
 | The marketplace, when you open it | GitHub | a download of the registry, and of the add-ons you install |

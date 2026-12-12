@@ -20604,6 +20604,76 @@ func (msgs Messages) SyncConnect() string {
 	return Catalog.Format(msgs.locale, "syncConnect", nil)
 }
 
+// SyncDavFailure says "WebDAV sync failed. Check the folder, access credentials, system credential store and write permission."
+// in the language the app shows.
+func SyncDavFailure() string { return In(i18n.Locale()).SyncDavFailure() }
+
+// SyncDavFailure says "WebDAV sync failed. Check the folder, access credentials, system credential store and write permission."
+// in the language of msgs.
+func (msgs Messages) SyncDavFailure() string {
+	return Catalog.Format(msgs.locale, "syncDavFailure", nil)
+}
+
+// SyncDavFolder says "HTTPS folder URL"
+// in the language the app shows.
+func SyncDavFolder() string { return In(i18n.Locale()).SyncDavFolder() }
+
+// SyncDavFolder says "HTTPS folder URL"
+// in the language of msgs.
+func (msgs Messages) SyncDavFolder() string {
+	return Catalog.Format(msgs.locale, "syncDavFolder", nil)
+}
+
+// SyncDavHint says "Use an existing private HTTPS folder you trust, not a public share. WebDAV must support strong ETags and conditional …"
+// in the language the app shows.
+func SyncDavHint() string { return In(i18n.Locale()).SyncDavHint() }
+
+// SyncDavHint says "Use an existing private HTTPS folder you trust, not a public share. WebDAV must support strong ETags and conditional …"
+// in the language of msgs.
+func (msgs Messages) SyncDavHint() string {
+	return Catalog.Format(msgs.locale, "syncDavHint", nil)
+}
+
+// SyncDavLimit says "The encoded WebDAV snapshot exceeds 64 MiB."
+// in the language the app shows.
+func SyncDavLimit() string { return In(i18n.Locale()).SyncDavLimit() }
+
+// SyncDavLimit says "The encoded WebDAV snapshot exceeds 64 MiB."
+// in the language of msgs.
+func (msgs Messages) SyncDavLimit() string {
+	return Catalog.Format(msgs.locale, "syncDavLimit", nil)
+}
+
+// SyncDavPassword says "App password"
+// in the language the app shows.
+func SyncDavPassword() string { return In(i18n.Locale()).SyncDavPassword() }
+
+// SyncDavPassword says "App password"
+// in the language of msgs.
+func (msgs Messages) SyncDavPassword() string {
+	return Catalog.Format(msgs.locale, "syncDavPassword", nil)
+}
+
+// SyncDavUser says "Username"
+// in the language the app shows.
+func SyncDavUser() string { return In(i18n.Locale()).SyncDavUser() }
+
+// SyncDavUser says "Username"
+// in the language of msgs.
+func (msgs Messages) SyncDavUser() string {
+	return Catalog.Format(msgs.locale, "syncDavUser", nil)
+}
+
+// SyncDavVersion says "The snapshot is invalid or the server did not supply a strong ETag. Sync stopped to protect your data."
+// in the language the app shows.
+func SyncDavVersion() string { return In(i18n.Locale()).SyncDavVersion() }
+
+// SyncDavVersion says "The snapshot is invalid or the server did not supply a strong ETag. Sync stopped to protect your data."
+// in the language of msgs.
+func (msgs Messages) SyncDavVersion() string {
+	return Catalog.Format(msgs.locale, "syncDavVersion", nil)
+}
+
 // SyncDone says "Synced"
 // in the language the app shows.
 func SyncDone() string { return In(i18n.Locale()).SyncDone() }
@@ -20684,13 +20754,13 @@ func (msgs Messages) SyncFailTooBig() string {
 	return Catalog.Format(msgs.locale, "syncFailTooBig", nil)
 }
 
-// SyncFirstMessage says "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Li…"
+// SyncFirstMessage says "The remote already holds data. Receive: {from}. Send: {to}. Likes, playlists and history merge. Remote settings take …"
 // in the language the app shows.
 func SyncFirstMessage(from string, to string) string {
 	return In(i18n.Locale()).SyncFirstMessage(from, to)
 }
 
-// SyncFirstMessage says "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Li…"
+// SyncFirstMessage says "The remote already holds data. Receive: {from}. Send: {to}. Likes, playlists and history merge. Remote settings take …"
 // in the language of msgs.
 func (msgs Messages) SyncFirstMessage(from string, to string) string {
 	return Catalog.Format(msgs.locale, "syncFirstMessage", map[string]any{"from": from, "to": to})
@@ -20706,14 +20776,24 @@ func (msgs Messages) SyncFirstOk() string {
 	return Catalog.Format(msgs.locale, "syncFirstOk", nil)
 }
 
-// SyncFirstTitle says "Merge with the repository?"
+// SyncFirstTitle says "Merge with remote data?"
 // in the language the app shows.
 func SyncFirstTitle() string { return In(i18n.Locale()).SyncFirstTitle() }
 
-// SyncFirstTitle says "Merge with the repository?"
+// SyncFirstTitle says "Merge with remote data?"
 // in the language of msgs.
 func (msgs Messages) SyncFirstTitle() string {
 	return Catalog.Format(msgs.locale, "syncFirstTitle", nil)
+}
+
+// SyncProvider says "Sync service"
+// in the language the app shows.
+func SyncProvider() string { return In(i18n.Locale()).SyncProvider() }
+
+// SyncProvider says "Sync service"
+// in the language of msgs.
+func (msgs Messages) SyncProvider() string {
+	return Catalog.Format(msgs.locale, "syncProvider", nil)
 }
 
 // SyncGroup says "GitHub sync"
@@ -20996,11 +21076,11 @@ func (msgs Messages) SyncStep3() string {
 	return Catalog.Format(msgs.locale, "syncStep3", nil)
 }
 
-// SyncStopAbout says "Forgets the token. The repository and the data on this computer stay as they are."
+// SyncStopAbout says "Forget the credentials. Remote and local data stay as they are."
 // in the language the app shows.
 func SyncStopAbout() string { return In(i18n.Locale()).SyncStopAbout() }
 
-// SyncStopAbout says "Forgets the token. The repository and the data on this computer stay as they are."
+// SyncStopAbout says "Forget the credentials. Remote and local data stay as they are."
 // in the language of msgs.
 func (msgs Messages) SyncStopAbout() string {
 	return Catalog.Format(msgs.locale, "syncStopAbout", nil)

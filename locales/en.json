@@ -5944,6 +5944,13 @@
   },
   "syncConflictsOk": "got it",
   "syncConnect": "connect",
+  "syncDavFailure": "WebDAV sync failed. Check the folder, access credentials, system credential store and write permission.",
+  "syncDavFolder": "HTTPS folder URL",
+  "syncDavHint": "Use an existing private HTTPS folder you trust, not a public share. WebDAV must support strong ETags and conditional writes. The snapshot is not encrypted on the server.",
+  "syncDavLimit": "The encoded WebDAV snapshot exceeds 64 MiB.",
+  "syncDavPassword": "App password",
+  "syncDavUser": "Username",
+  "syncDavVersion": "The snapshot is invalid or the server did not supply a strong ETag. Sync stopped to protect your data.",
   "syncDone": "Synced",
   "syncFailForbidden": "The token can't write the repository: give it Contents, Read and write.",
   "syncFailOffline": "GitHub couldn't be reached. The changes wait for the next sync.",
@@ -5959,7 +5966,7 @@
   "syncFailRepo": "GitHub finds no such repository, or the token can't reach it: check its name, and that the token covers it.",
   "syncFailToken": "GitHub doesn't take the token: it may be wrong, expired or revoked. Stop syncing, and connect again with a new one.",
   "syncFailTooBig": "The repository holds too many files to sync.",
-  "syncFirstMessage": "The repository already holds the data of another computer. This computer takes from it: {from}. It gives it: {to}. Likes, playlists and history merge; where a setting differs, the repository's is kept.",
+  "syncFirstMessage": "The remote already holds data. Receive: {from}. Send: {to}. Likes, playlists and history merge. Remote settings take precedence.",
   "@syncFirstMessage": {
     "placeholders": {
       "from": {
@@ -5971,7 +5978,8 @@
     }
   },
   "syncFirstOk": "merge",
-  "syncFirstTitle": "Merge with the repository?",
+  "syncFirstTitle": "Merge with remote data?",
+  "syncProvider": "Sync service",
   "syncGroup": "GitHub sync",
   "syncHint": "The token is kept in the system's credential store, never in the repository. Sign-ins, downloads, and this computer's folders, audio output and volume stay on this computer.",
   "syncLast": "Last synced {time}.",
@@ -6021,7 +6029,7 @@
   "syncStep2Link": "fine-grained token",
   "syncStep2Tail": "for that repository alone, with Contents set to Read and write.",
   "syncStep3": "Paste both here, and connect.",
-  "syncStopAbout": "Forgets the token. The repository and the data on this computer stay as they are.",
+  "syncStopAbout": "Forget the credentials. Remote and local data stay as they are.",
   "syncStopAsk": "Stop syncing with {repo}? Changes made on this computer from now on stay here.",
   "@syncStopAsk": {
     "placeholders": {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/fzn0x/mixmusic/internal/app"
 	"github.com/fzn0x/mixmusic/internal/gitsync"
+	"github.com/fzn0x/mixmusic/locales"
 )
 
 // memKeeper is a credential store kept in memory.
@@ -62,6 +63,29 @@ func syncShell(t *testing.T, remote *gitsync.Memory, keep *memKeeper) (*shell, s
 func fillSync(s *shell) {
 	s.syncDraft(syncRepoKey).text = "https://github.com/octo/sync"
 	s.syncDraft(syncTokenKey).text = "github_pat_test"
+}
+
+func TestWebDAVSettings(t *testing.T) {
+	for _, width := range []int{360, 1280} {
+		shell := newTestShell(t)
+		window := testerOf(t, shell, width, 2200)
+		show(shell, window, "/settings/sync")
+		fillSync(shell)
+		click(t, shell, window, "webdav")
+		if shell.syncDraft(syncTokenKey).text != "" || window.HasText(locales.SyncRepoLabel()) {
+			t.Fatal("switching to WebDAV kept the GitHub token or form")
+		}
+		for _, label := range []string{locales.SyncDavFolder(), locales.SyncDavUser(), locales.SyncDavPassword(), locales.BackupExportTitle()} {
+			if !window.HasText(label) {
+				t.Errorf("%d: missing %q", width, label)
+			}
+		}
+		shell.syncDraft(davPasswordKey).text = "private"
+		click(t, shell, window, "github")
+		if shell.syncDraft(davPasswordKey).text != "" || !window.HasText(locales.SyncRepoLabel()) {
+			t.Fatal("switching to GitHub kept the WebDAV password or form")
+		}
+	}
 }
 
 // liked tells whether the library likes the song id.

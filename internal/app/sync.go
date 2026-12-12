@@ -56,7 +56,8 @@ var (
 // syncConfig is what sync.json keeps.
 type syncConfig struct {
 	// Repo is the repository, owner/name: none while nothing syncs.
-	Repo string `json:"repo,omitempty"`
+	Repo    string `json:"repo,omitempty"`
+	DAVUser string `json:"davUser,omitempty"`
 	// Queue syncs the queue.
 	Queue bool `json:"queue"`
 	// Synced is when the last sync went through.
@@ -121,6 +122,7 @@ func (e *SyncError) Unwrap() error { return e.Err }
 type syncer struct {
 	cfg   *store.File[syncConfig]
 	token jsonSecret[string]
+	dav   jsonSecret[davCredential]
 	// remote makes the repository of a token: tests fake GitHub.
 	remote func(owner, name, token string) gitsync.Remote
 
@@ -158,14 +160,16 @@ func (a *App) openSync() error {
 	if remote == nil {
 		remote = githubRemote
 	}
-	a.sync = &syncer{cfg: cfg, token: jsonSecret[string]{token}, remote: remote}
+	dav := newSecretStore(a.opts.DataDir, "webdav-sync", "", "webdav-sync.dpapi")
+	dav.keep = token.keep
+	a.sync = &syncer{cfg: cfg, token: jsonSecret[string]{token}, dav: jsonSecret[davCredential]{dav}, remote: remote}
 	if cfg.Get().Repo == "" {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), syncStartWait)
 	defer cancel()
 	if _, err := a.syncOnce(ctx, syncStart); err != nil {
-		log.Printf("mixmusic: syncing through GitHub as Mixyun starts: %v", err)
+		log.Printf("mixyun: syncing at startup: %v", err)
 	}
 	return nil
 }
@@ -261,7 +265,17 @@ func (sy *syncer) setRunning(on bool) {
 
 // syncerOf makes the sync of cfg, with token, or the one kept when it is
 // "".
-func (a *App) syncerOf(cfg syncConfig, token string, when syncWhen) (*gitsync.Syncer, error) {
+func (a *App) syncRemote(cfg syncConfig, token string) (gitsync.Remote, error) {
+	if cfg.DAVUser != "" {
+		if token == "" {
+			kept, err := a.sync.dav.Load()
+			if err != nil || kept.Folder != cfg.Repo || kept.Username != cfg.DAVUser || kept.Password == "" {
+				return nil, gitsync.ErrBadToken
+			}
+			token = kept.Password
+		}
+		return gitsync.NewWebDAV(cfg.Repo, cfg.DAVUser, token, netproxy.Transport())
+	}
 	owner, name, ok := gitsync.ParseRepo(cfg.Repo)
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", gitsync.ErrNoRepo, cfg.Repo)
@@ -272,8 +286,16 @@ func (a *App) syncerOf(cfg syncConfig, token string, when syncWhen) (*gitsync.Sy
 			return nil, fmt.Errorf("%w: no token is kept (%v)", gitsync.ErrBadToken, err)
 		}
 	}
+	return a.sync.remote(owner, name, token), nil
+}
+
+func (a *App) syncerOf(cfg syncConfig, token string, when syncWhen) (*gitsync.Syncer, error) {
+	remote, err := a.syncRemote(cfg, token)
+	if err != nil {
+		return nil, err
+	}
 	computer, _ := os.Hostname()
-	s := &gitsync.Syncer{Dir: a.opts.DataDir, Remote: a.sync.remote(owner, name, token), Queue: cfg.Queue, Computer: computer}
+	s := &gitsync.Syncer{Dir: a.opts.DataDir, Remote: remote, Queue: cfg.Queue, Computer: computer}
 	if when == syncStart {
 		return s, nil
 	}
@@ -374,7 +396,7 @@ func (a *App) watchSync() {
 			if rested || due {
 				sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 				if _, err := a.syncOnce(sctx, syncLive); err != nil {
-					log.Printf("mixmusic: syncing through GitHub: %v", err)
+					log.Printf("mixyun: syncing: %v", err)
 				}
 				cancel()
 			}
@@ -412,7 +434,7 @@ func (a *App) syncOnQuit() {
 		ctx, cancel := context.WithTimeout(context.Background(), syncQuitWait)
 		defer cancel()
 		if _, err := a.syncOnce(ctx, syncQuit); err != nil {
-			log.Printf("mixmusic: syncing through GitHub as Mixyun quits: %v", err)
+			log.Printf("mixyun: syncing at shutdown: %v", err)
 		}
 	})
 }
@@ -422,6 +444,7 @@ type Sync struct{ a *App }
 
 // SyncStatus is how the sync stands.
 type SyncStatus struct {
+	WebDAV bool
 	// Repo is the repository, owner/name, "" while nothing syncs.
 	Repo string
 	// Queue tells that the queue syncs.
@@ -446,7 +469,7 @@ func (s *Sync) Status() SyncStatus {
 	sy.mu.Lock()
 	running := sy.running
 	sy.mu.Unlock()
-	return SyncStatus{Repo: cfg.Repo, Queue: cfg.Queue, Running: running, Synced: cfg.Synced, Failure: cfg.Failure, Failed: cfg.Failed, Conflicts: cfg.Conflicts}
+	return SyncStatus{Repo: cfg.Repo, WebDAV: cfg.DAVUser != "", Queue: cfg.Queue, Running: running, Synced: cfg.Synced, Failure: cfg.Failure, Failed: cfg.Failed, Conflicts: cfg.Conflicts}
 }
 
 // SyncPreview is what a first sync would do: the parts of the data each
@@ -468,8 +491,12 @@ func (s *Sync) Check(ctx context.Context, repo, token string) (SyncPreview, erro
 		return SyncPreview{}, &SyncError{Failure: SyncNoRepo, Err: fmt.Errorf("%w: %q", gitsync.ErrNoRepo, repo)}
 	}
 	cfg := a.sync.cfg.Get()
-	cfg.Repo = owner + "/" + name
-	sy, err := a.syncerOf(cfg, strings.TrimSpace(token), syncLive)
+	cfg.Repo, cfg.DAVUser = owner+"/"+name, ""
+	return s.preview(ctx, cfg, strings.TrimSpace(token))
+}
+
+func (s *Sync) preview(ctx context.Context, cfg syncConfig, token string) (SyncPreview, error) {
+	sy, err := s.a.syncerOf(cfg, token, syncLive)
 	if err != nil {
 		return SyncPreview{}, &SyncError{Failure: failureOf(err), Err: err}
 	}
@@ -491,7 +518,7 @@ func (s *Sync) Begin(ctx context.Context, repo, token string) error {
 		return err
 	}
 	if err := a.sync.cfg.Update(func(c *syncConfig) error {
-		c.Repo, c.Synced, c.Failure, c.Failed, c.Conflicts = owner+"/"+name, time.Time{}, SyncOK, time.Time{}, nil
+		*c = syncConfig{Repo: owner + "/" + name, Queue: c.Queue}
 		return nil
 	}); err != nil {
 		return err
@@ -522,8 +549,13 @@ func (s *Sync) Stop() error {
 	a := s.a
 	a.sync.run.Lock()
 	defer a.sync.run.Unlock()
-	err := a.sync.cfg.Set(syncConfig{Queue: a.sync.cfg.Get().Queue})
-	if cerr := a.sync.token.Clear(); cerr != nil && !errors.Is(cerr, fs.ErrNotExist) {
+	cfg := a.sync.cfg.Get()
+	err := a.sync.cfg.Set(syncConfig{Queue: cfg.Queue})
+	clearSecret := a.sync.token.Clear
+	if cfg.DAVUser != "" {
+		clearSecret = a.sync.dav.Clear
+	}
+	if cerr := clearSecret(); cerr != nil && !errors.Is(cerr, fs.ErrNotExist) {
 		err = errors.Join(err, cerr)
 	}
 	err = errors.Join(err, os.RemoveAll(filepath.Join(a.opts.DataDir, gitsync.BaseDir)))

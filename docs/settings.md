@@ -103,8 +103,8 @@ What plays, and from where.
 
 ### Cloud sync
 
-[GitHub sync](sync.md) keeps settings, library and history in a private
-repository. Backup and restore moves a ZIP once, without connecting an
+[Cloud sync](sync.md) keeps settings, library and history in a private
+GitHub repository or WebDAV folder. Backup and restore moves a ZIP once, without connecting an
 account. After importing on a phone, fully close and reopen Mixyun.
 
 ### Storage
