@@ -147,13 +147,36 @@ func pullHeight(by float32) float32 {
 // on a phone or a tablet, with the system's own indicator (#891), which
 // spins until what the page asked again for came.
 func (s *shell) touchPull(page ui.Element) {
-	r := &s.pull.touch
+	s.pullAt()
+	page.HandleInput(s.phoneScroll)
+	pull := &s.pull
+	r := &pull.touch
 	if pullToRefresh(page, r) {
-		s.refreshPage()
+		if !pull.held && s.pageY() == 0 && !s.nothingToRefresh() && !s.refreshing() {
+			s.refreshPage()
+		} else {
+			r.Refreshing = false
+		}
+		pull.last = time.Time{}
+		pull.held = false
 	}
 	if r.Refreshing && !s.refreshing() {
 		r.Refreshing = false
 	}
+}
+
+func (s *shell) phoneScroll(event ui.InputEvent) bool {
+	if event.Kind != ui.InputScroll {
+		return false
+	}
+	pull := &s.pull
+	if pull.last.IsZero() || event.Time.Sub(pull.last) >= pullRest || pull.momentum && !event.Momentum {
+		pull.held = false
+	}
+	pull.last, pull.momentum = event.Time, event.Momentum
+	pull.held = pull.held || pull.inside || event.Momentum || s.pageY() > 0 || s.pageScrolled().Scrolling()
+	pull.inside = false
+	return false
 }
 
 // pullToRefresh is MyGo's pull to refresh of page. Tests pull with it: a
@@ -192,6 +215,7 @@ func (s *shell) pullAt() {
 	p := &s.pull
 	if loc := s.router.Location(); p.at != loc {
 		p.by, p.was, p.shown, p.at = 0, 0, 0, loc
+		p.held, p.inside, p.momentum, p.last = false, false, false, time.Time{}
 	}
 }
 
